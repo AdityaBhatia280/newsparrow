@@ -13,18 +13,34 @@ const DIST = at("sparrow", "dist");
 await fs.rm(DIST, { recursive: true, force: true });
 await fs.cp(at("sparrow", "public"), DIST, { recursive: true });
 
-// The Chrome extension, zipped for download from the site (fonts and images are already in sparrow/public).
+// The browser extension, zipped for download from the site (fonts and images are already in sparrow/public).
+// One package for Chrome, Edge, Brave, Opera, Vivaldi and Arc; one for Firefox, whose manifest differs:
+// Firefox runs the worker as a background script and needs an add-on ID.
 const extFiles = {};
 async function addExtension(dir, prefix = "") {
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) await addExtension(full, prefix + entry.name + "/");
-    else extFiles["sparrow-extension/" + prefix + entry.name] = new Uint8Array(await fs.readFile(full));
+    else extFiles[prefix + entry.name] = new Uint8Array(await fs.readFile(full));
   }
 }
 await addExtension(at("extension"));
-const extension = zipSync(extFiles, { level: 9, mtime: new Date("2026-01-01T00:00:00Z") });
+const manifest = JSON.parse(new TextDecoder().decode(extFiles["manifest.json"]));
+const firefoxManifest = {
+  ...manifest,
+  background: { scripts: ["background.js"] },
+  browser_specific_settings: { gecko: { id: "extension@sparrow.college", strict_min_version: "121.0" } },
+};
+const pack = (folder, files) =>
+  zipSync(Object.fromEntries(Object.entries(files).map(([name, data]) => [folder + "/" + name, data])), { level: 9, mtime: new Date("2026-01-01T00:00:00Z") });
+const extension = pack("sparrow-extension", extFiles);
 await fs.writeFile(path.join(DIST, "sparrow-extension.zip"), extension);
+// Firefox loads an add-on from the zip itself, so its files sit at the top level.
+const firefox = zipSync(
+  { ...extFiles, "manifest.json": new TextEncoder().encode(JSON.stringify(firefoxManifest, null, 2)) },
+  { level: 9, mtime: new Date("2026-01-01T00:00:00Z") },
+);
+await fs.writeFile(path.join(DIST, "sparrow-extension-firefox.zip"), firefox);
 
 // The public contact address comes from the server environment at build time (Vercel exposes it to builds).
 const email = (process.env.SPARROW_SUPPORT_EMAIL || "").trim();

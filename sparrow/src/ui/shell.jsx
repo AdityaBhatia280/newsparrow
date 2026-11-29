@@ -52,7 +52,7 @@ function AvatarMenu() {
           </div>
           <a href="/app/extension" role="menuitem">
             <Icon name="download" />
-            Chrome extension
+            Browser extension
           </a>
           <a href="/app/settings" role="menuitem">
             <Icon name="settings" />

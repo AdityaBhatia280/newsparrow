@@ -100,14 +100,14 @@ export function Opportunities() {
 
 function ConnectBanner() {
   return (
-    <section class="night connect-banner reveal" aria-label="Get the Chrome extension">
+    <section class="night connect-banner reveal" aria-label="Get the browser extension">
       <div class="stack">
         <div class="row">
           <kbd class="kbd--dark">Shift</kbd>
           <kbd class="kbd--dark">Shift</kbd>
         </div>
         <h2>Save opportunities from any page</h2>
-        <p class="muted">Add Sparrow to Chrome, then double-tap Shift on a program, competition or scholarship page. Sparrow saves it here with its deadline and questions.</p>
+        <p class="muted">Add Sparrow to your browser, then double-tap Shift on a program, competition or scholarship page. Sparrow saves it here with its deadline and questions.</p>
       </div>
       <Button variant="haze" size="lg" href="/app/extension" iconRight="arrow-right">
         Get the extension
@@ -314,6 +314,12 @@ function ReadNotice({ capture: c, onRead }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   if (c.aiStatus === "done") return null;
+  if (session.value?.publik?.state !== "claimed")
+    return (
+      <Notice icon="sparkles">
+        AI reading is off because publik isn't connected. Fill in the deadline and questions yourself, or <a href="/app/settings#ai">connect publik</a>.
+      </Notice>
+    );
   if (!aiOn())
     return (
       <Notice icon="sparkles">

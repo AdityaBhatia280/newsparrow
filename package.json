@@ -13,7 +13,8 @@
     "db:migrate": "node --use-system-ca --env-file-if-exists=.env scripts/db.mjs migrate",
     "db:seed": "node --use-system-ca --env-file-if-exists=.env scripts/db.mjs seed",
     "colleges:fetch": "node scripts/fetch-colleges.mjs",
-    "test:extension": "node tests/extension.mjs"
+    "test:extension": "node tests/extension.mjs",
+    "test:firefox": "node tests/extension-firefox.mjs"
   },
   "engines": {
     "node": "22.x"

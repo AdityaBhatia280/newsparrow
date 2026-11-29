@@ -2,7 +2,7 @@
 // The token is a long random value minted by the Sparrow website for this browser; it never goes to other sites.
 
 const DEFAULT_ORIGIN = "https://www.sparrow.college";
-export const SPARROW_ORIGINS = [
+const SPARROW_ORIGINS = [
   "https://www.sparrow.college",
   "https://sparrow.college",
   "https://newsparrow.vercel.app",

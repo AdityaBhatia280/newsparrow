@@ -61,6 +61,7 @@ npm run build
 npm run test:integration   # unit and integration tests against in-process PGlite and test fakes
 npm test                   # browser smoke test through the whole journey (Chrome or Edge; set CHROME_PATH if needed)
 npm run test:extension     # loads the real extension in Chrome and captures a page with a double-tap (needs port 4173 free)
+npm run test:firefox       # the same with the Firefox package in headless Firefox (skips if Firefox is not installed)
 ```
 
 No test touches a real service or makes a billable call. Set `SPARROW_SHOTS=<folder>` to save screenshots from the smoke test.

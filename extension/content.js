@@ -13,7 +13,8 @@
   if (onSparrow) {
     document.documentElement.dataset.sparrowExtension = VERSION;
     window.addEventListener("message", async (e) => {
-      if (e.source !== window || e.origin !== location.origin || e.data?.source !== "sparrow-web") return;
+      // Same-origin messages only (Firefox wraps window for content scripts, so the origin is what is compared).
+      if (e.origin !== location.origin || e.data?.source !== "sparrow-web") return;
       if (e.data.type === "ping") window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
       if (e.data.type === "connect") {
         const r = await chrome.runtime.sendMessage({ type: "sparrow:connect", token: e.data.token, apiOrigin: location.origin }).catch(() => null);
@@ -239,7 +240,7 @@
     * { box-sizing: border-box; }
     .card {
       width: 320px; max-width: calc(100vw - 40px); padding: 16px 18px; border-radius: 18px;
-      background: #0e1110; color: #f2f0ea; font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(160deg, #0a1433, #142a66); color: #f2f0ea; font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
       box-shadow: 0 24px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(242,240,234,.08);
       animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden;
     }
@@ -258,8 +259,8 @@
     .facts span { padding: 3px 9px; border-radius: 999px; background: rgba(242,240,234,.1); font-size: 12px; }
     .facts .soft { color: rgba(242,240,234,.6); }
     .actions { margin-top: 12px; display: flex; gap: 8px; }
-    .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #f2f0ea; color: #161a18; font-weight: 500; font-size: 13px; text-decoration: none; }
-    .btn:hover { background: #fff; }
+    .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: linear-gradient(135deg, #2563eb, #60a5fa); color: #fff; font-weight: 500; font-size: 13px; text-decoration: none; }
+    .btn:hover { filter: brightness(1.08); }
     .x { border: 0; background: none; color: rgba(242,240,234,.6); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
     .x:hover { color: #fff; }
     .ok, .bad { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; }

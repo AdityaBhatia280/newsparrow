@@ -150,7 +150,9 @@ try {
 
   // ---------- sign-in ----------
   await S("Page.navigate", { url: url + "/app" });
-  await wait(`document.body.innerText.includes("Continue with Google")`, "sign-in screen");
+  await wait(`!!document.querySelector(".launch__bird")`, "opening animation");
+  await shot("02d-launch");
+  await wait(`document.body.innerText.includes("Continue with Google") && !document.querySelector(".launch")`, "sign-in screen after the sparrow flies off");
   await shot("03-sign-in");
   assert.equal(await ev(`!!document.querySelector("input[type=email]")`), false, "there is no email sign-in");
   await clickText("button", "Continue with Google");
@@ -164,6 +166,7 @@ try {
 
   // ---------- publik gate ----------
   await wait(`!!document.querySelector('a[href*="fixture-claim"]')`, "claim link");
+  assert.ok((await text()).includes("Skip for now and use Sparrow without AI"), "the free path is offered");
   assert.match(await ev(`document.querySelector('a[href*="fixture-claim"]').href`), /return_to=/);
   await ev(`(() => { const a = document.querySelector('a[href*="fixture-claim"]'); a.addEventListener("click", (e) => e.preventDefault()); a.click(); })()`);
   h.provider.claimAll();

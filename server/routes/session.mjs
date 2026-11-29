@@ -47,6 +47,7 @@ async function session(ctx) {
       grade: profile.grade,
       settings: profile.settings,
     },
+    publikSkipped: profile.settings?.publikSkipped === true,
   };
 }
 
@@ -98,8 +99,19 @@ async function usage(ctx) {
   return { usageEnabled: enabled };
 }
 
+/** "Skip for now" on the Sign in with publik page, and "Connect publik" later. Skipping turns AI off. */
+async function skipPublik(ctx) {
+  const { skip } = parseWith(z.object({ skip: z.boolean() }), await ctx.body(256), "Choose whether to skip publik.");
+  await ctx.db.query(
+    "update profiles set settings = settings || jsonb_build_object('publikSkipped', $2::boolean), updated_at = now() where user_id = $1",
+    [ctx.user.id, skip],
+  );
+  return { skipped: skip };
+}
+
 export default [
   { method: "GET", path: "/api/session", access: "public", handler: session },
+  { method: "POST", path: "/api/publik/skip", access: "user", handler: skipPublik },
   { method: "GET", path: "/api/publik/status", access: "user", handler: async (ctx) => ({ state: (await ensureUser(ctx.user.id)).state }) },
   // A content-free heartbeat while the app is open; the app middleware counts the visit (trackActive).
   { method: "GET", path: "/api/ping", access: "app", handler: async () => ({ ok: true }) },

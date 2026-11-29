@@ -153,10 +153,15 @@ export function createApp(deps = {}) {
     if (!allow("user:" + row.id, 240, 60_000)) fail(429, "Too many requests. Wait a minute and try again.");
     if (access === "app" || access === "admin") {
       const state = await ensureUser(row.id);
-      if (state.state !== "claimed")
-        fail(428, "Sign in with publik to continue.", { code: "publik_sign_in", state: state.state });
-      ctx.publik = state;
-      await trackActive(row.id);
+      if (state.state === "claimed") {
+        ctx.publik = state;
+        await trackActive(row.id);
+      } else {
+        // The free path: a person who chose "Skip for now" uses everything except AI (AI calls answer 428 on their own).
+        const [p] = await db.query("select (settings->>'publikSkipped') = 'true' as skipped from profiles where user_id = $1", [row.id]);
+        if (!p?.skipped) fail(428, "Sign in with publik to continue.", { code: "publik_sign_in", state: state.state });
+        ctx.publik = null;
+      }
     }
     if (access === "admin" && !ctx.user.isAdmin) fail(403, "This area is only for Sparrow reviewers.");
   }

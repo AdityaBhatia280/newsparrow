@@ -198,3 +198,26 @@ test("unknown routes, methods and malformed ids answer cleanly", async () => {
   assert.equal(wrongType.status, 415);
   assert.equal(createHash("sha256").update("x").digest("hex").length, 64);
 });
+
+test("skipping publik opens everything except AI, and connecting later brings the gate back", async () => {
+  const c = await h.client("skipper@example.test").signIn();
+  assert.equal((await c.get("/api/captures")).status, 428, "the gate holds until the person chooses");
+  assert.equal((await c.post("/api/publik/skip", { skip: "yes" })).status, 400);
+  assert.equal((await c.post("/api/publik/skip", { skip: true })).body.skipped, true);
+  const session = await c.get("/api/session");
+  assert.equal(session.body.publikSkipped, true);
+  assert.equal(session.body.publik.state, "sign_in");
+  // Non-AI features work.
+  assert.equal((await c.get("/api/captures")).status, 200);
+  assert.equal((await c.post("/api/answers", { title: "About me", body: "Hi." })).status, 200);
+  await c.patch("/api/profile", { settings: { aiCapture: true } });
+  // AI answers with a clear message, and the page is still saved.
+  const saved = await c.post("/api/captures", { url: "https://example.org/free", title: "Free path", text: "x".repeat(200), useAi: true, requestId: crypto.randomUUID(), confirmed: true });
+  assert.equal(saved.status, 200, saved.text);
+  assert.equal(saved.body.ai.status, "failed");
+  assert.equal(saved.body.ai.error.status, 428);
+  assert.match(saved.body.ai.error.message, /Connect publik in Settings/);
+  // "Connect publik" brings the gate back.
+  await c.post("/api/publik/skip", { skip: false });
+  assert.equal((await c.get("/api/captures")).status, 428);
+});

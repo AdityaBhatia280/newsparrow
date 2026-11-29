@@ -173,7 +173,7 @@ function ExtensionStep() {
       <div class="stack">
         <p class="kicker">Step 3 · The extension</p>
         <h1 tabIndex={-1}>Double-tap Shift to capture</h1>
-        <p class="lead">Add Sparrow to Chrome. Then, on any opportunity page, double-tap Shift and it's saved. You can also skip this and paste links instead.</p>
+        <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, double-tap Shift and it's saved. You can also skip this and paste links instead.</p>
       </div>
       <div class="glass glass--lg stack stack--lg">
         {!version && <InstallSteps />}

@@ -25,7 +25,7 @@ export function looseJson(content) {
 async function provider(ctx) {
   const own = await ownKeyFor(ctx.db, ctx.user.id);
   const p = await resolveProvider(ctx.user.id, own ? { baseURL: DEFAULT_BASE_URL, apiKey: own } : null);
-  if (p.kind === "needs_sign_in") fail(428, "Sign in with publik to use AI.", { code: "publik_sign_in" });
+  if (p.kind === "needs_sign_in") fail(428, "AI runs on publik. Connect publik in Settings to use it; everything else works without it.", { code: "publik_for_ai" });
   if (p.kind === "needs_own_key") fail(409, "Add your own publik key in Settings to use AI.");
   return p;
 }

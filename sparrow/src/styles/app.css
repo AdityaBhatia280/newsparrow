@@ -73,7 +73,7 @@
 }
 .tabs__item[aria-current="page"] {
   background: var(--white);
-  color: var(--ink);
+  color: var(--primary);
   box-shadow: 0 1px 3px rgba(22, 26, 24, 0.12);
 }
 .capture-hint {
@@ -113,8 +113,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--pill);
-  color: var(--on-dark);
+  background: var(--grad-blue);
+  color: #fff;
   font-size: 13px;
   font-weight: 500;
 }
@@ -244,16 +244,136 @@
   display: grid;
   place-items: center;
 }
-.splash__mark {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  animation: breathe 1.6s var(--ease) infinite alternate;
+
+/* ---------- opening: the sparrow hops along its line, then flies off ---------- */
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: radial-gradient(700px 420px at 50% 40%, rgba(96, 165, 250, 0.22), transparent 70%), var(--page);
 }
-@keyframes breathe {
+.launch__stage {
+  position: relative;
+  width: 240px;
+  height: 96px;
+}
+.launch__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  height: 3px;
+  border-radius: var(--r-pill);
+  background: var(--container-higher);
+  overflow: hidden;
+}
+.launch__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad-blue);
+  animation: launch-fill 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes launch-fill {
+  to {
+    width: 86%;
+  }
+}
+.launch__bird {
+  position: absolute;
+  left: 0;
+  bottom: 20px;
+  width: 38px;
+  color: var(--primary);
+  transform-origin: 50% 100%;
+  /* Sitting at the start, then hopping along as the line fills. */
+  animation:
+    launch-walk 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards,
+    launch-hop 0.42s ease-in-out 0.35s infinite;
+}
+@keyframes launch-walk {
   from {
-    opacity: 0.5;
-    transform: scale(0.94);
+    left: 0;
+  }
+  to {
+    left: calc(86% - 38px);
+  }
+}
+@keyframes launch-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(0.86) rotate(0deg);
+  }
+  45% {
+    transform: translateY(-9px) scaleY(1) rotate(-6deg);
+  }
+}
+.launch__word {
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: 0.2px;
+  color: var(--ink-3);
+}
+/* Ready: the line finishes, the bird takes off with flapping wings, and the screen fades away. */
+.launch[data-phase="fly"] {
+  animation: launch-out 0.72s ease-in forwards;
+}
+.launch[data-phase="fly"] .launch__fill {
+  width: 100%;
+  animation: none;
+  transition: width 0.25s ease-out;
+}
+.launch[data-phase="fly"] .launch__bird {
+  left: calc(86% - 38px);
+  animation:
+    launch-takeoff 0.72s cubic-bezier(0.5, 0, 0.75, 0.4) forwards,
+    launch-flap 0.12s linear infinite;
+}
+@keyframes launch-takeoff {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: 14px -14px;
+    rotate: -12deg;
+  }
+  100% {
+    translate: 60vw -70vh;
+    rotate: -24deg;
+  }
+}
+@keyframes launch-flap {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+@keyframes launch-out {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.launch__bird--idle {
+  left: 0;
+  animation: launch-hop 0.42s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch__fill {
+    width: 60%;
   }
 }
 
@@ -282,7 +402,7 @@
   transition: background 0.3s var(--ease);
 }
 .wizard__progress span[data-on="true"] {
-  background: var(--pill);
+  background: var(--grad-blue);
 }
 .wizard__main {
   display: grid;
@@ -442,7 +562,7 @@
   width: 58px;
   height: 62px;
   border-radius: 16px;
-  background: var(--container);
+  background: linear-gradient(160deg, #eef3ff, #dde7fe);
   line-height: 1;
 }
 .date-block span {
@@ -606,8 +726,8 @@
   height: 14px;
 }
 .step__check input:checked + .step__box {
-  background: var(--pill);
-  border-color: var(--pill);
+  background: var(--primary);
+  border-color: var(--primary);
   color: var(--on-dark);
 }
 .step__check input:focus-visible + .step__box {
@@ -672,7 +792,7 @@
 .deadline-card__rel {
   font-family: var(--mono);
   font-size: 13px;
-  color: var(--glow-3);
+  color: #8fc2ff;
 }
 .deadline-card__quote {
   margin: 4px 0 6px;
@@ -877,8 +997,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--pill);
-  color: var(--on-dark);
+  background: var(--grad-blue);
+  color: #fff;
   font-family: var(--mono);
   font-size: 12px;
 }
@@ -1115,7 +1235,7 @@
 .bar__fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--pill);
+  background: var(--grad-blue);
 }
 .bar__value {
   text-align: right;
@@ -1150,8 +1270,8 @@
   height: 17px;
 }
 .compare-toggle:has(input:checked) {
-  background: var(--pill);
-  border-color: var(--pill);
+  background: var(--primary);
+  border-color: var(--primary);
   color: var(--on-dark);
 }
 .compare-toggle:focus-within {

@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
 import { useTitle } from "../lib/hooks.js";
-import { refreshSession, session } from "../lib/store.js";
+import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { GoogleG, Icon, Mark } from "../ui/icons.jsx";
 import { Button, Check, Notice } from "../ui/kit.jsx";
-import { CaptureDemo } from "../ui/demo.jsx";
+import { Bird, CaptureDemo } from "../ui/demo.jsx";
 
 function EntryFrame({ children, aside }) {
   return (
@@ -116,6 +116,22 @@ export function PublikGate() {
     await refreshSession();
   };
 
+  const skip = async () => {
+    const ok = await confirmAction({
+      title: "Skip publik for now?",
+      body: "Without publik, Sparrow's AI features are off: it won't read pages for deadlines and questions, or draft answers. Saving opportunities, checklists, your answer bank and colleges all still work. You can connect publik any time from Settings.",
+      confirmLabel: "Skip for now",
+    });
+    if (!ok) return;
+    try {
+      clearTimeout(timer.current);
+      await api.post("/api/publik/skip", { skip: true });
+      await refreshSession();
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+  };
+
   return (
     <EntryFrame
       aside={
@@ -175,6 +191,11 @@ export function PublikGate() {
             )}
           </>
         )}
+        {state.state !== "unreachable" && (
+          <button type="button" class="link-btn" onClick={skip}>
+            Skip for now and use Sparrow without AI
+          </button>
+        )}
         <p class="small muted">
           Signed in to Sparrow as {session.value?.user?.email}.{" "}
           <button type="button" class="link-btn" onClick={signOut}>
@@ -204,10 +225,44 @@ export function Unavailable({ offline }) {
   );
 }
 
+/** A short wait inside the app: the sparrow waits on its line. */
 export function Splash() {
   return (
-    <div class="splash" aria-busy="true" aria-label="Loading Sparrow">
-      <Mark class="splash__mark" />
+    <div class="launch" role="status" aria-label="Loading">
+      <div class="launch__stage">
+        <span class="launch__track" />
+        <Bird class="launch__bird launch__bird--idle" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Opening Sparrow: the sparrow sits at the start of a line and hops along it as the app loads,
+ * then takes off and flies away as the page fades into the next screen.
+ */
+export function LaunchScreen({ ready, onDone }) {
+  const [phase, setPhase] = useState("load");
+  const started = useRef(performance.now());
+  useEffect(() => {
+    if (!ready) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return onDone();
+    let fly;
+    const hold = setTimeout(() => {
+      setPhase("fly");
+      fly = setTimeout(onDone, 720);
+    }, Math.max(0, 900 - (performance.now() - started.current)));
+    return () => (clearTimeout(hold), clearTimeout(fly));
+  }, [ready]);
+  return (
+    <div class="launch" data-phase={phase} role="status" aria-label="Loading Sparrow" aria-busy={String(phase === "load")}>
+      <div class="launch__stage">
+        <span class="launch__track">
+          <span class="launch__fill" />
+        </span>
+        <Bird class="launch__bird" />
+      </div>
+      <p class="launch__word">Sparrow</p>
     </div>
   );
 }

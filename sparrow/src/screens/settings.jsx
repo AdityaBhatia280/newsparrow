@@ -55,6 +55,15 @@ export function Settings() {
       toast(err.message, "bad");
     }
   };
+  // Brings back the Sign in with publik page; once signed in, the app continues as before.
+  const connectPublik = async () => {
+    try {
+      await api.post("/api/publik/skip", { skip: false });
+      await refreshSession();
+    } catch (err) {
+      toast(err.message, "bad");
+    }
+  };
   const saveAiCapture = async (on) => {
     setAiCapture(on);
     try {
@@ -122,6 +131,18 @@ export function Settings() {
 
         <Glass pad="lg" class="stack" id="ai">
           <h2 class="h-sub">AI & publik</h2>
+          {session.value?.publik?.state !== "claimed" && (
+            <Notice tone="warn" icon="sparkles">
+              <div class="stack stack--sm">
+                <span>publik isn't connected, so AI reading and drafting are off. Everything else works.</span>
+                <div>
+                  <Button size="sm" onClick={connectPublik}>
+                    Connect publik
+                  </Button>
+                </div>
+              </div>
+            </Notice>
+          )}
           <Switch
             checked={aiCapture}
             onChange={saveAiCapture}
@@ -180,7 +201,7 @@ export function Settings() {
         </Glass>
 
         <Glass pad="lg" class="stack">
-          <h2 class="h-sub">Chrome extension</h2>
+          <h2 class="h-sub">Browser extension</h2>
           <p class="muted small">Install it, connect this browser, or disconnect browsers you no longer use.</p>
           <div>
             <Button variant="secondary" href="/app/extension" iconRight="arrow-right">

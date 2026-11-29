@@ -34,22 +34,28 @@
   --outline-v: rgba(22, 26, 24, 0.07);
 
   /* night panels */
-  --night: #0e1110;
-  --night-2: #181b19;
+  --night: #0a1433;
+  --night-2: #121e48;
   --on-dark: #f2f0ea;
   --od-60: color-mix(in srgb, var(--on-dark) 60%, transparent);
   --od-22: color-mix(in srgb, var(--on-dark) 22%, transparent);
   --od-12: color-mix(in srgb, var(--on-dark) 12%, transparent);
   --od-06: color-mix(in srgb, var(--on-dark) 6%, transparent);
-  --pill: #141715;
+  --pill: #13214d;
 
   /* Sparrow blue, and the glows */
-  --primary: #2453c9;
-  --primary-hover: #1b419f;
-  --primary-tint: #e3eafb;
-  --glow-1: #6f9bff;
-  --glow-2: #4fc8d8;
-  --glow-3: #e8b86c;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-tint: #e1eafe;
+  --glow-1: #5b8cff;
+  --glow-2: #38bdf8;
+  --glow-3: #818cf8;
+
+  /* blue gradients */
+  --grad-blue: linear-gradient(135deg, #1d4ed8 0%, #2563eb 40%, #3b82f6 72%, #60a5fa 100%);
+  --grad-text: linear-gradient(100deg, #1d4ed8 0%, #2563eb 35%, #3b9bf8 70%, #67c3ff 100%);
+  --grad-night: linear-gradient(160deg, #0a1433 0%, #0f1d4a 55%, #142a66 100%);
+  --blue-glow: 0 10px 28px -12px rgba(37, 99, 235, 0.55);
   --brass: #a8732c;
   --brass-tint: #f3e6d1;
 

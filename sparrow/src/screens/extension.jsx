@@ -1,4 +1,4 @@
-// Getting the Chrome extension and connecting it to this account.
+// Getting the browser extension and connecting it to this account.
 // The extension's content script runs on Sparrow's own pages: it announces itself, and receives the connection token
 // by window.postMessage from this page (same origin only). The token is minted only once the extension is detected.
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -16,7 +16,7 @@ export function useExtension() {
   useEffect(() => {
     if (version) return;
     const onMessage = (e) => {
-      if (e.source === window && e.origin === location.origin && e.data?.source === "sparrow-extension" && e.data.type === "hello")
+      if (e.origin === location.origin && e.data?.source === "sparrow-extension" && e.data.type === "hello")
         setVersion(String(e.data.version || "1"));
     };
     addEventListener("message", onMessage);
@@ -50,7 +50,7 @@ export function ConnectExtension({ onConnected, compact }) {
 
   useEffect(() => {
     const onMessage = (e) => {
-      if (e.source !== window || e.origin !== location.origin || e.data?.source !== "sparrow-extension") return;
+      if (e.origin !== location.origin || e.data?.source !== "sparrow-extension") return;
       if (e.data.type === "connected" && pending.current) {
         clearTimeout(pending.current.timer);
         pending.current = null;
@@ -106,48 +106,85 @@ export function ConnectExtension({ onConnected, compact }) {
   );
 }
 
+/** Which browser this is, for install instructions. Everything but Firefox and Safari is Chromium-based. */
+export function browserKind() {
+  const ua = navigator.userAgent;
+  if (/Firefox\//.test(ua)) return { id: "firefox", name: "Firefox" };
+  if (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg/.test(ua)) return { id: "safari", name: "Safari" };
+  const name = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Vivaldi/.test(ua) ? "Vivaldi" : navigator.brave ? "Brave" : "Chrome";
+  const page = { Edge: "edge://extensions", Opera: "opera://extensions", Vivaldi: "vivaldi://extensions", Brave: "brave://extensions" }[name] || "chrome://extensions";
+  return { id: "chromium", name, page };
+}
+
+function Step({ n, title, children }) {
+  return (
+    <li>
+      <span class="install-steps__n">{n}</span>
+      <div>
+        <strong>{title}</strong>
+        {children}
+      </div>
+    </li>
+  );
+}
+
 export function InstallSteps() {
+  const b = browserKind();
+  if (b.id === "safari")
+    return (
+      <Notice icon="info">
+        Safari isn't supported yet. Use Chrome, Edge, Brave, Opera or Firefox to capture pages, or paste links into Sparrow from Safari.
+      </Notice>
+    );
+  if (b.id === "firefox")
+    return (
+      <ol class="list-reset install-steps">
+        <Step n="1" title="Download the extension for Firefox">
+          <p class="muted small">A small .zip file. Don't unzip it.</p>
+          <a class="btn btn--primary btn--sm" href="/sparrow-extension-firefox.zip" download data-native>
+            <Icon name="download" /> Download for Firefox
+          </a>
+        </Step>
+        <Step n="2" title="Load it in Firefox">
+          <p class="muted small">
+            Open <span class="mono">about:debugging#/runtime/this-firefox</span>, click <b>Load Temporary Add-on</b>, and pick the .zip you downloaded.
+          </p>
+        </Step>
+        <Step n="3" title="Allow it on websites">
+          <p class="muted small">
+            In the puzzle-piece menu, click Sparrow's gear, choose <b>Always allow on all websites</b>, so double-tapping Shift works everywhere.
+          </p>
+        </Step>
+        <Step n="4" title="Come back here and connect">
+          <p class="muted small">Firefox removes test add-ons when it restarts until Sparrow is published on Firefox Add-ons; repeat step 2 if it disappears.</p>
+        </Step>
+      </ol>
+    );
   return (
     <ol class="list-reset install-steps">
-      <li>
-        <span class="install-steps__n">1</span>
-        <div>
-          <strong>Download the extension</strong>
-          <p class="muted small">A small .zip file.</p>
-          <a class="btn btn--primary btn--sm" href="/sparrow-extension.zip" download data-native>
-            <Icon name="download" /> Download for Chrome
-          </a>
-        </div>
-      </li>
-      <li>
-        <span class="install-steps__n">2</span>
-        <div>
-          <strong>Unzip it</strong>
-          <p class="muted small">Keep the unzipped folder somewhere it won't be deleted, such as Documents.</p>
-        </div>
-      </li>
-      <li>
-        <span class="install-steps__n">3</span>
-        <div>
-          <strong>Load it in Chrome</strong>
-          <p class="muted small">
-            Open <span class="mono">chrome://extensions</span>, turn on <b>Developer mode</b> (top right), click <b>Load unpacked</b>, and pick the unzipped folder.
-          </p>
-        </div>
-      </li>
-      <li>
-        <span class="install-steps__n">4</span>
-        <div>
-          <strong>Come back here and connect</strong>
-          <p class="muted small">Pin Sparrow from the puzzle-piece menu so it's one click away.</p>
-        </div>
-      </li>
+      <Step n="1" title={`Download the extension for ${b.name}`}>
+        <p class="muted small">A small .zip file.</p>
+        <a class="btn btn--primary btn--sm" href="/sparrow-extension.zip" download data-native>
+          <Icon name="download" /> Download for {b.name}
+        </a>
+      </Step>
+      <Step n="2" title="Unzip it">
+        <p class="muted small">Keep the unzipped folder somewhere it won't be deleted, such as Documents.</p>
+      </Step>
+      <Step n="3" title={`Load it in ${b.name}`}>
+        <p class="muted small">
+          Open <span class="mono">{b.page}</span>, turn on <b>Developer mode</b>, click <b>Load unpacked</b>, and pick the unzipped folder.
+        </p>
+      </Step>
+      <Step n="4" title="Come back here and connect">
+        <p class="muted small">Pin Sparrow from the extensions menu so it's one click away.</p>
+      </Step>
     </ol>
   );
 }
 
 export function ExtensionPage() {
-  useTitle("Chrome extension");
+  useTitle("Browser extension");
   const connections = useApi("/api/extension/connections");
   const list = connections.data?.connections || [];
   const revoke = async (id) => {
@@ -159,7 +196,7 @@ export function ExtensionPage() {
     <div class="stack stack--xl">
       <header class="page-head reveal">
         <div class="stack">
-          <p class="kicker">Chrome extension</p>
+          <p class="kicker">Browser extension</p>
           <h1 tabIndex={-1}>See it once. Sparrow keeps it.</h1>
           <p class="lead">On any program, competition or scholarship page, double-tap Shift. Sparrow saves the page, reads its deadline, steps and questions, and puts it in your list.</p>
         </div>
@@ -181,7 +218,7 @@ export function ExtensionPage() {
           </li>
           <li>
             <strong>Click the Sparrow icon</strong>
-            <span>in Chrome's toolbar</span>
+            <span>in your browser's toolbar</span>
           </li>
         </ul>
         <Bird class="ext-hero__bird" />
@@ -193,7 +230,7 @@ export function ExtensionPage() {
             Install
           </h2>
           <InstallSteps />
-          <p class="tiny muted">Works in Chrome, Edge, Brave and on Chromebooks. A Chrome Web Store version is on the way.</p>
+          <p class="tiny muted">Works in Chrome, Edge, Brave, Opera, Vivaldi, Arc, Firefox and on Chromebooks. Other browsers: <a href="/sparrow-extension.zip" download data-native>Chrome-family zip</a> · <a href="/sparrow-extension-firefox.zip" download data-native>Firefox zip</a>.</p>
         </section>
         <section class="glass glass--lg stack stack--lg" aria-labelledby="connect-title">
           <h2 id="connect-title" class="h-sub">
