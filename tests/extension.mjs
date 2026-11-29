@@ -116,11 +116,11 @@ try {
   );
   assert.equal(connected, true, "the extension accepted the token from Sparrow's page");
 
-  // On an opportunity page: double-tap Shift.
+  // On an opportunity page: double-tap Ctrl (the default key).
   await S("Page.navigate", { url: pageUrl });
   for (let i = 0; i < 50 && (await ev("document.readyState")) !== "complete"; i++) await sleep(100);
   await sleep(500);
-  const shift = (type) => S("Input.dispatchKeyEvent", { type, key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16, nativeVirtualKeyCode: 16 });
+  const shift = (type) => S("Input.dispatchKeyEvent", { type, key: "Control", code: "ControlLeft", windowsVirtualKeyCode: 17, nativeVirtualKeyCode: 17, modifiers: type === "keyDown" ? 2 : 0 });
   await shift("keyDown");
   await shift("keyUp");
   await sleep(120);
@@ -147,19 +147,19 @@ try {
   const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1);
   assert.match(sent.user.pageText, /Applications are due April 2, 2027/, "the page's own text was read");
 
-  // Typing a capital letter (Shift + another key) is not a double-tap.
+  // A shortcut like Ctrl+C is not a double-tap.
   const before = (await h.db.query("select count(*)::int as n from captures")).at(0).n;
   await shift("keyDown");
-  await S("Input.dispatchKeyEvent", { type: "keyDown", key: "A", code: "KeyA", windowsVirtualKeyCode: 65 });
-  await S("Input.dispatchKeyEvent", { type: "keyUp", key: "A", code: "KeyA", windowsVirtualKeyCode: 65 });
+  await S("Input.dispatchKeyEvent", { type: "keyDown", key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
+  await S("Input.dispatchKeyEvent", { type: "keyUp", key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
   await shift("keyUp");
   await shift("keyDown");
   await shift("keyUp");
   await sleep(1500);
-  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture while typing");
+  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for Ctrl+C");
 
-  console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double-tap of Shift captures the page with its questions");
-  console.log("PASS Contact fields are skipped; typing capitals doesn't trigger a capture");
+  console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double-tap of Ctrl captures the page with its questions");
+  console.log("PASS Contact fields are skipped; shortcuts like Ctrl+C don't trigger a capture");
 } finally {
   clearTimeout(guard);
   ws?.close();

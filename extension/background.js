@@ -11,7 +11,7 @@ const SPARROW_ORIGINS = [
 ];
 
 const store = {
-  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleShift: true }),
+  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleTap: true, tapKey: "Control" }),
   set: (values) => chrome.storage.local.set(values),
 };
 
@@ -83,24 +83,27 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         return { ok: true };
       }
       case "sparrow:status": {
-        const { token, apiOrigin, doubleShift } = await store.get();
-        if (!token) return { connected: false, apiOrigin, doubleShift };
+        const { token, apiOrigin, doubleTap, tapKey } = await store.get();
+        if (!token) return { connected: false, apiOrigin, doubleTap, tapKey };
         const me = await call("/api/extension/me");
-        return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleShift, error: me.ok ? null : me.error };
+        return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleTap, tapKey, error: me.ok ? null : me.error };
       }
       case "sparrow:capture-active": {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
         return captureTab(tab);
       }
-      case "sparrow:set-double-shift":
-        await store.set({ doubleShift: !!message.on });
+      case "sparrow:set-double-tap":
+        await store.set({ doubleTap: !!message.on });
+        return { ok: true };
+      case "sparrow:set-tap-key":
+        if (["Control", "Shift", "Alt", "Meta"].includes(message.key)) await store.set({ tapKey: message.key });
         return { ok: true };
       case "sparrow:disconnect":
         await call("/api/extension/disconnect", { method: "POST", body: {} });
         await store.set({ token: null });
         return { ok: true };
       case "sparrow:settings":
-        return store.get().then(({ doubleShift, apiOrigin }) => ({ doubleShift, apiOrigin }));
+        return store.get().then(({ doubleTap, tapKey, apiOrigin }) => ({ doubleTap, tapKey, apiOrigin }));
       default:
         return undefined;
     }

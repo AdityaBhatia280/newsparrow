@@ -1,7 +1,15 @@
-// The toolbar popup: connection status, "Save this page", and the double-tap setting.
+// The toolbar popup: connection status, "Save this page", and the double-tap key.
 const view = document.getElementById("view");
 const send = (message) => chrome.runtime.sendMessage(message);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const mac = /Mac/.test(navigator.platform);
+const KEYS = [
+  ["Control", mac ? "Control (⌃)" : "Ctrl"],
+  ["Shift", "Shift"],
+  ["Alt", mac ? "Option (⌥)" : "Alt"],
+  ["Meta", mac ? "Command (⌘)" : "Windows key"],
+];
+const keyLabel = (k) => (KEYS.find(([id]) => id === k) || KEYS[0])[1].replace(/ \(.\)$/, "");
 
 async function render() {
   const s = await send({ type: "sparrow:status" }).catch(() => null);
@@ -9,11 +17,12 @@ async function render() {
     view.innerHTML = `<p class="warn">Sparrow didn't respond. Try reopening this menu.</p>`;
     return;
   }
+  const key = keyLabel(s.tapKey);
   if (!s.connected) {
     view.innerHTML = `
       <p>Connect this browser to your Sparrow account to start saving opportunities.</p>
       <a class="btn" href="${esc(s.apiOrigin)}/app/extension" target="_blank" rel="noopener">Connect Sparrow</a>
-      <p class="muted">Then double-tap <kbd>Shift</kbd> on any opportunity page.</p>`;
+      <p class="muted">Then double-tap <kbd>${esc(key)}</kbd> on any opportunity page.</p>`;
     return;
   }
   const name = s.me?.name ? `, ${esc(s.me.name)}` : "";
@@ -22,20 +31,30 @@ async function render() {
     <p>Hi${name}. Save this page with its deadline and questions.</p>
     <button class="btn" id="save" type="button">Save this page</button>
     <div class="card">
-      <label class="switch"><span>Double-tap <kbd>Shift</kbd> to save</span><input id="double" type="checkbox" ${s.doubleShift ? "checked" : ""} /></label>
-      <span class="muted">Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd> on any page.</span>
+      <label class="switch"><span>Double-tap to save</span><input id="double" type="checkbox" ${s.doubleTap !== false ? "checked" : ""} /></label>
+      <label class="switch"><span>Key</span>
+        <select id="key">${KEYS.map(([id, label]) => `<option value="${id}" ${id === (s.tapKey || "Control") ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
+      </label>
+      <span class="muted">Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>. <a href="#" id="shortcuts">Change shortcut</a></span>
     </div>
     ${s.me && !s.me.aiCapture ? `<p class="muted">AI reading is off, so pages are saved without details. <a href="${esc(s.apiOrigin)}/app/settings#ai" target="_blank" rel="noopener">Turn it on</a></p>` : ""}
     <div class="links">
       <a href="${esc(s.apiOrigin)}/app" target="_blank" rel="noopener">Open Sparrow${s.me ? ` (${s.me.captures} saved)` : ""}</a>
       <button class="link" id="disconnect" type="button">Disconnect</button>
     </div>`;
-  document.getElementById("save").addEventListener("click", async () => {
+  document.getElementById("save").addEventListener("click", () => {
     // The worker carries on after the popup closes; the sparrow appears on the page.
     send({ type: "sparrow:capture-active" }).catch(() => {});
     setTimeout(() => window.close(), 50);
   });
-  document.getElementById("double").addEventListener("change", (e) => send({ type: "sparrow:set-double-shift", on: e.currentTarget.checked }));
+  document.getElementById("double").addEventListener("change", (e) => send({ type: "sparrow:set-double-tap", on: e.currentTarget.checked }));
+  document.getElementById("key").addEventListener("change", (e) => send({ type: "sparrow:set-tap-key", key: e.currentTarget.value }));
+  document.getElementById("shortcuts").addEventListener("click", (e) => {
+    e.preventDefault();
+    // Each browser has its own shortcuts page; Firefox manages them under Add-ons.
+    const firefox = /Firefox\//.test(navigator.userAgent);
+    chrome.tabs.create({ url: firefox ? "about:addons" : "chrome://extensions/shortcuts" });
+  });
   document.getElementById("disconnect").addEventListener("click", async () => {
     await send({ type: "sparrow:disconnect" });
     render();

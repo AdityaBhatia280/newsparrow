@@ -7,7 +7,7 @@ body {
   padding: 16px;
   background: #f6f5f1;
   color: #161a18;
-  font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
 }
 header {
   display: flex;
@@ -70,7 +70,7 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 6px;
   background: #fff;
-  font: 500 11px "Google Sans Code", Consolas, monospace;
+  font: 500 11px ui-monospace, Consolas, monospace;
 }
 .card {
   display: grid;
@@ -116,4 +116,14 @@ button.link:hover {
   background: #f6e7c9;
   color: #6e4708;
   font-size: 13px;
+}
+select {
+  padding: 4px 8px;
+  border: 1px solid rgba(22, 26, 24, 0.15);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.card .switch + .switch {
+  margin-top: 4px;
 }

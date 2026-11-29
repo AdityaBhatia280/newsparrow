@@ -4,28 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Sparrow · Save any opportunity in one keystroke</title>
-    <meta name="description" content="Double-tap Shift on any program, competition or scholarship page. Sparrow saves it, finds the deadline and questions, and drafts your answers from your own words." />
+    <meta name="description" content="Double-tap Ctrl on any program, competition or scholarship page. Sparrow saves it, finds the deadline and questions, and drafts your answers from your own words." />
     <meta name="theme-color" content="#f6f5f1" />
     <link rel="canonical" href="https://www.sparrow.college/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Sparrow · Save any opportunity in one keystroke" />
-    <meta property="og:description" content="Double-tap Shift on any opportunity. Sparrow saves it, plans it, and drafts your answers from your own words." />
+    <meta property="og:description" content="Double-tap Ctrl on any opportunity. Sparrow saves it, plans it, and drafts your answers from your own words." />
     <meta property="og:url" content="https://www.sparrow.college/" />
     <meta property="og:image" content="https://www.sparrow.college/images/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" href="/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/site.css" />
+    <script type="module" src="/site.js"></script>
   </head>
   <body class="site">
     <a class="skip-link" href="#top">Skip to content</a>
-
-    <a class="announce" href="#capture">
-      <span class="announce__tag">New</span>
-      <span>The browser extension is here: double-tap Shift to save any opportunity</span>
-      <span class="announce__go">See how it works →</span>
-    </a>
 
     <header class="site-nav">
       <a class="brand" href="/" aria-label="Sparrow home">
@@ -47,7 +42,6 @@
     <main id="top" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero__rings" aria-hidden="true"><i></i><i></i><i></i></div>
-        <p class="hero__keys">Double-tap <kbd>Shift</kbd> <kbd>Shift</kbd> on any opportunity</p>
         <h1 id="hero-title">Find it once.<br /><span class="grad-text">Sparrow keeps it.</span></h1>
         <p class="hero__lead">Sparrow saves programs, competitions and scholarships from any page, finds the deadline and every question, and drafts your answers from your own words.</p>
         <div class="hero__actions">
@@ -58,37 +52,10 @@
       </section>
 
       <section class="stage" id="capture" aria-label="A capture, step by step">
-        <div class="night stage__panel">
-          <div class="stage__label"><span class="dot"></span> LIVE · CAPTURE</div>
-          <div class="stage__ticks" aria-hidden="true"><span>0:00</span><span>0:02</span><span>0:04</span><span>0:06</span></div>
-          <div class="stage__demo">
-            <div class="demo" role="img" aria-label="A student double-taps Shift on a program page and Sparrow saves it with its deadline, steps and essay question.">
-              <div class="demo__keys" aria-hidden="true"><kbd>Shift</kbd><kbd>Shift</kbd></div>
-              <div class="demo__browser" aria-hidden="true">
-                <div class="demo__chrome"><i></i><i></i><i></i><span>example.edu/summer-research/apply</span></div>
-                <div class="demo__page">
-                  <span class="demo__eyebrow">Summer 2027 · Grades 10–11</span>
-                  <strong>Summer Research Program</strong>
-                  <span class="demo__line"></span>
-                  <span class="demo__line demo__line--short"></span>
-                  <span class="demo__hl">Applications due March 15</span>
-                  <span class="demo__line"></span>
-                  <span class="demo__hl demo__hl--2">Why do you want to do research? (250 words)</span>
-                  <span class="demo__line demo__line--short"></span>
-                  <span class="demo__scan"></span>
-                </div>
-              </div>
-              <svg class="demo__bird" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 30 33 58 10 44 40 22 52 27 37Z" fill="currentColor" /><path d="M30 33 44 40 58 10Z" fill="currentColor" opacity=".55" /></svg>
-              <div class="demo__card" aria-hidden="true">
-                <span class="demo__saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg> Saved to Sparrow</span>
-                <strong>Summer Research Program</strong>
-                <div class="demo__facts"><span>Mar 15</span><span>4 steps</span><span>1 question</span></div>
-                <span class="demo__draft">Draft ready from your answer bank</span>
-              </div>
-            </div>
+        <div class="video-slot video-slot--hero night" data-video>
+            <video src="/videos/hero.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Sparrow saving an opportunity from a web page"></video>
+            <div class="video-slot__empty" aria-hidden="true"><span class="video-slot__play"></span><span>Video coming soon</span></div>
           </div>
-          <p class="stage__caption">“Double-tap Shift, keep browsing. It's already in your list.”</p>
-        </div>
         <ul class="stage__chips list-reset" aria-label="What Sparrow pulls from a page">
           <li>Deadline</li>
           <li>Steps to apply</li>
@@ -105,19 +72,12 @@
         <article class="feature">
           <div class="feature__text">
             <h2>Capture</h2>
-            <p>Double-tap Shift on a program, competition or scholarship page. Sparrow saves the link, the deadline and the application questions, even on portals you're signed in to.</p>
-            <p class="feature__keys"><kbd>Shift</kbd> <kbd>Shift</kbd> &nbsp;or&nbsp; <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd></p>
+            <p>Double-tap Ctrl (or a key you choose) on a program, competition or scholarship page. Sparrow saves the link, the deadline and the application questions, even on portals you're signed in to.</p>
+            <p class="feature__keys"><kbd>Ctrl</kbd> <kbd>Ctrl</kbd> &nbsp;or&nbsp; <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd></p>
           </div>
-          <div class="night feature__art" aria-hidden="true">
-            <div class="mock mock--fields">
-              <p class="mock__label">Saved from example.org/apply</p>
-              <dl>
-                <div><dt>Deadline</dt><dd>Feb 1 <em>“Applications close February 1”</em></dd></div>
-                <div><dt>Eligibility</dt><dd>Grades 9–12, U.S. students</dd></div>
-                <div><dt>Cost</dt><dd>Free</dd></div>
-                <div><dt>Questions</dt><dd>3 short answers, 1 essay</dd></div>
-              </dl>
-            </div>
+          <div class="video-slot feature__art night" data-video>
+            <video src="/videos/capture.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Capturing a page with Sparrow"></video>
+            <div class="video-slot__empty" aria-hidden="true"><span class="video-slot__play"></span><span>Video coming soon</span></div>
           </div>
         </article>
 
@@ -126,17 +86,9 @@
             <h2>A plan for each one</h2>
             <p>Every opportunity gets a short checklist and its deadline. Add it to Google Calendar in one click, or export every deadline at once.</p>
           </div>
-          <div class="night feature__art" aria-hidden="true">
-            <div class="mock mock--list">
-              <p class="mock__label">Checklist · 2 of 4 done</p>
-              <ul>
-                <li class="done"><i></i>Read the eligibility rules</li>
-                <li class="done"><i></i>Ask a teacher for a recommendation</li>
-                <li><i></i>Write the 250-word essay</li>
-                <li><i></i>Submit by Feb 1</li>
-              </ul>
-              <span class="mock__pill">Add to Google Calendar</span>
-            </div>
+          <div class="video-slot feature__art night" data-video>
+            <video src="/videos/plan.mp4" muted loop playsinline autoplay preload="metadata" aria-label="An opportunity's checklist and deadline"></video>
+            <div class="video-slot__empty" aria-hidden="true"><span class="video-slot__play"></span><span>Video coming soon</span></div>
           </div>
         </article>
 
@@ -145,13 +97,9 @@
             <h2>Answer it once</h2>
             <p>Applications keep asking the same things: tell us about yourself, why this field, a challenge you faced. Write those once in your answer bank. Sparrow drafts each new application from your own words, never invented ones.</p>
           </div>
-          <div class="night feature__art" aria-hidden="true">
-            <div class="mock mock--answer">
-              <p class="mock__q">Why do you want to join this program? <span>200 words</span></p>
-              <p class="mock__a">Ever since I built a weather station for our school garden, I've wanted to understand the data behind it<span class="caret"></span></p>
-              <p class="mock__src">From your answer: “Why are you interested in this field?”</p>
-              <div class="mock__actions"><span>Copy</span><span class="on">Ready</span></div>
-            </div>
+          <div class="video-slot feature__art night" data-video>
+            <video src="/videos/answers.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Drafting an answer from the answer bank"></video>
+            <div class="video-slot__empty" aria-hidden="true"><span class="video-slot__play"></span><span>Video coming soon</span></div>
           </div>
         </article>
 
@@ -160,13 +108,9 @@
             <h2>Colleges, with real numbers</h2>
             <p>Look up 1,700+ four-year colleges with the U.S. Department of Education's own data: cost after aid, graduation rates, and what students study. Shortlist and compare.</p>
           </div>
-          <div class="night feature__art" aria-hidden="true">
-            <div class="mock mock--stats">
-              <div><strong>$16,420</strong><span>avg net price</span></div>
-              <div><strong>91%</strong><span>graduate</span></div>
-              <div><strong>23%</strong><span>admitted</span></div>
-              <div><strong>14%</strong><span>study engineering</span></div>
-            </div>
+          <div class="video-slot feature__art night" data-video>
+            <video src="/videos/colleges.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Looking up colleges in Sparrow"></video>
+            <div class="video-slot__empty" aria-hidden="true"><span class="video-slot__play"></span><span>Video coming soon</span></div>
           </div>
         </article>
       </section>
@@ -218,7 +162,7 @@
           <a href="https://github.com/AdityaBhatia280/newsparrow" target="_blank" rel="noopener noreferrer">Open source</a>
         </nav>
       </div>
-      <p class="site-footer__fine small muted">© {{YEAR}} Sparrow. Example pages shown above are illustrations. College data: U.S. Department of Education College Scorecard. Opportunities belong to their organizers; always confirm details on official sites.</p>
+      <p class="site-footer__fine small muted">© {{YEAR}} Sparrow. College data: U.S. Department of Education College Scorecard. Opportunities belong to their organizers; always confirm details on official sites.</p>
     </footer>
   </body>
 </html>

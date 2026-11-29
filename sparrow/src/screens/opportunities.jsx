@@ -51,7 +51,7 @@ export function Opportunities() {
                 ? soon.length
                   ? `${plural(soon.length, "deadline")} in the next two weeks.`
                   : "Nothing due in the next two weeks."
-                : "Find something worth doing, then double-tap Shift on its page."}
+                : "Find something worth doing, then double-tap Ctrl on its page."}
           </p>
         </div>
       </header>
@@ -66,7 +66,7 @@ export function Opportunities() {
         <Skeleton height={96} count={3} />
       ) : items.length === 0 ? (
         <Empty icon="bookmark" title="Nothing saved yet">
-          Open any program, competition or scholarship page and double-tap <kbd>Shift</kbd>. Or paste its link above.
+          Open any program, competition or scholarship page and double-tap <kbd>Ctrl</kbd>. Or paste its link above.
         </Empty>
       ) : (
         <section class="stack" aria-label="Saved opportunities">
@@ -103,11 +103,11 @@ function ConnectBanner() {
     <section class="night connect-banner reveal" aria-label="Get the browser extension">
       <div class="stack">
         <div class="row">
-          <kbd class="kbd--dark">Shift</kbd>
-          <kbd class="kbd--dark">Shift</kbd>
+          <kbd class="kbd--dark">Ctrl</kbd>
+          <kbd class="kbd--dark">Ctrl</kbd>
         </div>
         <h2>Save opportunities from any page</h2>
-        <p class="muted">Add Sparrow to your browser, then double-tap Shift on a program, competition or scholarship page. Sparrow saves it here with its deadline and questions.</p>
+        <p class="muted">Add Sparrow to your browser, then double-tap Ctrl on a program, competition or scholarship page. Sparrow saves it here with its deadline and questions.</p>
       </div>
       <Button variant="haze" size="lg" href="/app/extension" iconRight="arrow-right">
         Get the extension

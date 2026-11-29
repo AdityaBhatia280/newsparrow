@@ -91,7 +91,7 @@ export function ConnectExtension({ onConnected, compact }) {
     <div class="stack">
       {connected ? (
         <Notice tone="ok" icon="circle-check">
-          Connected. Double-tap <kbd>Shift</kbd> on any opportunity page to save it.
+          Connected. Double-tap <kbd>Ctrl</kbd> on any opportunity page to save it.
         </Notice>
       ) : (
         <div class="row">
@@ -128,8 +128,25 @@ function Step({ n, title, children }) {
   );
 }
 
+/** Store listings. Once one is published, put its link here and that browser gets a one-click "Add" button. */
+export const STORE_LINKS = {
+  chrome: null, // Chrome Web Store (also Brave, Opera, Vivaldi, Arc)
+  edge: null, // Edge Add-ons
+  firefox: null, // Firefox Add-ons
+};
+
 export function InstallSteps() {
   const b = browserKind();
+  const store = b.id === "firefox" ? STORE_LINKS.firefox : b.name === "Edge" ? STORE_LINKS.edge || STORE_LINKS.chrome : b.id === "chromium" ? STORE_LINKS.chrome : null;
+  if (store)
+    return (
+      <div class="stack">
+        <Button size="lg" href={store} icon="plus">
+          Add to {b.name}
+        </Button>
+        <p class="muted small">Then come back here and connect it.</p>
+      </div>
+    );
   if (b.id === "safari")
     return (
       <Notice icon="info">
@@ -152,7 +169,7 @@ export function InstallSteps() {
         </Step>
         <Step n="3" title="Allow it on websites">
           <p class="muted small">
-            In the puzzle-piece menu, click Sparrow's gear, choose <b>Always allow on all websites</b>, so double-tapping Shift works everywhere.
+            In the puzzle-piece menu, click Sparrow's gear, choose <b>Always allow on all websites</b>, so double-tapping Ctrl works everywhere.
           </p>
         </Step>
         <Step n="4" title="Come back here and connect">
@@ -198,19 +215,19 @@ export function ExtensionPage() {
         <div class="stack">
           <p class="kicker">Browser extension</p>
           <h1 tabIndex={-1}>See it once. Sparrow keeps it.</h1>
-          <p class="lead">On any program, competition or scholarship page, double-tap Shift. Sparrow saves the page, reads its deadline, steps and questions, and puts it in your list.</p>
+          <p class="lead">On any program, competition or scholarship page, double-tap Ctrl. Sparrow saves the page, reads its deadline, steps and questions, and puts it in your list.</p>
         </div>
       </header>
 
       <section class="night ext-hero reveal" aria-label="How capturing works">
         <div class="ext-hero__keys">
-          <kbd class="kbd--dark kbd--xl">Shift</kbd>
-          <kbd class="kbd--dark kbd--xl">Shift</kbd>
+          <kbd class="kbd--dark kbd--xl">Ctrl</kbd>
+          <kbd class="kbd--dark kbd--xl">Ctrl</kbd>
         </div>
         <ul class="list-reset ext-hero__ways">
           <li>
-            <strong>Double-tap Shift</strong>
-            <span>on any web page</span>
+            <strong>Double-tap Ctrl</strong>
+            <span>on any web page; pick another key in Sparrow's menu</span>
           </li>
           <li>
             <strong>Alt + Shift + S</strong>

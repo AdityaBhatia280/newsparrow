@@ -1,4 +1,4 @@
-// Sparrow's content script. On every page it listens for a double-tap of Shift (and the toolbar or shortcut),
+// Sparrow's content script. On every page it listens for a double-tap of Control (or the key chosen in the menu, the toolbar or the shortcut),
 // and only then reads the page: its address, title, visible text and the questions in its forms.
 // On Sparrow's own site it also lets the "Connect this browser" button hand this extension its token.
 (() => {
@@ -24,32 +24,37 @@
     window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
   }
 
-  // ---------- double-tap Shift ----------
-  let doubleShift = true;
-  chrome.storage.local.get({ doubleShift: true }).then((s) => (doubleShift = s.doubleShift)).catch(() => {});
+  // ---------- double-tap (Control by default; Shift, Alt or Command in the extension's menu) ----------
+  let doubleTap = true;
+  let tapKey = "Control";
+  chrome.storage.local
+    .get({ doubleTap: true, tapKey: "Control" })
+    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey)))
+    .catch(() => {});
   chrome.storage.onChanged.addListener((changes) => {
-    if (changes.doubleShift) doubleShift = changes.doubleShift.newValue !== false;
+    if (changes.doubleTap) doubleTap = changes.doubleTap.newValue !== false;
+    if (changes.tapKey) tapKey = changes.tapKey.newValue || "Control";
   });
 
-  let lastShift = 0;
-  let clean = false; // no other key since the last Shift
+  let lastTap = 0;
+  let clean = false; // no other key since the last tap
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key !== "Shift") {
+      if (e.key !== tapKey) {
         clean = false;
-        lastShift = 0;
+        lastTap = 0;
         return;
       }
       if (e.repeat) return;
       const now = performance.now();
-      if (clean && now - lastShift < 400) {
-        lastShift = 0;
+      if (clean && now - lastTap < 400) {
+        lastTap = 0;
         clean = false;
-        if (doubleShift && !onSparrow) run();
+        if (doubleTap && !onSparrow) run();
         return;
       }
-      lastShift = now;
+      lastTap = now;
       clean = true;
     },
     true,
@@ -240,7 +245,7 @@
     * { box-sizing: border-box; }
     .card {
       width: 320px; max-width: calc(100vw - 40px); padding: 16px 18px; border-radius: 18px;
-      background: linear-gradient(160deg, #0a1433, #142a66); color: #f2f0ea; font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(160deg, #0a1433, #142a66); color: #f2f0ea; font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
       box-shadow: 0 24px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(242,240,234,.08);
       animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden;
     }

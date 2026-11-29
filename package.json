@@ -14,7 +14,8 @@
     "db:seed": "node --use-system-ca --env-file-if-exists=.env scripts/db.mjs seed",
     "colleges:fetch": "node scripts/fetch-colleges.mjs",
     "test:extension": "node tests/extension.mjs",
-    "test:firefox": "node tests/extension-firefox.mjs"
+    "test:firefox": "node tests/extension-firefox.mjs",
+    "extension:package": "node scripts/package-extension.mjs"
   },
   "engines": {
     "node": "22.x"

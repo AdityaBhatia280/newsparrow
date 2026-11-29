@@ -143,9 +143,9 @@
 }
 .hero h1 {
   font-size: clamp(42px, 7vw, 84px);
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.02;
-  letter-spacing: -2.4px;
+  letter-spacing: -0.045em;
 }
 .hero__lead {
   max-width: 56ch;
@@ -253,8 +253,9 @@
 .statement p {
   max-width: 24ch;
   font-size: clamp(30px, 4.2vw, 50px);
+  font-weight: 500;
   line-height: 1.12;
-  letter-spacing: -1.2px;
+  letter-spacing: -0.035em;
 }
 .features {
   display: grid;

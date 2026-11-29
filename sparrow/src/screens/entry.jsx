@@ -5,7 +5,7 @@ import { useTitle } from "../lib/hooks.js";
 import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { GoogleG, Icon, Mark } from "../ui/icons.jsx";
 import { Button, Check, Notice } from "../ui/kit.jsx";
-import { Bird, CaptureDemo } from "../ui/demo.jsx";
+import { PerchBird, VideoSlot } from "../ui/demo.jsx";
 
 function EntryFrame({ children, aside }) {
   return (
@@ -45,7 +45,7 @@ export function SignIn() {
     }
   };
   return (
-    <EntryFrame aside={<CaptureDemo compact />}>
+    <EntryFrame aside={<VideoSlot name="hero" label="Sparrow saving an opportunity from a web page" class="entry__video" />}>
       <div class="stack stack--lg">
         <div class="stack">
           <p class="kicker">Welcome</p>
@@ -225,42 +225,85 @@ export function Unavailable({ offline }) {
   );
 }
 
-/** A short wait inside the app: the sparrow waits on its line. */
+/** A short wait inside the app: the sparrow sits on its line. */
 export function Splash() {
   return (
     <div class="launch" role="status" aria-label="Loading">
       <div class="launch__stage">
         <span class="launch__track" />
-        <Bird class="launch__bird launch__bird--idle" />
+        <span class="launch__bird">
+          <PerchBird />
+        </span>
       </div>
     </div>
   );
 }
 
 /**
- * Opening Sparrow: the sparrow sits at the start of a line and hops along it as the app loads,
- * then takes off and flies away as the page fades into the next screen.
+ * Opening Sparrow. The line fills with real progress: steady while the app loads, then quickly to the end once it's
+ * ready. The sparrow sits at the start and moves along with it; every so often it opens its wings, lifts off a little
+ * and lands again. At the end of the line it launches and flies away as the screen fades.
  */
 export function LaunchScreen({ ready, onDone }) {
-  const [phase, setPhase] = useState("load");
-  const started = useRef(performance.now());
+  const [phase, setPhase] = useState("load"); // load | fly
+  const [trying, setTrying] = useState(false);
+  const stage = useRef(null);
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // With reduced motion, go straight in as soon as the app is ready.
   useEffect(() => {
-    if (!ready) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return onDone();
-    let fly;
-    const hold = setTimeout(() => {
-      setPhase("fly");
-      fly = setTimeout(onDone, 720);
-    }, Math.max(0, 900 - (performance.now() - started.current)));
-    return () => (clearTimeout(hold), clearTimeout(fly));
+    if (still && ready) onDone();
   }, [ready]);
+
+  useEffect(() => {
+    if (still) return;
+    let p = 0;
+    let raf;
+    let last = performance.now();
+    const start = last;
+    const tick = (now) => {
+      const dt = Math.min(64, now - last) / 1000;
+      last = now;
+      // While loading, creep toward 85% and slow down near it; once ready, finish in about a third of a second.
+      const target = readyRef.current ? 1 : 0.85 * (1 - Math.exp(-(now - start) / 1600));
+      p += (target - p) * Math.min(1, dt * (readyRef.current ? 9 : 2.6));
+      if (readyRef.current && target - p < 0.004) p = 1;
+      stage.current?.style.setProperty("--p", p.toFixed(4));
+      if (p >= 1) {
+        setPhase("fly");
+        setTimeout(onDone, 620);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Every so often while waiting: open the wings, lift off a little, land again.
+  useEffect(() => {
+    if (phase !== "load") return;
+    let off;
+    const first = setTimeout(() => setTrying(true), 700);
+    const every = setInterval(() => {
+      setTrying(true);
+      off = setTimeout(() => setTrying(false), 650);
+    }, 1500);
+    const firstOff = setTimeout(() => setTrying(false), 1350);
+    return () => (clearTimeout(first), clearTimeout(firstOff), clearInterval(every), clearTimeout(off));
+  }, [phase]);
+
   return (
     <div class="launch" data-phase={phase} role="status" aria-label="Loading Sparrow" aria-busy={String(phase === "load")}>
-      <div class="launch__stage">
+      <div class="launch__stage" ref={stage}>
         <span class="launch__track">
           <span class="launch__fill" />
         </span>
-        <Bird class="launch__bird" />
+        <span class={`launch__bird ${trying && phase === "load" ? "is-trying" : ""}`}>
+          <PerchBird />
+        </span>
       </div>
       <p class="launch__word">Sparrow</p>
     </div>

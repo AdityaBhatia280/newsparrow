@@ -81,7 +81,10 @@ const app = await build({
 
 const site = await build({
   ...common,
-  entryPoints: { site: at("sparrow", "src", "styles", "site.css") },
+  entryPoints: [
+    { in: at("sparrow", "src", "styles", "site.css"), out: "site" },
+    { in: at("sparrow", "src", "site.js"), out: "site" },
+  ],
   outdir: DIST,
   format: "esm",
   metafile: true,

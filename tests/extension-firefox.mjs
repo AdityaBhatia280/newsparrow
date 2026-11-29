@@ -92,10 +92,10 @@ try {
 
   await go(pageUrl);
   await sleep(600);
-  const SHIFT = "\uE008";
+  const CTRL = "\uE009";
   await send("input.performActions", {
     context,
-    actions: [{ type: "key", id: "keyboard", actions: [{ type: "keyDown", value: SHIFT }, { type: "keyUp", value: SHIFT }, { type: "pause", duration: 120 }, { type: "keyDown", value: SHIFT }, { type: "keyUp", value: SHIFT }] }],
+    actions: [{ type: "key", id: "keyboard", actions: [{ type: "keyDown", value: CTRL }, { type: "keyUp", value: CTRL }, { type: "pause", duration: 120 }, { type: "keyDown", value: CTRL }, { type: "keyUp", value: CTRL }] }],
   });
   let row;
   for (let i = 0; i < 80 && row?.ai_status !== "done"; i++) {
@@ -109,7 +109,7 @@ try {
   assert.equal(questions[0], "Why do you want to study the ocean? (250 words)");
   assert.ok(!questions.includes("Full name"));
   assert.equal(await ev("!!document.getElementById('sparrow-capture-root')"), true, "the sparrow appears on the page");
-  console.log("PASS Firefox: the add-on installs, connects through Sparrow's page, and a double-tap of Shift captures the page with its questions");
+  console.log("PASS Firefox: the add-on installs, connects through Sparrow's page, and a double-tap of Ctrl captures the page with its questions");
 } finally {
   clearTimeout(guard);
   ws?.close();

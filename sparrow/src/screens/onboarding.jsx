@@ -64,6 +64,12 @@ export function Onboarding() {
     setStep(step + 1);
   };
 
+  // Straight to the dashboard; everything here can be filled in later from Settings.
+  const skipSetup = async () => {
+    const patch = { onboarded: true, ...(draft.firstName?.trim() ? { firstName: draft.firstName } : {}) };
+    if (await save(patch)) await refreshSession();
+  };
+
   return (
     <div class="wizard">
       <header class="wizard__bar">
@@ -75,6 +81,9 @@ export function Onboarding() {
           {STEPS.map((s, i) => (
             <span key={s} data-on={String(i <= step)} />
           ))}
+          <button type="button" class="link-btn wizard__skip" onClick={skipSetup} disabled={busy}>
+            Skip setup
+          </button>
         </div>
       </header>
       <main id="main" class="wizard__main" tabIndex={-1}>
@@ -172,8 +181,8 @@ function ExtensionStep() {
     <div class="stack stack--lg">
       <div class="stack">
         <p class="kicker">Step 3 · The extension</p>
-        <h1 tabIndex={-1}>Double-tap Shift to capture</h1>
-        <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, double-tap Shift and it's saved. You can also skip this and paste links instead.</p>
+        <h1 tabIndex={-1}>Double-tap Ctrl to capture</h1>
+        <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, double-tap Ctrl and it's saved. You can also skip this and paste links instead.</p>
       </div>
       <div class="glass glass--lg stack stack--lg">
         {!version && <InstallSteps />}

@@ -31,9 +31,10 @@ async function session(ctx) {
     ctx.cookies.push(...clearCookies(ctx.secure));
     return { authenticated: false, configured };
   }
-  const state = await ensureUser(row.id);
-  if (state.state === "claimed") await trackActive(row.id);
   const profile = profileJson(await loadProfile(ctx.db, row.id));
+  // Someone who skipped publik isn't asked about on every visit; "Connect publik" brings the check back.
+  const state = profile.settings?.publikSkipped === true ? { state: "sign_in", claimUrl: null } : await ensureUser(row.id);
+  if (state.state === "claimed") await trackActive(row.id);
   return {
     authenticated: true,
     configured,
