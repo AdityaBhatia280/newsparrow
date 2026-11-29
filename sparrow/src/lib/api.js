@@ -18,7 +18,19 @@ export const onApiError = (fn) => {
   return () => listeners.delete(fn);
 };
 
+// In the demo, requests are answered in the browser (lib/demo.js) instead of by Sparrow's server.
+let transport = null;
+export const setTransport = (fn) => (transport = fn);
+
 export async function api(path, { method = "GET", body, signal } = {}) {
+  if (transport) {
+    try {
+      return await transport(method, path, body);
+    } catch (error) {
+      if (error instanceof ApiError) for (const fn of listeners) fn(error);
+      throw error;
+    }
+  }
   let res;
   try {
     res = await fetch(path, {
@@ -56,4 +68,30 @@ export function query(params) {
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "" && v !== false) q.set(k, v === true ? "1" : String(v));
   const s = q.toString();
   return s ? "?" + s : "";
+}
+
+// Requests started early, while the session check is still running, and handed to the first screen that asks.
+const early = new Map();
+export function prefetch(path) {
+  if (!early.has(path)) early.set(path, { at: Date.now(), result: fetchQuietly(path) });
+}
+/** The early result for `path` (used once), or a fresh request. */
+export async function getOnce(path) {
+  const pending = early.get(path);
+  early.delete(path);
+  if (!pending || Date.now() - pending.at > 10_000) return api.get(path); // too old to trust
+  const result = await pending.result;
+  if (result && result.__error) return api.get(path); // e.g. signed out at the time; ask again now
+  return result;
+}
+
+/** An early request that doesn't trigger the signed-out or publik-gate handlers; the session check decides those. */
+async function fetchQuietly(path) {
+  try {
+    const res = await fetch(path, { credentials: "same-origin", headers: { accept: "application/json" } });
+    const data = await res.json().catch(() => null);
+    return res.ok ? data : { __error: new ApiError(res.status, data) };
+  } catch (error) {
+    return { __error: error };
+  }
 }

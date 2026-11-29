@@ -101,3 +101,14 @@ export function parseWith(schema, value, message) {
   if (!result.success) fail(400, message || zodMessage(result.error));
   return result.data;
 }
+
+/**
+ * Runs work after the response is sent, such as publik's usage ping, so no one waits on it.
+ * On Vercel this is the platform's waitUntil (the same hook @vercel/functions uses), which keeps the function alive
+ * until the work settles; elsewhere the promise simply runs.
+ */
+export function afterResponse(promise) {
+  const context = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
+  if (typeof context?.waitUntil === "function") context.waitUntil(promise);
+  else promise?.catch?.(() => {});
+}

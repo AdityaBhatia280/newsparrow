@@ -5,7 +5,7 @@ import { useTitle } from "../lib/hooks.js";
 import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { GoogleG, Icon, Mark } from "../ui/icons.jsx";
 import { Button, Check, Notice } from "../ui/kit.jsx";
-import { PerchBird, VideoSlot } from "../ui/demo.jsx";
+import { Bird, VideoSlot } from "../ui/demo.jsx";
 
 function EntryFrame({ children, aside }) {
   return (
@@ -70,6 +70,9 @@ export function SignIn() {
           {error}
         </p>
         <p class="small muted">New here? Signing in creates your account. If your school Google account is blocked, use a personal one.</p>
+        <a class="btn btn--ghost btn--block" href="/app?demo=1" data-native>
+          Just looking? Try the demo
+        </a>
       </div>
     </EntryFrame>
   );
@@ -191,7 +194,7 @@ export function PublikGate() {
             )}
           </>
         )}
-        {state.state !== "unreachable" && (
+        {(
           <button type="button" class="link-btn" onClick={skip}>
             Skip for now and use Sparrow without AI
           </button>
@@ -232,7 +235,7 @@ export function Splash() {
       <div class="launch__stage">
         <span class="launch__track" />
         <span class="launch__bird">
-          <PerchBird />
+          <Bird class="launch__mark" />
         </span>
       </div>
     </div>
@@ -268,12 +271,12 @@ export function LaunchScreen({ ready, onDone }) {
       last = now;
       // While loading, creep toward 85% and slow down near it; once ready, finish in about a third of a second.
       const target = readyRef.current ? 1 : 0.85 * (1 - Math.exp(-(now - start) / 1600));
-      p += (target - p) * Math.min(1, dt * (readyRef.current ? 9 : 2.6));
+      p += (target - p) * Math.min(1, dt * (readyRef.current ? 16 : 2.6));
       if (readyRef.current && target - p < 0.004) p = 1;
       stage.current?.style.setProperty("--p", p.toFixed(4));
       if (p >= 1) {
         setPhase("fly");
-        setTimeout(onDone, 620);
+        setTimeout(onDone, 420);
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -302,7 +305,7 @@ export function LaunchScreen({ ready, onDone }) {
           <span class="launch__fill" />
         </span>
         <span class={`launch__bird ${trying && phase === "load" ? "is-trying" : ""}`}>
-          <PerchBird />
+          <Bird class="launch__mark" />
         </span>
       </div>
       <p class="launch__word">Sparrow</p>

@@ -5,7 +5,7 @@ import { ConfirmHost, Toasts } from "./ui/kit.jsx";
 import { TopBar } from "./ui/shell.jsx";
 import { Answers } from "./screens/answers.jsx";
 import { College, Colleges, Compare } from "./screens/colleges.jsx";
-import { LaunchScreen, PublikGate, SignIn, Unavailable } from "./screens/entry.jsx";
+import { LaunchScreen, PublikGate, SignIn, Splash, Unavailable } from "./screens/entry.jsx";
 import { ExtensionPage } from "./screens/extension.jsx";
 import { NotFound } from "./screens/notfound.jsx";
 import { Onboarding } from "./screens/onboarding.jsx";
@@ -53,9 +53,23 @@ function Workspace() {
 
 export function App() {
   const s = session.value;
-  const [launched, setLaunched] = useState(false);
+  // The opening animation plays once per tab; later loads go straight in.
+  const [launched, setLaunched] = useState(() => {
+    try {
+      return sessionStorage.getItem("sparrow.launched") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const finishLaunch = () => {
+    try {
+      sessionStorage.setItem("sparrow.launched", "1");
+    } catch {}
+    setLaunched(true);
+  };
   let body;
-  if (!launched) body = <LaunchScreen ready={!!s} onDone={() => setLaunched(true)} />;
+  if (!launched) body = <LaunchScreen ready={!!s} onDone={finishLaunch} />;
+  else if (!s) body = <Splash />;
   else if (s.offline) body = <Unavailable offline />;
   else if (!s.configured) body = <Unavailable />;
   else if (!s.authenticated) body = <SignIn />;

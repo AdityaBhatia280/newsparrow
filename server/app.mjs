@@ -1,7 +1,7 @@
 // The Sparrow API: one route table served by the Vercel function (api/index.ts) and the local server.
 // Access levels: public, user (Sparrow sign-in), app (sign-in + Sign in with publik), admin (app + reviewer email).
 import { adminEmails, allowedOrigins, secureCookies, googleAuth } from "./config.mjs";
-import { HttpError, RESPONSE, fail, readJson, redact, sendJson } from "./http.mjs";
+import { HttpError, RESPONSE, afterResponse, fail, readJson, redact, sendJson } from "./http.mjs";
 import { accountCookie, clearCookies, readAccount, sessionKey } from "./auth/session.mjs";
 import { createAuthHandler } from "./auth/google.mjs";
 import { defaultDb } from "./db/index.mjs";
@@ -163,7 +163,7 @@ export function createApp(deps = {}) {
         const state = await ensureUser(row.id);
         if (state.state !== "claimed") fail(428, "Sign in with publik to continue.", { code: "publik_sign_in", state: state.state });
         ctx.publik = state;
-        await trackActive(row.id);
+        afterResponse(trackActive(row.id));
       }
     }
     if (access === "admin" && !ctx.user.isAdmin) fail(403, "This area is only for Sparrow reviewers.");

@@ -6,6 +6,14 @@ import { navigate, route } from "../lib/router.js";
 import { refreshSession, session } from "../lib/store.js";
 import { Icon, Mark } from "./icons.jsx";
 
+// Leaving the demo: forget it for this tab and go to sign-in.
+function leaveDemo() {
+  try {
+    sessionStorage.removeItem("sparrow.demo");
+  } catch {}
+  location.assign("/app");
+}
+
 const TABS = [
   ["Opportunities", "/app", "bookmark", (p) => p === "/app" || p.startsWith("/app/o/")],
   ["Answers", "/app/answers", "message", (p) => p.startsWith("/app/answers")],
@@ -99,6 +107,14 @@ export function TopBar() {
           <AvatarMenu />
         </div>
       </div>
+      {session.value?.demo && (
+        <div class="demo-bar">
+          <span>You're looking at the demo. Changes stay in this tab, and AI and the extension are off.</span>
+          <button type="button" class="btn btn--primary btn--sm" onClick={leaveDemo}>
+            Create your free account
+          </button>
+        </div>
+      )}
     </header>
   );
 }

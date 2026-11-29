@@ -148,10 +148,34 @@ try {
   assert.equal(String.fromCharCode(bytes[0], bytes[1]), "PK", "it is a zip file");
   passed.push("Landing, legal pages and the extension download");
 
+  // ---------- the demo: no sign-in, sample data, nothing sent to the server ----------
+  const capturesBefore = (await h.db.query("select count(*)::int as n from captures"))[0].n;
+  await S("Page.navigate", { url: url + "/app?demo=1" });
+  await wait(`!!document.querySelector(".launch__mark")`, "opening animation (once per tab)");
+  await shot("02d-launch");
+  await wait(`document.querySelectorAll(".opp-row").length === 2 && !!document.querySelector(".demo-bar")`, "demo list (two active, one submitted)");
+  assert.equal(await ev("location.search"), "", "the demo flag is removed from the address");
+  await shot("02e-demo-list");
+  await click(".opp-row a");
+  await wait(`document.querySelectorAll(".question").length >= 1`, "demo opportunity");
+  await clickText("button", "Draft 1 answer");
+  await wait(`!!document.querySelector("dialog[open] .consent input")`, "demo draft sheet");
+  await click("dialog[open] .consent input");
+  await clickText("dialog[open] button", "Draft");
+  await wait(`[...document.querySelectorAll(".question__draft")].every((t) => t.value.trim())`, "demo drafts filled from the answer bank");
+  await shot("02f-demo-opportunity");
+  await click('.tabs a[href="/app/answers"]');
+  await wait(`document.querySelectorAll(".answer").length === 3`, "demo answers");
+  await click('.tabs a[href="/app/colleges"]');
+  await wait(`document.querySelectorAll(".college-card").length > 3`, "demo colleges");
+  await shot("02g-demo-colleges");
+  assert.equal((await h.db.query("select count(*)::int as n from captures"))[0].n, capturesBefore, "the demo never writes to the server");
+  await clickText(".demo-bar button", "Create your free account");
+  await wait(`document.body.innerText.includes("Continue with Google")`, "leaving the demo goes to sign-in");
+  passed.push("Demo: sample opportunities, drafts, answers and colleges without signing in, then out to sign-in");
+
   // ---------- sign-in ----------
   await S("Page.navigate", { url: url + "/app" });
-  await wait(`!!document.querySelector(".launch__bird")`, "opening animation");
-  await shot("02d-launch");
   await wait(`document.body.innerText.includes("Continue with Google") && !document.querySelector(".launch")`, "sign-in screen after the sparrow flies off");
   await shot("03-sign-in");
   assert.equal(await ev(`!!document.querySelector("input[type=email]")`), false, "there is no email sign-in");

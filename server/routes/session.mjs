@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminEmails } from "../config.mjs";
 import { clearCookies, readAccount } from "../auth/session.mjs";
 import { encryptSecret } from "../crypto.mjs";
-import { fail, parseWith, publikLink, redact } from "../http.mjs";
+import { afterResponse, fail, parseWith, publikLink, redact } from "../http.mjs";
 import { loadProfile, profileJson } from "../models.mjs";
 import { ensureUser, keyFor, setUsage, trackActive } from "../publik/publik.server.mjs";
 import { ownKeyFor } from "../publik/store.mjs";
@@ -34,7 +34,7 @@ async function session(ctx) {
   const profile = profileJson(await loadProfile(ctx.db, row.id));
   // Someone who skipped publik isn't asked about on every visit; "Connect publik" brings the check back.
   const state = profile.settings?.publikSkipped === true ? { state: "sign_in", claimUrl: null } : await ensureUser(row.id);
-  if (state.state === "claimed") await trackActive(row.id);
+  if (state.state === "claimed") afterResponse(trackActive(row.id));
   return {
     authenticated: true,
     configured,

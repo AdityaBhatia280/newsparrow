@@ -282,21 +282,22 @@
 }
 .launch__bird {
   position: absolute;
-  left: calc(var(--p) * (100% - 46px));
-  bottom: 15px;
-  width: 46px;
+  left: calc(var(--p) * (100% - 40px));
+  bottom: 12px;
+  width: 40px;
   transform-origin: 50% 100%;
   animation: launch-breathe 2.4s ease-in-out infinite;
 }
-.perch {
+.launch__mark {
   display: block;
   width: 100%;
   height: auto;
+  color: var(--primary);
   overflow: visible;
 }
-.perch__wing {
+.launch__mark .bird__wing {
   transform-box: fill-box;
-  transform-origin: 85% 40%;
+  transform-origin: 15% 85%;
   transition: transform 0.2s ease;
 }
 /* Sitting: a slow breath. */
@@ -313,7 +314,7 @@
 .launch__bird.is-trying {
   animation: launch-try 0.65s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
-.launch__bird.is-trying .perch__wing {
+.launch__bird.is-trying .bird__wing {
   animation: launch-wing 0.65s ease-in-out;
 }
 @keyframes launch-try {
@@ -355,17 +356,13 @@
 }
 /* The end of the line: wings beating, it launches up and away while the screen fades. */
 .launch[data-phase="fly"] {
-  animation: launch-out 0.62s ease-in forwards;
+  animation: launch-out 0.42s ease-in forwards;
 }
 .launch[data-phase="fly"] .launch__bird {
-  animation: launch-takeoff 0.62s cubic-bezier(0.45, 0, 0.7, 0.3) forwards;
+  animation: launch-takeoff 0.42s cubic-bezier(0.45, 0, 0.7, 0.3) forwards;
 }
-.launch[data-phase="fly"] .perch__wing {
+.launch[data-phase="fly"] .bird__wing {
   animation: launch-flap 0.14s linear infinite;
-}
-.launch[data-phase="fly"] .perch__legs {
-  opacity: 0;
-  transition: opacity 0.15s;
 }
 @keyframes launch-takeoff {
   0% {
@@ -399,7 +396,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .launch__bird,
-  .perch__wing {
+  .bird__wing {
     animation: none !important;
   }
 }
@@ -1443,4 +1440,17 @@
 }
 .wizard__skip:hover {
   color: var(--primary);
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px var(--gutter);
+  border-top: 1px solid var(--outline-v);
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.08), rgba(96, 165, 250, 0.16), rgba(37, 99, 235, 0.08));
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
 }

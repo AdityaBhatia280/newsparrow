@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { api } from "./api.js";
+import { api, getOnce } from "./api.js";
 
 /** Loads a JSON resource; `path` null skips loading. */
 export function useApi(path) {
@@ -10,7 +10,7 @@ export function useApi(path) {
     const id = ++seq.current;
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
-      const data = await api.get(path);
+      const data = await getOnce(path);
       if (id === seq.current) setState({ data, error: null, loading: false });
     } catch (error) {
       if (id === seq.current) setState({ data: null, error, loading: false });

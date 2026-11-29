@@ -13,7 +13,7 @@ export function createPostgresDriver(url) {
       sql = postgres(url, {
         prepare: false, // required by transaction-mode poolers (Neon's pooled URL)
         max: 3,
-        idle_timeout: 20,
+        idle_timeout: 240, // keep the connection while the function stays warm, so clicks don't reconnect
         connect_timeout: 10,
         ssl: local ? false : "require",
         onnotice: () => {},
