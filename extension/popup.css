@@ -1,0 +1,119 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 300px;
+  margin: 0;
+  padding: 16px;
+  background: #f6f5f1;
+  color: #161a18;
+  font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 16px;
+}
+header img {
+  border-radius: 7px;
+}
+header strong {
+  font-weight: 500;
+}
+main {
+  display: grid;
+  gap: 12px;
+}
+p {
+  margin: 0;
+}
+.muted {
+  color: #6b716c;
+  font-size: 13px;
+}
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: #141715;
+  color: #f2f0ea;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  background: #2a2f2c;
+}
+.btn--soft {
+  background: #eae9e2;
+  color: #161a18;
+}
+.btn--soft:hover {
+  background: #e2e1da;
+}
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid rgba(22, 26, 24, 0.15);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #fff;
+  font: 500 11px "Google Sans Code", Consolas, monospace;
+}
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.switch input {
+  width: 34px;
+  height: 20px;
+  accent-color: #141715;
+}
+.links {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+a {
+  color: #2453c9;
+}
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6b716c;
+  font: inherit;
+  cursor: pointer;
+}
+button.link:hover {
+  color: #b42318;
+}
+.warn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f6e7c9;
+  color: #6e4708;
+  font-size: 13px;
+}

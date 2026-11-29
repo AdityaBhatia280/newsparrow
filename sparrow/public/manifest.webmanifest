@@ -1,10 +1,17 @@
 {
   "name": "Sparrow",
   "short_name": "Sparrow",
-  "description": "Plan high school and what comes next: extracurriculars, colleges and applications in one place.",
+  "description": "Save any opportunity in one keystroke. Sparrow plans it and drafts your answers from your own words.",
   "start_url": "/app",
   "display": "standalone",
-  "background_color": "#02030a",
-  "theme_color": "#050a1f",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#f6f5f1",
+  "theme_color": "#f6f5f1",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }

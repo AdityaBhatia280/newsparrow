@@ -18,7 +18,9 @@
 
 ## Working on Sparrow
 
-- Brand: blue "Sky Glass" (see DESIGN.md). Orange is retired.
+- Brand: "Paper" (see DESIGN.md): warm paper, ink, night panels with soft glows. "Sky Glass" and orange are retired.
+- Product: capture an opportunity (Chrome extension in `extension/`, or a pasted link), plan it, answer its questions from the student's answer bank. Sparrow never fills in or submits applications, and the extension reads a page only when the student captures it.
+- Extension tokens (`spx_`) are secrets too: stored only as a SHA-256 hash, accepted only on routes marked `token: true`, never logged.
 - Layout: the frontend is in `sparrow/src` (Preact + esbuild). `sparrow/dist` is build output and is not committed.
-- Facts: never invent opportunity details. Seeded listings carry stable facts only. Dates and costs are shown as facts only after a reviewer verifies them with quoted evidence.
-- Before deploying, run `npm run build`, `npm run test:integration` and `npm test`. Tests use PGlite and local fakes only; never make billable test calls without the user's existing authorization.
+- Facts: never invent opportunity details. A deadline read by AI is kept only with a quote from the page; questions must appear on the page or in its form; drafts use only the student's saved answers.
+- Before deploying, run `npm run build`, `npm run test:integration`, `npm test` and `npm run test:extension`. Tests use PGlite and local fakes only; never make billable test calls without the user's existing authorization.

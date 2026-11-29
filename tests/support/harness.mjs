@@ -110,7 +110,7 @@ export class Client {
   }
 }
 
-export async function startHarness({ seedColleges = 80 } = {}) {
+export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
   const provider = await startMockPublik();
   Object.assign(process.env, {
     NODE_ENV: "test",
@@ -122,10 +122,9 @@ export async function startHarness({ seedColleges = 80 } = {}) {
   delete process.env.SPARROW_AUTH_ORIGIN;
   const { PGlite } = await import("@electric-sql/pglite");
   const { createPgliteDriver, migrate } = await import("../../server/db/index.mjs");
-  const { readSeed, seedColleges: loadColleges, seedOpportunities } = await import("../../server/db/seed.mjs");
+  const { readSeed, seedColleges: loadColleges } = await import("../../server/db/seed.mjs");
   const db = createPgliteDriver(new PGlite());
   await migrate(db);
-  await seedOpportunities(db, (await readSeed("opportunities.json")).items);
   const colleges = await readSeed("colleges.json");
   const subset = [
     ...colleges.colleges.filter((c) => ["Rice University", "The University of Texas at Austin", "Stanford University"].includes(c.name)),
@@ -150,7 +149,7 @@ export async function startHarness({ seedColleges = 80 } = {}) {
     },
     fetchPage: async (url) => pages.get(url) ?? { ok: false, reason: "Sparrow couldn't reach that page." },
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(port, "127.0.0.1", r));
   const origin = "http://127.0.0.1:" + server.address().port;
   return {
     origin,
@@ -164,6 +163,57 @@ export async function startHarness({ seedColleges = 80 } = {}) {
       await provider.close();
       await google.close();
       await db.end();
+    },
+  };
+}
+
+/** A page as the extension sends it: an opportunity with a deadline, contact details and a form. */
+export function capturePage(overrides = {}) {
+  return {
+    url: "https://www.example.org/summer-research/apply?utm_source=newsletter#form",
+    title: "Summer Research Program | Fixture Institute",
+    text: [
+      "Fixture Institute Summer Research Program",
+      "High school students in grades 10 and 11 work with a mentor for six weeks.",
+      "Applications are due March 15, 2027.",
+      "Questions? Email admissions@example.org or call (555) 123-4567.",
+      "Required: transcript and one teacher recommendation.",
+    ].join("\n"),
+    questions: [
+      { prompt: "First name", limit: null },
+      { prompt: "Email address", limit: null },
+      { prompt: "Describe a project you are proud of.", limit: "300 words" },
+    ],
+    ...overrides,
+  };
+}
+
+/** Turns on AI reading and captures a page with AI. */
+export async function aiCapture(c, overrides = {}) {
+  await c.patch("/api/profile", { settings: { aiCapture: true } });
+  return c.post("/api/captures", { ...capturePage(overrides), useAi: true, requestId: crypto.randomUUID(), confirmed: true });
+}
+
+/** Connects an "extension" for this person and returns a client that sends only its bearer token. */
+export async function connectExtension(h, c) {
+  const r = await c.post("/api/extension/connect", { label: "Fixture Chrome" });
+  if (r.status !== 200) throw new Error("connect failed: " + r.text);
+  const token = r.body.token;
+  return {
+    token,
+    id: r.body.connection.id,
+    async request(method, path, body) {
+      const response = await fetch(h.origin + path, {
+        method,
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await response.text();
+      let json = null;
+      try {
+        json = JSON.parse(text);
+      } catch {}
+      return { status: response.status, body: json, text };
     },
   };
 }

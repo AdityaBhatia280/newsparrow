@@ -1,71 +1,47 @@
-# Implementation status (Nov 24, 2026)
+# Implementation status (Nov 29, 2026)
 
-The launch rebuild is code-complete on the `launch-redesign` branch. It is not deployed yet: deployment needs the owner's Google OAuth client, a Neon database, Vercel environment variables and a push.
+Sparrow was refocused on one job: **capture an opportunity, plan it, and answer its questions**. The work is on the `sparrow-capture` branch and is not deployed yet.
 
 ## Built
 
-**Identity and publik**
-- Google sign-in (direct OpenID Connect: PKCE, state, nonce, checked ID-token claims) with a 13+/Terms consent. No Supabase.
-- Required **Sign in with publik** through the official hosted-web module, with its records in Postgres.
-
-**Persistence**
-- Postgres for everything students create. RLS is enabled with no REST access; the server is the only client.
-- The local-preview bypass and all browser-only storage of student work are gone.
-
-**Data**
-- 78 curated real programs: 72 links verified, 6 real sites that block automated checks.
-- 1,784 colleges from the College Scorecard (bulk file released Nov 2, 2026).
-- No deadlines or fees are seeded.
-
-**Features**
-- Onboarding survey, in-browser resume import, the AI plan and run-through.
-- Home, Explore (including Discover with AI), Colleges with compare, Plan (board, tasks, calendar `.ics`, roadmap).
-- Advisor threads, the activities builder with AI tighten, contributions with AI extraction, reviewer queue and catalog tools, rewards ledger and badges.
-- Settings: own key, usage switch, export, delete account, sign out everywhere.
-
-**Pages:** the landing page (WebGL hero), Privacy, Terms, Support and 404.
-
-**Design:** the "Sky Glass" blue liquid-glass system with the floating bottom dock (see DESIGN.md).
+- **Chrome extension** (`extension/`, Manifest V3): double-tap Shift, Alt+Shift+S or the toolbar button; reads the page only when capturing; on-page sparrow and result card; popup with status, "Save this page" and the double-tap switch. Connects through "Connect this browser" on Sparrow's site (window.postMessage, same origin only). Packaged as `sparrow-extension.zip` by the build.
+- **Server**:
+  - Captures (extension, pasted link with SSRF-safe fetch, re-read).
+  - AI page reading: the deadline must be quoted from the page; questions must appear on the page or in its form; contact details and key-like text are removed first.
+  - Checklist, questions, drafts from the answer bank (unknown IDs dropped), answer bank, and a calendar `.ics`.
+  - Extension tokens: hashed at rest, revocable, and ended by "sign out everywhere".
+- **Website**: landing page in the "Paper" style, sign-in and the publik gate, three-step onboarding (about you, AI reading, extension), Opportunities, the opportunity page, Answers, Colleges, the extension page, Settings, 404, and updated Privacy, Terms and Support.
+- **Domain**: `https://www.sparrow.college` is the main address; `newsparrow.vercel.app` redirects there.
+- **Removed**: the opportunity catalog, Explore and Discover, the advisor, the resume import, the activities builder, contributions, rewards and the reviewer tools. Migration `002_capture.sql` drops their tables.
 
 ## Verified
 
-- `npm run build`: passes. The app bundle is about 200 KB minified; pdf.js loads only for resume import.
-- `npm run test:integration`: 46 tests pass.
-  - Auth and gate, isolation, encryption at rest, telemetry and opt-out.
-  - Own key, and that the founder key is never used.
-  - CRUD with cross-user negative tests on every owned resource.
-  - The AI pipeline: idempotency, rate limits, 402/429/502/503 with no retry, redaction, evidence and ID checks.
-  - Contributions, approval with a single reward, archive and re-check.
-  - SSRF guards (private, IPv6 and mapped addresses, DNS rebinding, redirects).
-  - The calendar format, and that `vercel.json` headers match the local server.
-- `npm test`: 16 browser checks pass.
-  - The full journey from landing to account deletion, including PDF resume upload and AI flows against a fake publik.
-  - Every route at 1440/1024/768/390/320 px with no horizontal overflow.
-  - Reduced motion, Escape on dialogs, and no console errors.
+- `npm run build` passes: app.js about 136 KB, extension zip about 22 KB.
+- `npm run test:integration`: 40 tests pass. They cover:
+  - Extension tokens: scope, revocation and sign-out-everywhere.
+  - Reading a page: deadline quote checks, invented questions dropped, redaction.
+  - Re-capture merging, and a 402 while reading still saves the page.
+  - Link capture, and drafts that use only the answer bank.
+  - 402/429/502/503 with no retry, and rate limits.
+  - Cross-user negative tests, export and delete cascades.
+  - The earlier auth, gate, telemetry and SSRF suites.
+- `npm test`: 14 browser checks pass. The full journey runs from the landing page to account deletion, every route at 1440 to 320 px, with no console errors.
+- `npm run test:extension`: the real extension loads in Chrome, connects through Sparrow's page, and a double-tap captures a page with its form questions (contact fields skipped). Typing capitals doesn't trigger it.
 
 ## Before launch (owner)
 
-1. Google and the database (see README):
-   - Create the Google OAuth web client and publish its consent screen to production.
-   - Create a Neon Postgres database and copy its pooled `DATABASE_URL`.
-2. Vercel: set every variable in `.env.example`, including `SPARROW_DATA_KEY`, `SPARROW_ADMIN_EMAILS` and `SPARROW_SUPPORT_EMAIL`.
-3. Run `npm run db:migrate && npm run db:seed` against production.
-4. Review the catalog in `db/seed/opportunities.json`, and the Privacy and Terms text.
-5. Push and merge to `main`. publik holds the listing until two things are true:
+1. Vercel environment: set `SPARROW_AUTH_ORIGIN=https://www.sparrow.college`.
+2. Google OAuth client: add `https://www.sparrow.college/api/auth` to the authorized redirect URIs.
+3. Run `npm run db:migrate` against production. This drops the retired tables.
+4. Push and merge to `main`. publik holds the listing until two things are true:
    - its scan finds `/api/v1/installs`, `/api/v1/telemetry`, `app_opened` and `APP_SLUG` in the public repository's code;
    - the live site shows Sign in with publik right after sign-in.
 
-   As of 2026-11-24, `server/publik/publik.server.mjs` matches the official module; only the types are removed and the slug is set. Do not announce before the listing is live. Then, on the live site, check:
-   - Sign in, and confirm the next page is Sign in with publik.
-   - Make one real AI request.
-   - Run one catalog approval in Reviewer tools.
+   Update the listing's web address to `https://www.sparrow.college/` on publik.
+5. Optional: publish the extension on the Chrome Web Store. It needs a developer account ($5 one-time), the zip, screenshots and a privacy note matching the Privacy Policy. Until then, students install it unpacked from the zip.
 
 ## Known limits
 
-- Seeded listings show "check the official site" for dates and costs until a reviewer verifies them with quoted evidence.
-- Discover uses publik search, which may need to be enabled for the listing.
+- Chrome doesn't let extensions run on its own pages, the Web Store or its PDF viewer; students paste the link there instead.
+- Question detection reads labels from the page's form. Unusual application portals may need questions added by hand.
 - Rate limits for non-AI requests are per server instance. AI limits and idempotency are durable in the database.
-- Hosting: Vercel (site and API), Neon (database), Google (sign-in). publik's backend-hosting billing covers Google Cloud and AWS only, not Vercel. publik's `POST /jobs` is for tasks that run and exit; Sparrow's server stays up to answer requests, so it does not apply.
-  - To move the API to Cloud Run later: run `server/local.mjs` in a container with `HOST=0.0.0.0` and `PORT`, then proxy `/api/*` from Vercel. This keeps the same URL.
-  - Vercel proxied requests time out at 120 s. A Vercel route transform can add a secret request header, so the Cloud Run service can refuse traffic that didn't come through Vercel.
-  - The 2026-11 Dockerfile was removed in the rebuild; it pointed at files that no longer exist.

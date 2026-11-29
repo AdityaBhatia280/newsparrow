@@ -1,5 +1,6 @@
 // npm run build: sparrow/public + bundled sparrow/src → sparrow/dist (static output for Vercel), then a server syntax check.
 import { build } from "esbuild";
+import { zipSync } from "fflate";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -12,20 +13,18 @@ const DIST = at("sparrow", "dist");
 await fs.rm(DIST, { recursive: true, force: true });
 await fs.cp(at("sparrow", "public"), DIST, { recursive: true });
 
-// Self-hosted fonts (SIL Open Font License) and the pdf.js worker for in-browser resume reading.
-await fs.mkdir(path.join(DIST, "fonts"), { recursive: true });
-const FONTS = [
-  ["@fontsource-variable/inter", "inter-latin-wght-normal.woff2"],
-  ["@fontsource/anton", "anton-latin-400-normal.woff2"],
-  ["@fontsource/caveat", "caveat-latin-500-normal.woff2"],
-  ["@fontsource/caveat", "caveat-latin-600-normal.woff2"],
-];
-for (const [pkg, file] of FONTS) await fs.copyFile(at("node_modules", pkg, "files", file), path.join(DIST, "fonts", file));
-const licenses = [];
-for (const pkg of new Set(FONTS.map(([p]) => p))) licenses.push(`${pkg}\n\n${await fs.readFile(at("node_modules", pkg, "LICENSE"), "utf8")}`);
-await fs.writeFile(path.join(DIST, "fonts", "LICENSES.txt"), licenses.join("\n\n----\n\n"));
-await fs.mkdir(path.join(DIST, "vendor"), { recursive: true });
-await fs.copyFile(at("node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs"), path.join(DIST, "vendor", "pdf.worker.min.mjs"));
+// The Chrome extension, zipped for download from the site (fonts and images are already in sparrow/public).
+const extFiles = {};
+async function addExtension(dir, prefix = "") {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) await addExtension(full, prefix + entry.name + "/");
+    else extFiles["sparrow-extension/" + prefix + entry.name] = new Uint8Array(await fs.readFile(full));
+  }
+}
+await addExtension(at("extension"));
+const extension = zipSync(extFiles, { level: 9, mtime: new Date("2026-01-01T00:00:00Z") });
+await fs.writeFile(path.join(DIST, "sparrow-extension.zip"), extension);
 
 // The public contact address comes from the server environment at build time (Vercel exposes it to builds).
 const email = (process.env.SPARROW_SUPPORT_EMAIL || "").trim();
@@ -49,7 +48,7 @@ const common = {
   logLevel: "warning",
   target: ["es2022", "chrome111", "safari16.4", "firefox115"],
   define: { "process.env.NODE_ENV": '"production"' },
-  external: ["/fonts/*", "/images/*", "fs", "path", "url", "module", "canvas", "http", "https", "zlib", "stream", "node:*"],
+  external: ["/fonts/*", "/images/*"],
 };
 
 const app = await build({
@@ -66,7 +65,7 @@ const app = await build({
 
 const site = await build({
   ...common,
-  entryPoints: { landing: at("sparrow", "src", "landing", "landing.js"), site: at("sparrow", "src", "styles", "site.css") },
+  entryPoints: { site: at("sparrow", "src", "styles", "site.css") },
   outdir: DIST,
   format: "esm",
   metafile: true,
@@ -90,5 +89,5 @@ const size = (meta, name) => {
   return out ? `${(out[1].bytes / 1024).toFixed(1)} KB` : "—";
 };
 console.log(
-  `Sparrow build ready: app.js ${size(app.metafile, "app.js")}, app.css ${size(app.metafile, "app.css")}, landing.js ${size(site.metafile, "landing.js")}, site.css ${size(site.metafile, "site.css")}; ${serverFiles.length} server modules checked.`,
+  `Sparrow build ready: app.js ${size(app.metafile, "app.js")}, app.css ${size(app.metafile, "app.css")}, site.css ${size(site.metafile, "site.css")}, extension ${(extension.length / 1024).toFixed(1)} KB; ${serverFiles.length} server modules checked.`,
 );

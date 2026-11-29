@@ -1,4 +1,4 @@
-// Captures the landing hero as the 1200×630 social preview image (sparrow/public/images/og.png).
+// Captures the top of the landing page as the 1200×630 social preview image (sparrow/public/images/og.png).
 // Run after npm run build: node scripts/render-og.mjs
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -48,7 +48,7 @@ try {
   const S = (m, p) => send(m, p, sessionId);
   await S("Page.enable");
   await S("Emulation.setDeviceMetricsOverride", { width: 1200, height: 630, deviceScaleFactor: 1, mobile: false });
-  await S("Page.navigate", { url: origin + "/?still" });
+  await S("Page.navigate", { url: origin + "/" });
   await sleep(4000);
   const { data } = await S("Page.captureScreenshot", { format: "png" });
   const out = new URL("../sparrow/public/images/og.png", import.meta.url);

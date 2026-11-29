@@ -7,17 +7,14 @@ async function exportData(ctx) {
   const uid = ctx.user.id;
   const q = (sql) => ctx.db.query(sql, [uid]);
   const [user] = await ctx.db.query("select email, display_name, created_at, terms_accepted_at from app_users where id = $1", [uid]);
-  const [profile, activities, saved, tasks, shortlist, submissions, threads, messages, rewards] = await Promise.all([
+  const [profile, captures, steps, questions, answers, shortlist, extensions] = await Promise.all([
     q("select * from profiles where user_id = $1"),
-    q("select * from activities where user_id = $1 order by kind, position"),
-    q(`select s.*, s.personal_due::text as personal_due, o.title as opportunity_title, o.official_url from saved_items s
-         left join opportunities o on o.id = s.opportunity_id where s.user_id = $1`),
-    q("select *, due::text as due from tasks where user_id = $1"),
+    q("select *, deadline::text as deadline from captures where user_id = $1 order by created_at"),
+    q("select *, due::text as due from capture_steps where user_id = $1 order by capture_id, position"),
+    q("select * from capture_questions where user_id = $1 order by capture_id, position"),
+    q("select * from answers where user_id = $1 order by created_at"),
     q("select s.*, c.name as college_name from college_shortlist s join colleges c on c.id = s.college_id where s.user_id = $1"),
-    q("select * from submissions where user_id = $1"),
-    q("select * from advisor_threads where user_id = $1"),
-    q("select thread_id, role, content, tier, created_at from advisor_messages where user_id = $1 order by created_at"),
-    q("select kind, points, reason, created_at from reward_transactions where user_id = $1"),
+    q("select label, created_at, last_used_at from extension_tokens where user_id = $1"),
   ]);
   const strip = (rows) => rows.map(({ user_id, ...rest }) => rest);
   const body = JSON.stringify(
@@ -25,14 +22,12 @@ async function exportData(ctx) {
       exportedAt: ctx.services.now().toISOString(),
       account: user,
       profile: strip(profile)[0] ?? null,
-      activities: strip(activities),
-      saved: strip(saved),
-      tasks: strip(tasks),
+      opportunities: strip(captures),
+      checklist: strip(steps),
+      questions: strip(questions),
+      answerBank: strip(answers),
       collegeShortlist: strip(shortlist),
-      submissions: strip(submissions),
-      advisorThreads: strip(threads),
-      advisorMessages: messages,
-      rewards,
+      connectedBrowsers: extensions,
     },
     null,
     2,

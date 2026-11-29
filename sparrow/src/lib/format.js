@@ -71,3 +71,6 @@ export function collegeMonogram(name) {
 }
 
 export const plural = (n, word, many = word + "s") => `${n} ${n === 1 ? word : many}`;
+
+/** Lowercase words only, for comparing titles. */
+export const normalize = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

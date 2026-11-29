@@ -56,8 +56,6 @@ export async function seedColleges(db, snapshot) {
 }
 
 export async function seedAll(db, { log = () => {} } = {}) {
-  const opportunities = await readSeed("opportunities.json");
-  log(`opportunities: ${await seedOpportunities(db, opportunities.items)}`);
   try {
     const colleges = await readSeed("colleges.json");
     log(`colleges: ${await seedColleges(db, colleges)}`);

@@ -3,6 +3,6 @@
   "slug": "newsparrow",
   "listingUrl": "https://publikhq.com/newsparrow",
   "outputType": "hosted_web",
-  "openWebUrl": "https://newsparrow.vercel.app/",
+  "openWebUrl": "https://www.sparrow.college/",
   "publikApi": { "enabled": true, "products": ["ai.chat"] }
 }

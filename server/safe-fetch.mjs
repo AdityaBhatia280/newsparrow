@@ -113,7 +113,7 @@ function httpsGet(url, { lookup }) {
         agent: false,
         timeout: TIMEOUT_MS,
         headers: {
-          "user-agent": "SparrowBot/1.0 (opportunity review; +https://newsparrow.vercel.app/support)",
+          "user-agent": "SparrowBot/1.0 (opportunity review; +https://www.sparrow.college/support)",
           accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
           "accept-language": "en-US,en;q=0.8",
         },

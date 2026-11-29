@@ -8,6 +8,7 @@ import { defaultDb } from "./db/index.mjs";
 import { ensureUser, trackActive, useStore } from "./publik/publik.server.mjs";
 import { createPublikStore } from "./publik/store.mjs";
 import { safeFetchPage } from "./safe-fetch.mjs";
+import { hashToken } from "./routes/extension.mjs";
 import routes from "./routes/index.mjs";
 
 function compile(list) {
@@ -81,12 +82,16 @@ export function createApp(deps = {}) {
       cookies: [], user: null, publik: null, key: null,
       body: (limit) => readJson(req, limit ?? route.limit ?? 32_000),
     };
+    // The Chrome extension sends a bearer token instead of cookies. A browser never attaches it on its own, so another
+    // site cannot forge it; only routes marked `token: true` accept it.
+    const bearer = /^Bearer (spx_[A-Za-z0-9_-]{30,100})$/.exec(String(req.headers.authorization || ""))?.[1] || null;
     try {
+      if (bearer && !route.token) fail(401, "Open Sparrow in your browser for this.", { code: "signed_out" });
       if (req.method !== "GET" && req.method !== "HEAD") {
-        if (!allowedOrigins(req).has(req.headers.origin)) fail(403, "This request must come from Sparrow.");
+        if (!bearer && !allowedOrigins(req).has(req.headers.origin)) fail(403, "This request must come from Sparrow.");
         if (!/^application\/json\b/.test(req.headers["content-type"] || "")) fail(415, "Use application/json.");
       }
-      if (route.access !== "public") await authenticate(ctx, route.access);
+      if (route.access !== "public") await authenticate(ctx, route.access, bearer);
       else if (db) {
         try {
           ctx.key = sessionKey();
@@ -115,22 +120,35 @@ export function createApp(deps = {}) {
     }
   };
 
-  async function authenticate(ctx, access) {
+  /** The account behind an extension token, with the session version it was issued under. */
+  async function tokenAccount(token) {
+    const rows = await db.query(
+      "update extension_tokens set last_used_at = now() where token_hash = $1 returning user_id as uid, session_version as ver",
+      [hashToken(token)],
+    );
+    return rows[0] ? { uid: rows[0].uid, ver: rows[0].ver, expires: Infinity } : null;
+  }
+
+  async function authenticate(ctx, access, bearer) {
     if (!db) fail(503, "Sparrow's database is not configured yet.");
     ctx.key = sessionKey();
-    const account = readAccount(ctx.req, ctx.key);
-    if (!account) fail(401, "Sign in to Sparrow to continue.", { code: "signed_out" });
+    const ended = bearer
+      ? ["Connect the Sparrow extension again from Sparrow's Settings.", { code: "extension_signed_out" }]
+      : ["Your session ended. Sign in again.", { code: "signed_out" }];
+    const account = bearer ? await tokenAccount(bearer) : readAccount(ctx.req, ctx.key);
+    if (!account) fail(401, bearer ? ended[0] : "Sign in to Sparrow to continue.", ended[1]);
+    ctx.viaExtension = !!bearer;
     const rows = await db.query(
       "select id, email, display_name, session_version, (last_seen_at < now() - interval '1 hour') as stale from app_users where id = $1",
       [account.uid],
     );
     const row = rows[0];
     if (!row || row.session_version !== account.ver) {
-      ctx.cookies.push(...clearCookies(ctx.secure));
-      fail(401, "Your session ended. Sign in again.", { code: "signed_out" });
+      if (!bearer) ctx.cookies.push(...clearCookies(ctx.secure));
+      fail(401, ...ended);
     }
     ctx.user = { id: row.id, email: row.email, name: row.display_name, isAdmin: adminEmails().includes(row.email) };
-    if (account.expires - Date.now() < 5 * 86_400_000) ctx.cookies.push(accountCookie({ uid: row.id, ver: row.session_version }, ctx.key, ctx.secure));
+    if (!bearer && account.expires - Date.now() < 5 * 86_400_000) ctx.cookies.push(accountCookie({ uid: row.id, ver: row.session_version }, ctx.key, ctx.secure));
     if (row.stale) await db.query("update app_users set last_seen_at = now() where id = $1", [row.id]);
     if (!allow("user:" + row.id, 240, 60_000)) fail(429, "Too many requests. Wait a minute and try again.");
     if (access === "app" || access === "admin") {

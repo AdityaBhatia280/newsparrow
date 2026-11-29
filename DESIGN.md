@@ -1,8 +1,6 @@
-# Sparrow design system: "Sky Glass"
+# Sparrow design system: "Paper"
 
-Sparrow is **blue**. The orange identity in older documents is retired.
-
-The look is a midnight-sky canvas, vivid blue gradients, and liquid-glass surfaces. The type system follows Air (air.inc): one sans for the interface, a compressed poster face for headlines, and one cursive accent word per headline. Where Air says "no gradients, no filled buttons, no shadows", Sparrow deliberately uses vivid gradients, gradient primary buttons and soft glass shadows. That was the owner's direction.
+Warm paper, near-black ink, and dark "night" panels lit from below by soft blue, cyan and brass glows. Calm, lots of space, light type. The earlier "Sky Glass" (midnight, liquid glass) and the orange identity before it are retired.
 
 Tokens live in `sparrow/src/styles/tokens.css`. Change them there, not in components.
 
@@ -10,68 +8,48 @@ Tokens live in `sparrow/src/styles/tokens.css`. Change them there, not in compon
 
 | Token | Value | Use |
 |---|---|---|
-| `--void` / `--night` | `#02030a` / `#050a1f` | Canvas |
-| `--signal` | `#2b7fff` | Accent, links, primary gradient anchor |
-| `--azure` / `--sky` / `--ice` | `#4aa3ff` / `#8fd0ff` / `#d9f0ff` | Highlights, icons, focus ring |
-| `--indigo` / `--cyan` | `#4b4dff` / `#22d3ee` | Gradient partners |
-| `--twilight` | `#426188` | Decorative large display words only (low contrast) |
-| `--text` / `--text-2` / `--text-3` | white / 78% / 58% | Text on dark |
-| `--ok` / `--warn` / `--bad` | `#3ddc97` / `#ffc861` / `#ff7d8a` | Status, always with an icon or word |
-
-Gradients:
-- `--grad-primary`: primary buttons, the dock lens, selected chips.
-- `--grad-indigo`: monograms and numbers.
-- `--grad-text`: display headlines.
-- `--grad-script`: the cursive accent.
-- One gradient tile per opportunity type (`.tile[data-type]`).
-
-## Liquid glass
-
-`.glass` combines a dark legibility tint, a white sheen gradient, `backdrop-filter: blur(22px) saturate(165%)`, a 1px border, a masked gradient rim and an inner top highlight.
-- `.glass--strong` uses a denser tint.
-- `.glass--interactive` lifts 2px and catches a pointer-following glint.
-- `.haze` is Air's light document surface, used for resume text and the brag sheet.
-
-The dock adds a Chromium-only SVG displacement "refraction" (`#liquid-refract` in `app.html`). It's feature-detected through the `refract` class on `<html>`.
-
-**Reduced effects.** `html[data-effects="reduced"]` swaps glass for solid `#0c1846` panels and stops animation. It's set automatically when any of these apply:
-- a low-power device (4 or fewer cores, 4 GB or less memory, or Save-Data);
-- `prefers-reduced-transparency` or `prefers-reduced-motion`;
-- the Reduced choice in Settings → Appearance.
+| `--page` | `#f6f5f1` | Page background |
+| `--container` / `-high` / `-higher` | `#f1f0ea` / `#eae9e2` / `#e2e1da` | Quiet fills: chips, tags, segmented controls, inputs on paper |
+| `--white` | `#ffffff` | Cards |
+| `--ink` / `--ink-2` / `--ink-3` | `#161a18` / `#4a514c` / `#6b716c` | Text, secondary text, labels |
+| `--outline` / `--outline-v` | 12% / 7% ink | Borders |
+| `--night` / `--night-2` / `--on-dark` | `#0e1110` / `#181b19` / `#f2f0ea` | Night panels and text on them |
+| `--pill` | `#141715` | Primary buttons, selected chips, toasts |
+| `--primary` | `#2453c9` | Links, focus, the one blue accent |
+| `--glow-1` / `--glow-2` / `--glow-3` | `#6f9bff` / `#4fc8d8` / `#e8b86c` | Glows under night panels, the sparrow |
+| `--ok` / `--warn` / `--danger` (+ `-tint`) | green / amber / red | Status, always with an icon or a word |
 
 ## Type
 
-Fonts are self-hosted from @fontsource (OFL) and copied into `dist/fonts` at build time.
+- **Google Sans Flex** (variable, self-hosted, OFL) for everything. Weights 400 to 500; headings at 400 with tight negative tracking (`h1` −1.2px).
+- **Google Sans Code** for keys (`kbd`), kickers and small labels in uppercase.
+- Scale: hero up to 84px, page titles 34 to 56px, section titles 26px, body 16px, small 14px, labels 12px.
 
-| Role | Face | Rules |
-|---|---|---|
-| Interface and body | Inter Variable | 400/500, body 16px minimum, scale 13/16/20/32/56 |
-| Display | Anton | Uppercase, line-height 0.85–0.88, gradient text, `.display`, `.display--xl` up to 259px |
-| Accent | Caveat 600 | One word per headline (`.script`), a plain inline span with **no transform** |
+## Shape and space
 
-A transformed or inline-block child inside `background-clip: text` leaves ghost strokes in Chrome, so `.script` must stay a plain inline span.
+- Radii: fields 10px, small cards 16px, cards 24px, panels 32px, pills 999px.
+- Buttons are pills: primary black, secondary paper-gray, ghost outlined, quiet text-only.
+- Max width 1180px; gutters `clamp(16px, 5vw, 56px)`; sections breathe (72 to 140px apart on the landing page).
 
-Use `<Display pre accent post />` for headlines.
+## Signature pieces
 
-## Shape, space, motion
+- **Night panel** (`.night`): dark rounded panel with blurred blue/cyan/brass glows along the bottom. Used for the capture demo, the deadline card, the extension hero and calls to action.
+- **Keys** (`kbd`): white keycaps with a thicker bottom edge. "Shift Shift" is Sparrow's gesture and appears wherever capture is explained.
+- **The sparrow** (`Bird`): the logo's wing shape. It flies across the demo, onto pages in the extension, and drifts on the 404 page.
+- **Capture demo** (`ui/demo.jsx`, `styles/demo.css`, mirrored in `public/index.html`): one 8-second loop of keys, scan, flight and saved card. Reduced motion shows the finished state.
 
-- **Radii (Air):** inputs 4px, buttons 8px, cards 12px, media 14px. Pills only for the dock, chips, toggles and segmented controls.
-- **Spacing:** 4px base. Content max width 1150px; card padding 20px; section gaps 48px.
-- **Easing:** `--ease` is `cubic-bezier(.22,1,.36,1)`; `--spring` is a `linear()` spring used by the dock lens, toggles and dots.
-- **Motion:** View Transitions between routes, staggered reveals. Nothing moves under reduced motion.
+## Layout
 
-## The dock
+- App: sticky translucent top bar with the brand, a segmented tab group (Opportunities, Answers, Colleges), the ⇧⇧ hint and the account menu. On phones the tabs move to a second row.
+- Opportunity page: main column (questions, checklist) and a sticky side column (deadline, details, notes) that stacks on narrow screens.
 
-A fixed glass pill at the bottom center: Home · Explore · Colleges · Plan · Advisor.
-- A gradient "lens" slides to the active item.
-- Labels collapse on scroll-down and on phones (the active label stays).
-- Everything else lives in the avatar menu (top right): Profile & activities, Suggest an opportunity, Rewards & AI usage, Settings, Reviewer tools (admins only), Sign out.
+## Motion
 
-## Voice
+- `--ease` `cubic-bezier(.165,.84,.44,1)`; entrances rise 10px over 0.55s, staggered.
+- Hover lifts cards by 2px. Everything respects `prefers-reduced-motion`.
 
-Respectful and practical:
-- Name the next action.
-- Never promise admissions results.
-- Label estimates as estimates.
-- Say "check the official site" when a fact isn't verified.
-- Show money only for college costs from the College Scorecard, never for AI usage (that's shown as a percentage).
+## Accessibility
+
+- Text contrast meets WCAG AA on paper and on night panels (`--od-60` is the lowest used on dark).
+- Visible focus ring (`--ring`), skip link, focus moves to each page's `h1`, dialogs close with Escape and return focus.
+- No horizontal scrolling from 320px up (checked by the smoke test).

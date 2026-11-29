@@ -7,7 +7,7 @@
 | Listing | **Sparrow** |
 | Slug | `newsparrow` |
 | Repository | `AdityaBhatia280/newsparrow` (public) |
-| Hosted URL | https://newsparrow.vercel.app/ |
+| Hosted URL | https://www.sparrow.college/ |
 | Listing URL | https://publikhq.com/newsparrow |
 | `publik.json` | `outputType: "hosted_web"` |
 
@@ -18,7 +18,9 @@
 3. **Sign in with publik**, before any app page. `GET /api/session` calls `ensureUser(userId)`.
    - Until the person is `claimed`, the app shows the gate. It behaves like the module's `gatePage()`: the claim link carries `return_to`, and `/api/publik/status` is polled every 3 seconds for up to 10 minutes. Unreachable shows Retry.
    - Every app API route answers `428 publik_sign_in` until then, so the gate can't be bypassed from the browser.
-4. Onboarding, then the workspace.
+4. Onboarding (about you, AI reading, the extension), then the workspace.
+
+The Chrome extension never signs in to publik itself. It uses a Sparrow token, and the server applies the same gate: its requests answer 428 until the person has signed in with publik.
 
 ## Modules
 
@@ -27,7 +29,7 @@
 | `server/publik/publik.server.mjs` | publik's official hosted-web module (https://publikhq.com/sdk/publik.server.ts.md), TypeScript types removed, logic unchanged. Holds `APP_SLUG = "newsparrow"` and `APP_VERSION`. |
 | `server/publik/store.mjs` | `useStore()` backed by Postgres (`publik_users`: one row per user ID, the module record as JSON). The `pk_` key is AES-256-GCM encrypted with `SPARROW_DATA_KEY`. |
 | `server/publik/wallet.mjs` | A fresh, money-free wallet read for consent and usage screens: `remaining_percent`, `prepaid_remaining_percent`, `ai_providers`, `hasPlan`, `top_up_url`. |
-| `server/ai/client.mjs` | The only path to `POST /chat/completions` and `POST /search` (see below). |
+| `server/ai/client.mjs` | The only path to `POST /chat/completions` (see below). Prompts and output checks for captures and drafts live in `server/ai/capture.mjs`. |
 
 **AI call pipeline** (`server/ai/client.mjs`):
 - `resolveProvider(userId, ownKey)` picks the key: the person's encrypted own `pk_` key if they set one, otherwise their publik key.
@@ -44,21 +46,16 @@ Telemetry:
 
 ## What is sent to AI
 
-Only after the student confirms. The consent line names `ai_providers` from a fresh wallet read.
-
-| Feature | Tier | Sent |
-|---|---|---|
-| Resume analysis | balanced | Resume text with emails, phones, links and addresses removed (in the browser, then again on the server) |
-| Onboarding plan | balanced | Profile fields (no name or email), activities, 20 candidate listings |
-| Advisor | fast / balanced / smart | Question, chosen profile fields, optional activities, recent thread, and selected saved opportunities and colleges as records with sources |
-| Tighten activity | fast | That activity's name, role and description |
-| Contribution extraction / re-check | fast | Text of a public page fetched with SSRF protection |
-| Discover | `/search` | The search phrase |
+| Feature | Tier | When | Sent |
+|---|---|---|---|
+| Reading a captured page | balanced | On capture, only if the student turned on "Read captured pages with AI" (Settings, or onboarding, where the providers from `ai_providers` are named) | The page address and title, its visible text with emails, phones, links, addresses and key-like strings removed, and the labels of its form questions |
+| Drafting answers | balanced | When the student clicks Draft and ticks the consent line in that dialog | The questions, the opportunity's name, organization and summary, grade and interests, and the student's saved answers |
 
 Never sent: names, emails, account IDs, notes, other people's data, or keys. Model output is checked:
-- Unknown record IDs and sources are removed.
-- Resume items and extracted fields are kept only when their quoted evidence appears in the source.
-- Executable content is rejected.
+- A deadline is kept only when its quote appears in the page text.
+- Questions are kept only when they appear in the page text or its form.
+- Drafts may only reference real question and answer IDs; anything else is dropped.
+- A failed reading never loses the capture. A 402 shows publik's message and its one link.
 
 ## Verification
 
@@ -77,5 +74,5 @@ All of this runs against a local fake publik. `npm test` drives the same flow in
 
 **Still to confirm in production:**
 - After the first deploy, open the live URL, sign in, and confirm the next page is **Sign in with publik**.
-- Make one deliberate real AI request.
-- Discover uses `POST /search`. If the listing needs search enabled separately, publik's error message is shown to the student.
+- Make one deliberate real AI request (capture a page with AI reading on).
+- Update the listing's web address on publik to https://www.sparrow.college/.

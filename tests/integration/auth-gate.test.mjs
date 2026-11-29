@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { startHarness, uuidFor } from "../support/harness.mjs";
+import { aiCapture, startHarness, uuidFor } from "../support/harness.mjs";
 
 let h;
 before(async () => {
@@ -76,7 +76,7 @@ test("the first page after sign-in is Sign in with publik, and app data stays lo
   assert.equal(before.body.authenticated, true);
   assert.equal(before.body.publik.state, "sign_in");
   assert.equal(before.body.publik.claimUrl, "https://publikhq.com/fixture-claim");
-  for (const path of ["/api/home", "/api/profile", "/api/opportunities", "/api/colleges", "/api/advisor/threads"]) {
+  for (const path of ["/api/captures", "/api/profile", "/api/answers", "/api/colleges", "/api/extension/connections"]) {
     const r = await c.get(path);
     assert.equal(r.status, 428, path);
     assert.equal(r.body.code, "publik_sign_in");
@@ -86,7 +86,7 @@ test("the first page after sign-in is Sign in with publik, and app data stays lo
   assert.equal((await c.get("/api/publik/status")).body.state, "claimed");
   const after = await c.get("/api/session");
   assert.equal(after.body.publik.state, "claimed");
-  assert.equal((await c.get("/api/home")).status, 200);
+  assert.equal((await c.get("/api/captures")).status, 200);
   const install = h.provider.calls.find((x) => x.type === "install");
   assert.equal(install.data.os, "web");
   assert.equal(install.data.app_slug, "newsparrow");
@@ -94,7 +94,7 @@ test("the first page after sign-in is Sign in with publik, and app data stays lo
 
 test("signed-out requests are refused and never touch publik", async () => {
   const anon = h.client("anon@example.test");
-  assert.equal((await anon.get("/api/home")).status, 401);
+  assert.equal((await anon.get("/api/captures")).status, 401);
   const session = await anon.get("/api/session");
   assert.equal(session.body.authenticated, false);
   assert.equal(session.body.configured, true);
@@ -112,7 +112,7 @@ test("each person gets their own install; keys stay encrypted at rest and out of
     assert.ok(row.record.key.startsWith("v1."), "the pk_ key is encrypted in the database");
     assert.ok(!JSON.stringify(row.record).includes("pk_fixture"));
   }
-  for (const r of [await a.get("/api/session"), await a.get("/api/wallet"), await a.get("/api/home")])
+  for (const r of [await a.get("/api/session"), await a.get("/api/wallet"), await a.get("/api/captures")])
     assert.ok(!r.text.includes("pk_fixture") && !r.text.includes("pat_fixture"), "no credential in responses");
   const wallet = await a.get("/api/wallet");
   assert.equal(wallet.body.remainingPercent, 84);
@@ -127,7 +127,7 @@ test("telemetry: app_opened then active_session, from the person's own install, 
   assert.equal(mine()[0], "app_opened");
   const end = Date.now() + 1600;
   while (Date.now() < end) {
-    await c.get("/api/home");
+    await c.get("/api/captures");
     await new Promise((r) => setTimeout(r, 150));
   }
   assert.ok(mine().includes("active_session"), "active_session follows while the person stays");
@@ -137,7 +137,7 @@ test("telemetry: app_opened then active_session, from the person's own install, 
   assert.equal((await c.post("/api/publik/usage", { enabled: false })).body.usageEnabled, false);
   const count = mine().length;
   for (let i = 0; i < 4; i++) {
-    await c.get("/api/home");
+    await c.get("/api/captures");
     await new Promise((r) => setTimeout(r, 400));
   }
   assert.equal(mine().length, count, "no events after opting out");
@@ -154,7 +154,7 @@ test("own publik key: validated, encrypted, used for AI, and removable", async (
   const [row] = await h.db.query("select key_enc from publik_own_keys where user_id = $1", [uuidFor(c.email)]);
   assert.ok(row.key_enc.startsWith("v1.") && !row.key_enc.includes("pk_"));
   const before = h.provider.calls.length;
-  const r = await c.post("/api/advisor", { task: "Ask anything", message: "Help me plan a week.", requestId: crypto.randomUUID(), confirmed: true });
+  const r = await aiCapture(c);
   assert.equal(r.status, 200, r.text);
   const chat = h.provider.calls.slice(before).find((x) => x.type === "chat");
   assert.equal(chat.key, personal, "the person's own key is used");
@@ -164,7 +164,7 @@ test("own publik key: validated, encrypted, used for AI, and removable", async (
 test("the founder PUBLIK_API_KEY is never used for a visitor's AI call", async () => {
   const c = await h.client("founder-check@example.test").ready(h.provider);
   const before = h.provider.calls.length;
-  await c.post("/api/advisor", { task: "Ask anything", message: "Plan my week.", requestId: crypto.randomUUID(), confirmed: true });
+  await aiCapture(c);
   const chat = h.provider.calls.slice(before).find((x) => x.type === "chat");
   assert.ok(chat, "a chat call was made");
   assert.notEqual(chat.key, process.env.PUBLIK_API_KEY);
@@ -174,11 +174,11 @@ test("tampered cookies, signing out everywhere and deleted accounts all end the 
   const c = await h.client("session@example.test").ready(h.provider);
   const tampered = h.client("session@example.test");
   tampered.jar.set("sparrow_account", c.jar.get("sparrow_account").slice(0, -6) + "AAAAAA");
-  assert.equal((await tampered.get("/api/home")).status, 401);
+  assert.equal((await tampered.get("/api/captures")).status, 401);
   const copy = h.client(c.email);
   copy.jar = new Map(c.jar);
   assert.equal((await c.post("/api/account/sign-out-everywhere")).status, 200);
-  assert.equal((await copy.get("/api/home")).status, 401, "other browsers are signed out too");
+  assert.equal((await copy.get("/api/captures")).status, 401, "other browsers are signed out too");
   const d = await h.client("deleted@example.test").ready(h.provider);
   await d.patch("/api/profile", { firstName: "Del" });
   assert.equal((await d.del("/api/account", { confirm: "nope" })).status, 400);
@@ -189,20 +189,12 @@ test("tampered cookies, signing out everywhere and deleted accounts all end the 
   assert.equal((await d.get("/api/session")).body.authenticated, false);
 });
 
-test("reviewer routes are only for SPARROW_ADMIN_EMAILS", async () => {
-  const student = await h.client("student@example.test").ready(h.provider);
-  assert.equal((await student.get("/api/admin/queue")).status, 403);
-  const admin = await h.client("admin@example.test").ready(h.provider);
-  assert.equal((await admin.get("/api/admin/queue")).status, 200);
-  assert.equal((await admin.get("/api/session")).body.user.isAdmin, true);
-});
-
 test("unknown routes, methods and malformed ids answer cleanly", async () => {
   const c = await h.client("routes@example.test").ready(h.provider);
   assert.equal((await c.get("/api/nope")).status, 404);
-  assert.equal((await c.del("/api/home")).status, 405);
-  assert.equal((await c.patch("/api/tasks/not-a-uuid", {})).status, 404);
-  const wrongType = await c.request("POST", "/api/tasks", undefined, { "content-type": "text/plain" });
+  assert.equal((await c.del("/api/captures")).status, 405);
+  assert.equal((await c.patch("/api/steps/not-a-uuid", {})).status, 404);
+  const wrongType = await c.request("POST", "/api/answers", undefined, { "content-type": "text/plain" });
   assert.equal(wrongType.status, 415);
   assert.equal(createHash("sha256").update("x").digest("hex").length, 64);
 });

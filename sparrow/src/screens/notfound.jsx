@@ -1,16 +1,18 @@
 import { useTitle } from "../lib/hooks.js";
-import { Button, Display, Glass } from "../ui/kit.jsx";
+import { Bird } from "../ui/demo.jsx";
+import { Button } from "../ui/kit.jsx";
 
 export function NotFound() {
   useTitle("Not found");
   return (
-    <Glass pad="lg" class="notfound reveal">
-      <p class="kicker">404</p>
-      <Display pre="Lost" accent="in" post="the clouds" />
-      <p class="lead">That page doesn't exist, but your plan is right where you left it.</p>
-      <Button href="/app" icon="house">
-        Back home
+    <section class="notfound night reveal">
+      <Bird class="notfound__bird" />
+      <p class="kicker" style={{ color: "var(--od-60)" }}>404</p>
+      <h1 tabIndex={-1}>This page flew off</h1>
+      <p class="muted">Your saved opportunities are right where you left them.</p>
+      <Button variant="haze" href="/app" icon="arrow-left">
+        Back to your list
       </Button>
-    </Glass>
+    </section>
   );
 }

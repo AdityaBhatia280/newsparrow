@@ -1,7 +1,9 @@
 // Server configuration. Values are read at call time so tests can set the environment first.
 // Never log or return secret values.
 
-export const PRODUCTION_ORIGIN = "https://newsparrow.vercel.app";
+export const PRODUCTION_ORIGIN = "https://www.sparrow.college";
+/** Older and alternate addresses that still serve Sparrow (vercel.json sends visitors to the main one). */
+export const OTHER_ORIGINS = ["https://sparrow.college", "https://newsparrow.vercel.app"];
 
 export function hosted() {
   return !!(process.env.VERCEL || process.env.K_SERVICE || process.env.NODE_ENV === "production");
@@ -24,7 +26,7 @@ export function appOrigin(req) {
 
 /** Origins allowed to send state-changing requests. */
 export function allowedOrigins(req) {
-  const set = new Set([PRODUCTION_ORIGIN]);
+  const set = new Set([PRODUCTION_ORIGIN, ...OTHER_ORIGINS]);
   if (process.env.SPARROW_AUTH_ORIGIN) set.add(new URL(process.env.SPARROW_AUTH_ORIGIN).origin);
   if (process.env.VERCEL_URL) set.add("https://" + process.env.VERCEL_URL);
   if (process.env.VERCEL_BRANCH_URL) set.add("https://" + process.env.VERCEL_BRANCH_URL);

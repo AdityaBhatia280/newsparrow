@@ -1,0 +1,481 @@
+// Captured opportunities: saved from the extension (the page as the student sees it) or from a pasted link,
+// read by AI when the student has allowed it, then planned with a checklist and answered from the answer bank.
+import { z } from "zod";
+import { cleanUrl, normalizeForMatch, redactContact } from "../../shared/text.mjs";
+import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, captureOutput, draftOutput } from "../ai/capture.mjs";
+import { callModel } from "../ai/client.mjs";
+import { pgArray } from "../db/index.mjs";
+import { HttpError, fail, parseWith, respond } from "../http.mjs";
+import { buildCalendar } from "../ics.mjs";
+
+const STATUSES = ["saved", "working", "submitted", "accepted", "closed"];
+const MAX_CAPTURES = 500;
+const MAX_QUESTIONS = 40;
+const AI_TEXT = 24_000;
+const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
+
+// Form fields that are about the applicant's contact details, not questions to answer.
+const PERSONAL_FIELD = /^(?:(?:first|last|middle|full|preferred|legal|your)\s*name|name|e-?mail(?: address)?|phone(?: number)?|mobile|address(?: line \d)?|street|city|state|zip(?: code)?|postal code|country|date of birth|birthday|dob|age|gender|pronouns|school(?: name)?|grade|graduation year|parent|guardian|password|username|search)\b/i;
+
+const httpUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((v) => {
+    try {
+      const u = new URL(v);
+      return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  }, "That doesn't look like a web page address.")
+  .transform((v) => cleanUrl(v));
+
+// Page text is data: anything shaped like an API key is dropped before it is stored or sent to AI.
+const pageText = (max) => z.string().max(max).transform((s) => s.replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[removed]"));
+const question = z.object({ prompt: z.string().trim().min(1).max(700), limit: z.string().trim().max(60).nullable().optional() });
+const aiFields = {
+  useAi: z.boolean().default(false),
+  requestId: z.uuid().optional(),
+  confirmed: z.literal(true).optional(),
+};
+const captureBody = z
+  .object({
+    url: httpUrl,
+    title: z.string().trim().max(300).default(""),
+    text: pageText(80_000).default(""),
+    selection: pageText(10_000).default(""),
+    questions: z.array(question).max(80).default([]),
+    ...aiFields,
+  })
+  .refine((b) => !b.useAi || (b.requestId && b.confirmed), "Confirm the AI request before sending it.");
+
+// ---------- shapes ----------
+
+function captureJson(row) {
+  return {
+    id: row.id,
+    url: row.url,
+    site: row.site,
+    title: row.title,
+    organization: row.organization,
+    kind: row.kind,
+    summary: row.summary,
+    eligibility: row.eligibility,
+    cost: row.cost,
+    location: row.location,
+    deadline: row.deadline,
+    deadlineQuote: row.deadline_quote,
+    requirements: row.requirements || [],
+    status: row.status,
+    note: row.note,
+    aiStatus: row.ai_status,
+    source: row.source,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+    ...(row.q_total !== undefined
+      ? { questions: { total: row.q_total, ready: row.q_ready, drafted: row.q_drafted }, steps: { total: row.s_total, left: row.s_left, next: row.s_next ?? null } }
+      : {}),
+  };
+}
+
+const stepJson = (r) => ({ id: r.id, title: r.title, due: r.due, done: !!r.done_at, position: r.position });
+const questionJson = (r) => ({
+  id: r.id,
+  prompt: r.prompt,
+  limit: r.limit_text,
+  draft: r.draft,
+  status: r.status,
+  answerId: r.answer_id,
+  answerTitle: r.answer_title ?? null,
+  position: r.position,
+});
+
+const CAPTURE_FIELDS = "c.*, c.deadline::text as deadline";
+
+async function ownCapture(ctx, id) {
+  const rows = await ctx.db.query(`select ${CAPTURE_FIELDS} from captures c where c.id = $1 and c.user_id = $2`, [id, ctx.user.id]);
+  if (!rows[0]) fail(404, "That opportunity isn't in your list.");
+  return rows[0];
+}
+
+async function detailJson(ctx, row) {
+  const [steps, questions] = await Promise.all([
+    ctx.db.query("select *, due::text as due from capture_steps where capture_id = $1 order by position, created_at", [row.id]),
+    ctx.db.query(
+      `select q.*, a.title as answer_title from capture_questions q left join answers a on a.id = q.answer_id
+        where q.capture_id = $1 order by q.position, q.updated_at`,
+      [row.id],
+    ),
+  ]);
+  return { ...captureJson(row), steps: steps.map(stepJson), questions: questions.map(questionJson) };
+}
+
+// ---------- capturing ----------
+
+function formQuestions(list) {
+  const seen = new Set();
+  const out = [];
+  for (const q of list) {
+    const prompt = q.prompt.replace(/\s+/g, " ").replace(/\s*\*\s*$/, "").trim();
+    const key = normalizeForMatch(prompt);
+    if (prompt.length < 8 || PERSONAL_FIELD.test(prompt) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ prompt, limit: q.limit || null });
+  }
+  return out.slice(0, MAX_QUESTIONS);
+}
+
+async function addQuestions(t, userId, captureId, list) {
+  const existing = await t.query("select prompt, position from capture_questions where capture_id = $1", [captureId]);
+  const have = new Set(existing.map((r) => normalizeForMatch(r.prompt)));
+  let position = existing.reduce((m, r) => Math.max(m, r.position + 1), 0);
+  let added = 0;
+  for (const q of list) {
+    const key = normalizeForMatch(q.prompt);
+    if (!key || have.has(key) || have.size >= MAX_QUESTIONS) continue;
+    have.add(key);
+    await t.query("insert into capture_questions (capture_id, user_id, position, prompt, limit_text) values ($1, $2, $3, $4, $5)", [
+      captureId, userId, position++, q.prompt, q.limit || null,
+    ]);
+    added++;
+  }
+  return added;
+}
+
+/** Saves the page (and any form questions) right away, so nothing is lost if AI is off or fails. */
+async function saveRaw(ctx, { url, title, questions, source }) {
+  const [{ n }] = await ctx.db.query("select count(*)::int as n from captures where user_id = $1", [ctx.user.id]);
+  return ctx.db.tx(async (t) => {
+    const site = new URL(url).hostname.replace(/^www\./, "");
+    const rows = await t.query(
+      `insert into captures (user_id, url, site, title, source) values ($1, $2, $3, $4, $5)
+       on conflict (user_id, url) do update set updated_at = now()
+       returning id, (xmax = 0) as created`,
+      [ctx.user.id, url, site, (title || site).slice(0, 300), source],
+    );
+    const { id, created } = rows[0];
+    if (created && n >= MAX_CAPTURES) fail(409, `You've saved ${MAX_CAPTURES} opportunities. Delete a few old ones first.`);
+    await addQuestions(t, ctx.user.id, id, questions);
+    return { id, created };
+  });
+}
+
+async function aiAllowed(ctx) {
+  const [p] = await ctx.db.query("select settings from profiles where user_id = $1", [ctx.user.id]);
+  return p?.settings?.aiCapture === true;
+}
+
+/** Reads the page with AI and fills in the opportunity. Errors are returned, not thrown: the capture is already saved. */
+async function readWithAi(ctx, id, { url, title, text, questions, requestId }) {
+  const source = redactContact(text).slice(0, AI_TEXT);
+  try {
+    const { data } = await callModel(ctx, {
+      kind: "capture",
+      requestId,
+      tier: "balanced",
+      system: CAPTURE_SYSTEM(ctx.services.now().toISOString().slice(0, 10)),
+      user: { pageUrl: url, pageTitle: title, pageText: source, formFields: questions.map((q) => q.prompt) },
+      schema: captureOutput(source, questions),
+      maxTokens: 2600,
+      temperature: 0.1,
+    });
+    await ctx.db.tx(async (t) => {
+      await t.query(
+        `update captures set title = coalesce($3, title), organization = coalesce($4, organization), kind = $5,
+           summary = coalesce($6, summary), eligibility = coalesce($7, eligibility), cost = coalesce($8, cost),
+           location = coalesce($9, location), deadline = coalesce($10::date, deadline),
+           deadline_quote = case when $10::date is null then deadline_quote else $11 end,
+           requirements = case when cardinality($12::text[]) > 0 then $12::text[] else requirements end,
+           ai_status = 'done', updated_at = now()
+         where id = $1 and user_id = $2`,
+        [id, ctx.user.id, data.title, data.organization, KINDS.includes(data.kind) ? data.kind : "other", data.summary, data.eligibility,
+          data.cost, data.location, data.deadline.date, data.deadline.quote, pgArray(data.requirements)],
+      );
+      const [{ n }] = await t.query("select count(*)::int as n from capture_steps where capture_id = $1", [id]);
+      if (!n) {
+        const steps = data.steps.length ? data.steps : ["Read the official page", "Submit the application"];
+        let position = 0;
+        for (const step of steps) {
+          const last = position === steps.length - 1;
+          await t.query("insert into capture_steps (capture_id, user_id, title, due, position) values ($1, $2, $3, $4, $5)", [
+            id, ctx.user.id, step, last ? data.deadline.date : null, position++,
+          ]);
+        }
+      }
+      await addQuestions(t, ctx.user.id, id, data.questions);
+    });
+    return { status: "done" };
+  } catch (error) {
+    await ctx.db.query("update captures set ai_status = 'failed' where id = $1 and ai_status = 'none'", [id]);
+    if (!(error instanceof HttpError)) throw error;
+    return { status: "failed", error: { status: error.status, message: error.message, topUpUrl: error.extra?.topUpUrl ?? null } };
+  }
+}
+
+async function finishCapture(ctx, body, { text, questions, source }) {
+  const saved = await saveRaw(ctx, { url: body.url, title: body.title, questions, source });
+  let ai = { status: "skipped" };
+  if (body.useAi && text.trim().length >= 80) {
+    if (await aiAllowed(ctx)) ai = await readWithAi(ctx, saved.id, { url: body.url, title: body.title, text, questions, requestId: body.requestId });
+    else ai = { status: "skipped", reason: "Turn on AI reading in Sparrow's Settings to fill in details automatically." };
+  }
+  const row = await ownCapture(ctx, saved.id);
+  return { created: saved.created, ai, capture: await detailJson(ctx, row) };
+}
+
+async function capture(ctx) {
+  const body = parseWith(captureBody, await ctx.body(200_000));
+  const text = [body.selection && `Selected on the page:\n${body.selection}`, body.text].filter(Boolean).join("\n\n");
+  return finishCapture(ctx, body, { text, questions: formQuestions(body.questions), source: ctx.viaExtension ? "extension" : "manual" });
+}
+
+async function captureLink(ctx) {
+  const body = parseWith(z.object({ url: httpUrl, ...aiFields }).refine((b) => !b.useAi || (b.requestId && b.confirmed), "Confirm the AI request before sending it."), await ctx.body(4000));
+  const page = await ctx.services.fetchPage(body.url);
+  if (!page.ok) {
+    // Still save the link, so it isn't lost.
+    const saved = await saveRaw(ctx, { url: body.url, title: "", questions: [], source: "link" });
+    return { created: saved.created, ai: { status: "skipped", reason: page.reason }, capture: await detailJson(ctx, await ownCapture(ctx, saved.id)) };
+  }
+  return finishCapture(ctx, { ...body, title: page.title || "" }, { text: [page.description, page.text].filter(Boolean).join("\n"), questions: [], source: "link" });
+}
+
+async function reread(ctx) {
+  const body = parseWith(z.object({ requestId: z.uuid(), confirmed: z.literal(true) }), await ctx.body(1000), "Confirm the AI request before sending it.");
+  const row = await ownCapture(ctx, ctx.params.id);
+  if (!(await aiAllowed(ctx))) fail(403, "Turn on AI reading in Settings first.");
+  const page = await ctx.services.fetchPage(row.url);
+  if (!page.ok) fail(422, page.reason + " Capture it again from the page with the Sparrow extension instead.");
+  const ai = await readWithAi(ctx, row.id, { url: row.url, title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
+  return { ai, capture: await detailJson(ctx, await ownCapture(ctx, row.id)) };
+}
+
+// ---------- the list and one opportunity ----------
+
+async function list(ctx) {
+  const rows = await ctx.db.query(
+    `select ${CAPTURE_FIELDS},
+       (select count(*)::int from capture_questions q where q.capture_id = c.id) as q_total,
+       (select count(*)::int from capture_questions q where q.capture_id = c.id and q.status = 'ready') as q_ready,
+       (select count(*)::int from capture_questions q where q.capture_id = c.id and q.status = 'draft') as q_drafted,
+       (select count(*)::int from capture_steps s where s.capture_id = c.id) as s_total,
+       (select count(*)::int from capture_steps s where s.capture_id = c.id and s.done_at is null) as s_left,
+       (select s.title from capture_steps s where s.capture_id = c.id and s.done_at is null order by s.position limit 1) as s_next
+     from captures c where c.user_id = $1
+     order by (c.status in ('submitted', 'accepted', 'closed')), c.deadline nulls last, c.created_at desc`,
+    [ctx.user.id],
+  );
+  return { items: rows.map(captureJson) };
+}
+
+async function detail(ctx) {
+  return detailJson(ctx, await ownCapture(ctx, ctx.params.id));
+}
+
+const text = (max) => z.string().trim().max(max);
+const capturePatch = z
+  .object({
+    title: text(300).min(1, "Give it a name."),
+    organization: text(120).nullable(),
+    summary: text(600).nullable(),
+    deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+    status: z.enum(STATUSES),
+    note: text(4000),
+  })
+  .partial()
+  .strict();
+const CAPTURE_COLUMNS = { title: "title", organization: "organization", summary: "summary", deadline: "deadline", status: "status", note: "note" };
+
+async function patchCapture(ctx) {
+  const patch = parseWith(capturePatch, await ctx.body(8000));
+  await ownCapture(ctx, ctx.params.id);
+  const sets = [], params = [ctx.params.id];
+  for (const [k, v] of Object.entries(patch)) {
+    params.push(v === "" ? null : v);
+    sets.push(`${CAPTURE_COLUMNS[k]} = $${params.length}${k === "deadline" ? "::date" : ""}`);
+    if (k === "deadline") sets.push("deadline_quote = null");
+  }
+  if (sets.length) await ctx.db.query(`update captures set ${sets.join(", ")}, updated_at = now() where id = $1`, params);
+  return detailJson(ctx, await ownCapture(ctx, ctx.params.id));
+}
+
+async function deleteCapture(ctx) {
+  const rows = await ctx.db.query("delete from captures where id = $1 and user_id = $2 returning id", [ctx.params.id, ctx.user.id]);
+  if (!rows.length) fail(404, "That opportunity isn't in your list.");
+  return { deleted: true };
+}
+
+// ---------- checklist ----------
+
+const stepFields = { title: text(160).min(1, "Write the step."), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() };
+
+async function addStep(ctx) {
+  const step = parseWith(z.object(stepFields), await ctx.body(1000));
+  await ownCapture(ctx, ctx.params.id);
+  const [row] = await ctx.db.query(
+    `insert into capture_steps (capture_id, user_id, title, due, position)
+     values ($1, $2, $3, $4, (select coalesce(max(position), -1) + 1 from capture_steps where capture_id = $1))
+     returning *, due::text as due`,
+    [ctx.params.id, ctx.user.id, step.title, step.due ?? null],
+  );
+  return stepJson(row);
+}
+
+async function patchStep(ctx) {
+  const patch = parseWith(z.object({ ...stepFields, title: stepFields.title.optional(), done: z.boolean().optional() }).strict(), await ctx.body(1000));
+  const sets = [], params = [ctx.params.id, ctx.user.id];
+  if (patch.title !== undefined) sets.push(`title = $${params.push(patch.title)}`);
+  if (patch.due !== undefined) sets.push(`due = $${params.push(patch.due)}::date`);
+  if (patch.done !== undefined) sets.push(patch.done ? "done_at = coalesce(done_at, now())" : "done_at = null");
+  if (!sets.length) fail(400, "Nothing to change.");
+  const rows = await ctx.db.query(`update capture_steps set ${sets.join(", ")} where id = $1 and user_id = $2 returning *, due::text as due`, params);
+  if (!rows[0]) fail(404, "That step is gone.");
+  return stepJson(rows[0]);
+}
+
+async function deleteStep(ctx) {
+  const rows = await ctx.db.query("delete from capture_steps where id = $1 and user_id = $2 returning id", [ctx.params.id, ctx.user.id]);
+  if (!rows.length) fail(404, "That step is gone.");
+  return { deleted: true };
+}
+
+// ---------- questions ----------
+
+async function addQuestion(ctx) {
+  const q = parseWith(z.object({ prompt: text(700).min(4, "Write the question."), limit: text(60).nullable().optional() }), await ctx.body(2000));
+  await ownCapture(ctx, ctx.params.id);
+  const [{ n }] = await ctx.db.query("select count(*)::int as n from capture_questions where capture_id = $1", [ctx.params.id]);
+  if (n >= MAX_QUESTIONS) fail(400, `Up to ${MAX_QUESTIONS} questions per opportunity.`);
+  const [row] = await ctx.db.query(
+    `insert into capture_questions (capture_id, user_id, position, prompt, limit_text)
+     values ($1, $2, (select coalesce(max(position), -1) + 1 from capture_questions where capture_id = $1), $3, $4) returning *`,
+    [ctx.params.id, ctx.user.id, q.prompt, q.limit || null],
+  );
+  return questionJson(row);
+}
+
+async function patchQuestion(ctx) {
+  const patch = parseWith(
+    z.object({ prompt: text(700).min(4), limit: text(60).nullable(), draft: z.string().max(12_000), status: z.enum(["todo", "draft", "ready"]) }).partial().strict(),
+    await ctx.body(16_000),
+  );
+  const sets = [], params = [ctx.params.id, ctx.user.id];
+  if (patch.prompt !== undefined) sets.push(`prompt = $${params.push(patch.prompt)}`);
+  if (patch.limit !== undefined) sets.push(`limit_text = $${params.push(patch.limit || null)}`);
+  if (patch.draft !== undefined) {
+    sets.push(`draft = $${params.push(patch.draft)}`);
+    if (patch.status === undefined) sets.push(`status = case when $${params.length} = '' then 'todo' when status = 'todo' then 'draft' else status end`);
+  }
+  if (patch.status !== undefined) sets.push(`status = $${params.push(patch.status)}`);
+  if (!sets.length) fail(400, "Nothing to change.");
+  const rows = await ctx.db.query(`update capture_questions set ${sets.join(", ")}, updated_at = now() where id = $1 and user_id = $2 returning *`, params);
+  if (!rows[0]) fail(404, "That question is gone.");
+  return questionJson(rows[0]);
+}
+
+async function deleteQuestion(ctx) {
+  const rows = await ctx.db.query("delete from capture_questions where id = $1 and user_id = $2 returning id", [ctx.params.id, ctx.user.id]);
+  if (!rows.length) fail(404, "That question is gone.");
+  return { deleted: true };
+}
+
+/** Keeps a finished answer in the answer bank, so the next application can start from it. */
+async function questionToBank(ctx) {
+  const body = parseWith(z.object({ title: text(200).optional(), category: text(30).optional() }), await ctx.body(1000));
+  const [q] = await ctx.db.query("select * from capture_questions where id = $1 and user_id = $2", [ctx.params.id, ctx.user.id]);
+  if (!q) fail(404, "That question is gone.");
+  if (!q.draft.trim()) fail(400, "Write an answer first.");
+  const { CATEGORY_IDS } = await import("../../shared/answers.mjs");
+  const [a] = await ctx.db.query(
+    "insert into answers (user_id, category, title, body) values ($1, $2, $3, $4) returning id, title",
+    [ctx.user.id, CATEGORY_IDS.includes(body.category) ? body.category : "other", (body.title || q.prompt).slice(0, 200), q.draft.slice(0, 12_000)],
+  );
+  await ctx.db.query("update capture_questions set answer_id = $2 where id = $1", [q.id, a.id]);
+  return { answer: { id: a.id, title: a.title } };
+}
+
+// ---------- AI drafts from the answer bank ----------
+
+async function draft(ctx) {
+  const body = parseWith(
+    z.object({ requestId: z.uuid(), confirmed: z.literal(true), questionIds: z.array(z.uuid()).max(MAX_QUESTIONS).optional() }),
+    await ctx.body(4000),
+    "Confirm the AI request before sending it.",
+  );
+  const row = await ownCapture(ctx, ctx.params.id);
+  const all = await ctx.db.query("select * from capture_questions where capture_id = $1 order by position", [row.id]);
+  const chosen = body.questionIds ? all.filter((q) => body.questionIds.includes(q.id)) : all.filter((q) => !q.draft.trim());
+  if (!chosen.length) fail(400, body.questionIds ? "Choose a question to draft." : "Every question already has a draft.");
+  const answers = await ctx.db.query("select id, category, title, body from answers where user_id = $1 and body <> '' order by updated_at desc limit 40", [ctx.user.id]);
+  if (!answers.length) fail(400, "Add a few answers to your answer bank first. Sparrow drafts only from your own words.");
+  let budget = 30_000;
+  const material = [];
+  for (const a of answers) {
+    const piece = a.body.slice(0, 3000);
+    if (budget - piece.length < 0) break;
+    budget -= piece.length;
+    material.push({ id: a.id, topic: a.title, text: piece });
+  }
+  const [p] = await ctx.db.query("select grade, interests, custom_interest from profiles where user_id = $1", [ctx.user.id]);
+  const { data } = await callModel(ctx, {
+    kind: "draft",
+    requestId: body.requestId,
+    tier: "balanced",
+    system: DRAFT_SYSTEM,
+    user: {
+      opportunity: { title: row.title, organization: row.organization, summary: row.summary },
+      student: { grade: p?.grade ?? null, interests: [...(p?.interests || []), p?.custom_interest].filter(Boolean) },
+      questions: chosen.map((q) => ({ questionId: q.id, prompt: q.prompt, limit: q.limit_text })),
+      savedAnswers: material,
+    },
+    schema: draftOutput(chosen.map((q) => q.id), material.map((m) => m.id)),
+    maxTokens: 4000,
+    temperature: 0.4,
+  });
+  for (const d of data.drafts)
+    await ctx.db.query("update capture_questions set draft = $3, status = 'draft', answer_id = $4, updated_at = now() where id = $1 and user_id = $2", [
+      d.questionId, ctx.user.id, d.text, d.usedAnswerIds[0] ?? null,
+    ]);
+  return detailJson(ctx, row);
+}
+
+// ---------- calendar ----------
+
+async function calendar(ctx) {
+  const [captures, steps] = await Promise.all([
+    ctx.db.query("select id, title, url, deadline::text as deadline from captures where user_id = $1 and deadline is not null and status not in ('closed')", [ctx.user.id]),
+    ctx.db.query(
+      `select s.id, s.title, s.due::text as due, c.title as capture_title, c.url from capture_steps s join captures c on c.id = s.capture_id
+        where s.user_id = $1 and s.due is not null and s.done_at is null`,
+      [ctx.user.id],
+    ),
+  ]);
+  const events = [
+    ...captures.map((c) => ({ uid: "deadline-" + c.id, date: c.deadline, title: `Deadline: ${c.title}`, url: c.url })),
+    ...steps.filter((s) => !captures.some((c) => c.deadline === s.due && c.title === s.capture_title)).map((s) => ({ uid: "step-" + s.id, date: s.due, title: `${s.title} (${s.capture_title})`, url: s.url })),
+  ];
+  return respond(200, buildCalendar(events, ctx.services.now()), {
+    raw: true,
+    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="sparrow-deadlines.ics"' },
+  });
+}
+
+export default [
+  { method: "POST", path: "/api/captures", access: "app", token: true, handler: capture, limit: 200_000 },
+  { method: "POST", path: "/api/captures/link", access: "app", handler: captureLink },
+  { method: "GET", path: "/api/captures", access: "app", handler: list },
+  { method: "GET", path: "/api/captures/:id", access: "app", handler: detail },
+  { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },
+  { method: "DELETE", path: "/api/captures/:id", access: "app", handler: deleteCapture },
+  { method: "POST", path: "/api/captures/:id/read", access: "app", handler: reread },
+  { method: "POST", path: "/api/captures/:id/steps", access: "app", handler: addStep },
+  { method: "PATCH", path: "/api/steps/:id", access: "app", handler: patchStep },
+  { method: "DELETE", path: "/api/steps/:id", access: "app", handler: deleteStep },
+  { method: "POST", path: "/api/captures/:id/questions", access: "app", handler: addQuestion },
+  { method: "PATCH", path: "/api/questions/:id", access: "app", handler: patchQuestion, limit: 16_000 },
+  { method: "DELETE", path: "/api/questions/:id", access: "app", handler: deleteQuestion },
+  { method: "POST", path: "/api/questions/:id/to-bank", access: "app", handler: questionToBank },
+  { method: "POST", path: "/api/captures/:id/draft", access: "app", handler: draft },
+  { method: "GET", path: "/api/calendar.ics", access: "app", handler: calendar },
+];

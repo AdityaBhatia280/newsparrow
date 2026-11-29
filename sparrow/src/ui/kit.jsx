@@ -1,6 +1,5 @@
-// Sparrow's UI kit: liquid-glass surfaces, buttons, chips, fields, sheets and feedback.
+// Sparrow's UI kit: surfaces, buttons, chips, fields, sheets and feedback.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { BY_ID } from "../../../shared/taxonomy.mjs";
 import { glint } from "../lib/hooks.js";
 import { confirmState, toasts } from "../lib/store.js";
 import { Icon } from "./icons.jsx";
@@ -212,14 +211,6 @@ export function Notice({ tone, icon, children }) {
   );
 }
 
-export function TypeTile({ type, size }) {
-  return (
-    <span class={cx("tile", size && `tile--${size}`)} data-type={type} aria-hidden="true">
-      <Icon name={BY_ID.type[type]?.icon || "sparkles"} />
-    </span>
-  );
-}
-
 export function Skeleton({ height = 120, count = 1, grid }) {
   const items = Array.from({ length: count }, (_, i) => <div key={i} class="skeleton" style={{ height }} />);
   return grid ? <div class="card-grid">{items}</div> : <div class="stack">{items}</div>;
@@ -228,9 +219,7 @@ export function Skeleton({ height = 120, count = 1, grid }) {
 export function Empty({ icon = "telescope", title, children, action }) {
   return (
     <div class="empty">
-      <span class="tile tile--lg" aria-hidden="true">
-        <Icon name={icon} />
-      </span>
+      <Icon name={icon} class="empty__icon" />
       <h3>{title}</h3>
       {children && <p>{children}</p>}
       {action}
@@ -243,12 +232,6 @@ export function Ring({ value, size = 30 }) {
   const v = Math.max(0, Math.min(100, value ?? 0));
   return (
     <svg class="ring" viewBox="0 0 32 32" style={{ "--size": size + "px" }} aria-hidden="true">
-      <defs>
-        <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#8fe1ff" />
-          <stop offset="1" stop-color="#2b7fff" />
-        </linearGradient>
-      </defs>
       <circle class="ring__track" cx="16" cy="16" r={r} />
       <circle class="ring__value" cx="16" cy="16" r={r} stroke-dasharray={c} stroke-dashoffset={c * (1 - v / 100)} transform="rotate(-90 16 16)" />
     </svg>

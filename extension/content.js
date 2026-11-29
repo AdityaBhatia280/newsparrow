@@ -1,0 +1,282 @@
+// Sparrow's content script. On every page it listens for a double-tap of Shift (and the toolbar or shortcut),
+// and only then reads the page: its address, title, visible text and the questions in its forms.
+// On Sparrow's own site it also lets the "Connect this browser" button hand this extension its token.
+(() => {
+  if (window.__sparrowCapture) return;
+  window.__sparrowCapture = true;
+
+  const VERSION = chrome.runtime.getManifest().version;
+  const SPARROW_ORIGINS = ["https://www.sparrow.college", "https://sparrow.college", "https://newsparrow.vercel.app", "http://127.0.0.1:4173", "http://localhost:4173"];
+  const onSparrow = SPARROW_ORIGINS.includes(location.origin);
+
+  // ---------- the bridge on Sparrow's site ----------
+  if (onSparrow) {
+    document.documentElement.dataset.sparrowExtension = VERSION;
+    window.addEventListener("message", async (e) => {
+      if (e.source !== window || e.origin !== location.origin || e.data?.source !== "sparrow-web") return;
+      if (e.data.type === "ping") window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
+      if (e.data.type === "connect") {
+        const r = await chrome.runtime.sendMessage({ type: "sparrow:connect", token: e.data.token, apiOrigin: location.origin }).catch(() => null);
+        if (r?.ok) window.postMessage({ source: "sparrow-extension", type: "connected" }, location.origin);
+      }
+    });
+    window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
+  }
+
+  // ---------- double-tap Shift ----------
+  let doubleShift = true;
+  chrome.storage.local.get({ doubleShift: true }).then((s) => (doubleShift = s.doubleShift)).catch(() => {});
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.doubleShift) doubleShift = changes.doubleShift.newValue !== false;
+  });
+
+  let lastShift = 0;
+  let clean = false; // no other key since the last Shift
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Shift") {
+        clean = false;
+        lastShift = 0;
+        return;
+      }
+      if (e.repeat) return;
+      const now = performance.now();
+      if (clean && now - lastShift < 400) {
+        lastShift = 0;
+        clean = false;
+        if (doubleShift && !onSparrow) run();
+        return;
+      }
+      lastShift = now;
+      clean = true;
+    },
+    true,
+  );
+  window.addEventListener("mousedown", () => (clean = false), true);
+
+  chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+    if (message?.type === "sparrow:run-capture") {
+      run().then(reply);
+      return true;
+    }
+  });
+
+  // ---------- reading the page ----------
+  const clip = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length) && getComputedStyle(el).visibility !== "hidden";
+  const SKIP_TYPES = new Set(["hidden", "password", "email", "tel", "number", "date", "datetime-local", "month", "week", "time", "url", "search", "checkbox", "radio", "file", "submit", "button", "reset", "image", "range", "color"]);
+
+  function labelFor(el) {
+    const by = el.getAttribute("aria-labelledby");
+    if (by) {
+      const text = by.split(/\s+/).map((id) => document.getElementById(id)?.innerText || "").join(" ");
+      if (clip(text, 700).length > 3) return clip(text, 700);
+    }
+    const item = el.closest("[role=listitem], .freebirdFormviewerComponentsQuestionBaseRoot");
+    const heading = item?.querySelector("[role=heading]");
+    if (heading && clip(heading.innerText, 700).length > 3) return clip(heading.innerText, 700);
+    if (el.labels?.[0] && clip(el.labels[0].innerText, 700).length > 3) return clip(el.labels[0].innerText, 700);
+    const aria = el.getAttribute("aria-label");
+    if (aria && aria.length > 3) return clip(aria, 700);
+    const legend = el.closest("fieldset")?.querySelector("legend");
+    if (legend) return clip(legend.innerText, 700);
+    // The nearest text just before the field, within a few levels.
+    let node = el;
+    for (let depth = 0; depth < 4 && node; depth++) {
+      let prev = node.previousElementSibling;
+      while (prev) {
+        const t = clip(prev.innerText, 700);
+        if (t.length > 6 && !prev.matches("input, textarea, select, button")) return t;
+        prev = prev.previousElementSibling;
+      }
+      node = node.parentElement;
+    }
+    return clip(el.getAttribute("placeholder"), 300);
+  }
+
+  function limitFor(el, label) {
+    const m = /(\d[\d,]*)\s*(words?|characters?|chars?)/i.exec(label + " " + (el.closest("[role=listitem], .form-group, .field, div")?.innerText || "").slice(0, 400));
+    if (m) return `${m[1]} ${m[2].toLowerCase().startsWith("w") ? "words" : "characters"}`;
+    const max = Number(el.getAttribute("maxlength"));
+    return max > 40 && max < 100_000 ? `${max} characters` : null;
+  }
+
+  function questions() {
+    const out = [];
+    const seen = new Set();
+    const fields = document.querySelectorAll("textarea, input, [contenteditable=''], [contenteditable='true'], [role=textbox]");
+    for (const el of fields) {
+      if (out.length >= 60) break;
+      if (el.closest("#sparrow-capture-root")) continue;
+      if (el.tagName === "INPUT" && SKIP_TYPES.has((el.getAttribute("type") || "text").toLowerCase())) continue;
+      if (el.getAttribute("autocomplete") && /name|email|tel|address|postal|country|bday|organization/.test(el.getAttribute("autocomplete"))) continue;
+      if (!visible(el)) continue;
+      const prompt = labelFor(el);
+      if (!prompt || prompt.length < 6 || seen.has(prompt)) continue;
+      seen.add(prompt);
+      out.push({ prompt, limit: limitFor(el, prompt) });
+    }
+    return out;
+  }
+
+  function pageText() {
+    const main = document.querySelector("main, article, [role=main]");
+    const source = main && main.innerText.length > 600 ? main : document.body;
+    return String(source?.innerText || "").replace(/\n{3,}/g, "\n\n").slice(0, 60_000);
+  }
+
+  function collect() {
+    return {
+      url: location.href.slice(0, 2000),
+      title: clip(document.title || document.querySelector("h1")?.innerText, 300),
+      text: pageText(),
+      selection: String(getSelection()?.toString() || "").slice(0, 8000),
+      questions: questions(),
+    };
+  }
+
+  // ---------- the sparrow ----------
+  let busy = false;
+  async function run() {
+    if (busy) return { ok: false };
+    busy = true;
+    const ui = overlay();
+    ui.saving();
+    let result;
+    try {
+      result = await chrome.runtime.sendMessage({ type: "sparrow:capture", payload: collect() });
+    } catch {
+      result = { ok: false, status: 0, error: { message: "Sparrow was updated. Reload this page and try again." } };
+    }
+    busy = false;
+    if (result?.ok) ui.done(result.data, result.apiOrigin);
+    else ui.failed(result || {}, result?.apiOrigin);
+    return { ok: !!result?.ok };
+  }
+
+  const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 30 33 58 10 44 40 22 52 27 37Z" fill="currentColor"/><path d="M30 33 44 40 58 10Z" fill="currentColor" opacity=".55"/></svg>';
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const dayLabel = (iso) => {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: y === new Date().getFullYear() ? undefined : "numeric" });
+  };
+
+  function overlay() {
+    document.getElementById("sparrow-capture-root")?.remove();
+    const host = document.createElement("div");
+    host.id = "sparrow-capture-root";
+    host.style.cssText = "all: initial; position: fixed; z-index: 2147483647; right: 20px; bottom: 20px;";
+    const root = host.attachShadow({ mode: "closed" });
+    root.innerHTML = `<style>${CSS}</style><div class="bird">${BIRD}</div><section class="card" role="status" aria-live="polite"></section>`;
+    document.documentElement.append(host);
+    const card = root.querySelector(".card");
+    const bird = root.querySelector(".bird");
+    let timer = null;
+    const close = () => {
+      card.classList.add("out");
+      setTimeout(() => host.remove(), 260);
+    };
+    const autoClose = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(close, ms);
+      card.onmouseenter = () => clearTimeout(timer);
+      card.onmouseleave = () => (timer = setTimeout(close, 2500));
+    };
+    const onKey = (e) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey, { once: true });
+    root.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close]")) close();
+    });
+    return {
+      saving() {
+        bird.classList.add("fly");
+        card.innerHTML = `<div class="row"><span class="spin"></span><strong>Saving to Sparrow…</strong></div><p class="muted">Reading the deadline and questions.</p>`;
+      },
+      done(data, origin) {
+        bird.classList.add("land");
+        const c = data.capture;
+        const facts = [
+          c.deadline ? `<span>Due ${esc(dayLabel(c.deadline))}</span>` : `<span class="soft">No deadline found</span>`,
+          c.steps?.length ? `<span>${c.steps.length} steps</span>` : "",
+          `<span>${c.questions?.length || 0} question${c.questions?.length === 1 ? "" : "s"}</span>`,
+        ].join("");
+        const note =
+          data.ai?.status === "failed"
+            ? `<p class="warn">${esc(data.ai.error?.message || "AI couldn't read the page this time.")}${data.ai.error?.topUpUrl ? ` <a href="${esc(data.ai.error.topUpUrl)}" target="_blank" rel="noopener noreferrer">Open publik</a>` : ""}</p>`
+            : data.ai?.reason
+              ? `<p class="muted">${esc(data.ai.reason)}</p>`
+              : "";
+        card.innerHTML = `
+          <div class="row"><span class="ok">✓</span><strong>${data.created ? "Saved to Sparrow" : "Updated in Sparrow"}</strong><button class="x" data-close aria-label="Close">×</button></div>
+          <p class="title">${esc(c.title)}</p>
+          <div class="facts">${facts}</div>
+          ${note}
+          <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a></div>`;
+        autoClose(data.ai?.status === "failed" ? 14000 : 7000);
+      },
+      failed(result, origin) {
+        bird.classList.add("away");
+        const code = result.error?.code;
+        const base = origin || "https://www.sparrow.college";
+        const action =
+          code === "not_connected" || code === "extension_signed_out" || result.status === 401
+            ? `<a class="btn" href="${esc(base)}/app/extension" target="_blank" rel="noopener">Connect Sparrow</a>`
+            : result.status === 428
+              ? `<a class="btn" href="${esc(base)}/app" target="_blank" rel="noopener">Finish signing in</a>`
+              : "";
+        card.innerHTML = `
+          <div class="row"><span class="bad">!</span><strong>Not saved</strong><button class="x" data-close aria-label="Close">×</button></div>
+          <p>${esc(result.error?.message || "Something went wrong.")}</p>
+          ${action ? `<div class="actions">${action}</div>` : ""}`;
+        autoClose(12000);
+      },
+    };
+  }
+
+  const CSS = `
+    :host { all: initial; }
+    * { box-sizing: border-box; }
+    .card {
+      width: 320px; max-width: calc(100vw - 40px); padding: 16px 18px; border-radius: 18px;
+      background: #0e1110; color: #f2f0ea; font: 14px/1.45 "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
+      box-shadow: 0 24px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(242,240,234,.08);
+      animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden;
+    }
+    .card::before { content: ""; position: absolute; inset: auto -20% -70% -20%; height: 120%; z-index: -1; filter: blur(22px); opacity: .7;
+      background: radial-gradient(40% 60% at 25% 70%, rgba(111,155,255,.45), transparent 70%), radial-gradient(36% 56% at 60% 80%, rgba(79,200,216,.35), transparent 70%), radial-gradient(34% 54% at 85% 72%, rgba(232,184,108,.35), transparent 70%); }
+    .card { isolation: isolate; }
+    .card.out { animation: sink .25s ease both; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row strong { font-weight: 500; flex: 1; }
+    .title { margin: 10px 0 8px; font-size: 16px; line-height: 1.3; }
+    p { margin: 8px 0 0; }
+    .muted { color: rgba(242,240,234,.6); font-size: 13px; }
+    .warn { color: #f3c98a; font-size: 13px; }
+    .warn a { color: inherit; }
+    .facts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .facts span { padding: 3px 9px; border-radius: 999px; background: rgba(242,240,234,.1); font-size: 12px; }
+    .facts .soft { color: rgba(242,240,234,.6); }
+    .actions { margin-top: 12px; display: flex; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #f2f0ea; color: #161a18; font-weight: 500; font-size: 13px; text-decoration: none; }
+    .btn:hover { background: #fff; }
+    .x { border: 0; background: none; color: rgba(242,240,234,.6); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+    .x:hover { color: #fff; }
+    .ok, .bad { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; }
+    .ok { background: #6ed6a0; color: #0e1110; }
+    .bad { background: #ff6b6b; color: #0e1110; }
+    .spin { width: 16px; height: 16px; border: 2px solid rgba(242,240,234,.9); border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    .bird { position: fixed; right: 0; bottom: 0; width: 40px; color: #6f9bff; pointer-events: none; opacity: 0; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+    .bird svg { width: 100%; height: auto; display: block; }
+    .bird.fly { animation: fly 1.1s cubic-bezier(.165,.84,.44,1) both; }
+    .bird.land { animation: land .5s ease both; }
+    .bird.away { animation: away .5s ease both; }
+    @keyframes fly { 0% { transform: translate(-60vw, -60vh) rotate(-18deg) scale(.7); opacity: 0; } 20% { opacity: 1; } 70% { transform: translate(-120px, -140px) rotate(6deg) scale(1.1); opacity: 1; } 100% { transform: translate(-250px, -96px) rotate(0) scale(.9); opacity: 1; } }
+    @keyframes land { from { transform: translate(-250px, -96px) scale(.9); opacity: 1; } to { transform: translate(-268px, -78px) scale(.2); opacity: 0; } }
+    @keyframes away { from { transform: translate(-250px, -96px); opacity: 1; } to { transform: translate(40px, -60vh) rotate(-30deg); opacity: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    @keyframes sink { to { opacity: 0; transform: translateY(10px); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .card, .bird { animation: none !important; } .bird { display: none; } }
+  `;
+})();

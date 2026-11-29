@@ -4,7 +4,8 @@ import { api } from "../lib/api.js";
 import { useTitle } from "../lib/hooks.js";
 import { refreshSession, session } from "../lib/store.js";
 import { GoogleG, Icon, Mark } from "../ui/icons.jsx";
-import { Button, Check, Display, Glass, Notice } from "../ui/kit.jsx";
+import { Button, Check, Notice } from "../ui/kit.jsx";
+import { CaptureDemo } from "../ui/demo.jsx";
 
 function EntryFrame({ children, aside }) {
   return (
@@ -12,13 +13,13 @@ function EntryFrame({ children, aside }) {
       <header class="entry__bar">
         <a class="brand" href="/" data-native>
           <Mark />
-          <span>sparrow</span>
+          <span>Sparrow</span>
         </a>
       </header>
       <main id="main" class="entry__main" tabIndex={-1}>
-        <section class="entry__copy reveal">{aside}</section>
-        <section class="entry__card reveal" style={{ animationDelay: "0.08s" }}>
-          {children}
+        <section class="entry__card reveal">{children}</section>
+        <section class="entry__aside night reveal" style={{ animationDelay: "0.08s" }} aria-hidden="true">
+          {aside}
         </section>
       </main>
     </div>
@@ -30,56 +31,26 @@ export function SignIn() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => (new URLSearchParams(location.search).has("auth") ? "Sign-in didn't finish. Please try again." : ""));
-  const needConsent = () => {
-    if (consent) return true;
-    setError("Check the box to confirm you're 13 or older and agree to the Terms and Privacy Policy.");
-    return false;
-  };
-  const run = async (fn) => {
+  const google = async () => {
+    if (!consent) return setError("Check the box to confirm you're 13 or older and agree to the Terms and Privacy Policy.");
     if (busy) return;
     setBusy(true);
     setError("");
     try {
-      await fn();
+      const r = await api.post("/api/auth", { action: "google", consent: true });
+      location.assign(r.url);
     } catch (e) {
       setError(e.message);
-    } finally {
       setBusy(false);
     }
   };
-  const google = () =>
-    needConsent() &&
-    run(async () => {
-      const r = await api.post("/api/auth", { action: "google", consent: true });
-      location.assign(r.url);
-    });
   return (
-    <EntryFrame
-      aside={
-        <>
-          <p class="kicker">For high school students</p>
-          <Display as="p" pre="Your next" accent="big" post="step starts here" size="md" />
-          <p class="lead">Extracurriculars that fit you, real data on 1,700+ colleges, and a plan that keeps every application moving.</p>
-          <ul class="entry__points">
-            <li>
-              <Icon name="compass" /> Opportunities matched to your interests
-            </li>
-            <li>
-              <Icon name="graduation-cap" /> Colleges with official cost and outcome data
-            </li>
-            <li>
-              <Icon name="sparkles" /> An AI advisor that sticks to the facts
-            </li>
-          </ul>
-        </>
-      }
-    >
-      <Glass strong pad="lg" class="stack">
-        <div class="stack stack--sm">
-          <h1 class="entry__title" tabIndex={-1}>
-            Sign in to Sparrow
-          </h1>
-          <p class="muted">New here? Signing in creates your account.</p>
+    <EntryFrame aside={<CaptureDemo compact />}>
+      <div class="stack stack--lg">
+        <div class="stack">
+          <p class="kicker">Welcome</p>
+          <h1 tabIndex={-1}>Sign in to Sparrow</h1>
+          <p class="lead">Save any opportunity in one keystroke. Sparrow reads it, plans it, and drafts your answers from your own words.</p>
         </div>
         <Check checked={consent} onChange={setConsent}>
           I'm 13 or older and I agree to the{" "}
@@ -92,14 +63,14 @@ export function SignIn() {
           </a>
           .
         </Check>
-        <Button variant="haze" size="lg" block onClick={google} loading={busy}>
-          <GoogleG /> Continue with Google
+        <Button variant="primary" size="lg" block onClick={google} loading={busy}>
+          {!busy && <GoogleG />} Continue with Google
         </Button>
-        <p class="small muted">Sparrow uses your Google account to sign you in. If your school account says it's blocked, use a personal Google account.</p>
         <p class="error-text" role="alert" aria-live="assertive">
           {error}
         </p>
-      </Glass>
+        <p class="small muted">New here? Signing in creates your account. If your school Google account is blocked, use a personal one.</p>
+      </div>
     </EntryFrame>
   );
 }
@@ -148,14 +119,12 @@ export function PublikGate() {
   return (
     <EntryFrame
       aside={
-        <>
-          <p class="kicker">One more step</p>
-          <Display as="p" pre="Power up" accent="your" post="plan" size="md" />
-          <p class="lead">
-            Sparrow's AI runs on publik. Sign in or create a publik account once, and your resume analysis, matches and advisor all work under your own
-            account.
+        <div class="entry__points">
+          <p class="kicker" style={{ color: "var(--od-60)" }}>
+            Why publik
           </p>
-          <ul class="entry__points">
+          <p class="entry__quote">Sparrow's AI runs on your own publik account, so what you use is yours.</p>
+          <ul class="list-reset stack">
             <li>
               <Icon name="lock" /> Your publik key stays on Sparrow's server, never in the browser
             </li>
@@ -166,16 +135,14 @@ export function PublikGate() {
               <Icon name="sliders" /> AI only runs when you ask for it
             </li>
           </ul>
-        </>
+        </div>
       }
     >
-      <Glass strong pad="lg" class="stack">
-        <div class="publik-badge" aria-hidden="true">
-          p
+      <div class="stack stack--lg">
+        <div class="stack">
+          <p class="kicker">One more step</p>
+          <h1 tabIndex={-1}>Sign in with publik</h1>
         </div>
-        <h1 class="entry__title" tabIndex={-1}>
-          Sign in with publik
-        </h1>
         {state.state === "unreachable" ? (
           <>
             <Notice tone="warn">{state.message || "publik is not reachable. Check your connection."}</Notice>
@@ -185,7 +152,7 @@ export function PublikGate() {
           </>
         ) : (
           <>
-            <p>This app uses your publik account. Click Sign in with publik, then sign in on the publik page. This page continues when you are signed in.</p>
+            <p class="lead">This app uses your publik account. Click Sign in with publik, then sign in on the publik page. This page continues when you are signed in.</p>
             {href ? (
               <Button href={href} size="lg" block iconRight="arrow-up-right" onClick={start}>
                 Sign in with publik
@@ -197,11 +164,15 @@ export function PublikGate() {
             )}
             {waiting && (
               <div class="row" role="status">
-                <span class="btn__spinner" aria-hidden="true" />
+                <span class="spinner" aria-hidden="true" />
                 <span class="muted">{note}</span>
               </div>
             )}
-            {!waiting && note && <p class="muted" role="status">{note}</p>}
+            {!waiting && note && (
+              <p class="muted" role="status">
+                {note}
+              </p>
+            )}
           </>
         )}
         <p class="small muted">
@@ -210,7 +181,7 @@ export function PublikGate() {
             Not you?
           </button>
         </p>
-      </Glass>
+      </div>
     </EntryFrame>
   );
 }
@@ -219,13 +190,11 @@ export function Unavailable({ offline }) {
   useTitle("Sparrow");
   return (
     <div class="splash">
-      <div class="stack" style={{ justifyItems: "center", maxWidth: "520px", padding: "0 20px" }}>
-        <Mark class="brand__mark" />
-        <Display pre={offline ? "You're" : "Almost"} accent={offline ? "offline" : "ready"} size="md" />
+      <div class="stack" style={{ justifyItems: "center", maxWidth: "520px", padding: "0 20px", textAlign: "center" }}>
+        <Mark />
+        <h1 style={{ fontSize: "36px" }}>{offline ? "You're offline" : "Almost ready"}</h1>
         <p class="lead">
-          {offline
-            ? "Sparrow can't reach its server. Check your connection and try again."
-            : "Sparrow's sign-in isn't switched on for this server yet. Please check back soon."}
+          {offline ? "Sparrow can't reach its server. Check your connection and try again." : "Sparrow's sign-in isn't switched on for this server yet. Please check back soon."}
         </p>
         <Button icon="refresh" onClick={() => location.reload()}>
           Try again
@@ -238,7 +207,7 @@ export function Unavailable({ offline }) {
 export function Splash() {
   return (
     <div class="splash" aria-busy="true" aria-label="Loading Sparrow">
-      <div class="spinner-orb" />
+      <Mark class="splash__mark" />
     </div>
   );
 }

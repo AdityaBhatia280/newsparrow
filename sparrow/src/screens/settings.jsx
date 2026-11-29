@@ -1,12 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
-import { effectsSetting, saveEffectsSetting } from "../lib/effects.js";
 import { useTitle } from "../lib/hooks.js";
 import { navigate } from "../lib/router.js";
 import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { useWallet } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
-import { Button, Glass, Notice, PageHead, Ring, Segmented, Switch, TextField } from "../ui/kit.jsx";
+import { INTERESTS, STATES } from "../../../shared/taxonomy.mjs";
+import { Button, ChipGroup, Field, Glass, Notice, PageHead, Ring, SelectField, Switch, TextField } from "../ui/kit.jsx";
 
 export function Settings() {
   useTitle("Settings");
@@ -16,7 +16,7 @@ export function Settings() {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [keyError, setKeyError] = useState("");
-  const [effects, setEffects] = useState(effectsSetting());
+  const [aiCapture, setAiCapture] = useState(session.value?.profile?.settings?.aiCapture === true);
   useEffect(() => setWallet(walletNow), [walletNow]);
   useEffect(() => {
     if (location.hash === "#ai") document.getElementById("ai")?.scrollIntoView({ block: "start" });
@@ -55,6 +55,17 @@ export function Settings() {
       toast(err.message, "bad");
     }
   };
+  const saveAiCapture = async (on) => {
+    setAiCapture(on);
+    try {
+      await api.patch("/api/profile", { settings: { aiCapture: on } });
+      await refreshSession();
+      toast(on ? "Sparrow will read pages you capture." : "Pages will be saved without AI.", "ok");
+    } catch (err) {
+      setAiCapture(!on);
+      toast(err.message, "bad");
+    }
+  };
   const signOut = async () => {
     await api.post("/api/auth", { action: "sign_out" }).catch(() => {});
     await refreshSession();
@@ -85,7 +96,7 @@ export function Settings() {
   const left = wallet?.remainingPercent ?? wallet?.prepaidRemainingPercent;
   return (
     <div class="settings">
-      <PageHead kicker="Settings" pre="Your" accent="account" />
+      <PageHead kicker="Settings" pre="Your" accent="account" lead="Sign-in, AI, the extension and your data." />
       <div class="settings__grid">
         <Glass pad="lg" class="stack">
           <h2 class="h-sub">Account</h2>
@@ -111,6 +122,12 @@ export function Settings() {
 
         <Glass pad="lg" class="stack" id="ai">
           <h2 class="h-sub">AI & publik</h2>
+          <Switch
+            checked={aiCapture}
+            onChange={saveAiCapture}
+            label="Read captured pages with AI"
+            description={`Fills in the deadline, steps and questions when you capture a page. Only pages you capture; contact details are removed first. Providers: ${wallet?.providers?.join(", ") || "publik's AI providers"}.`}
+          />
           {wallet?.reachable ? (
             <div class="row" style={{ gap: "14px" }}>
               <Ring value={left ?? 0} size={52} />
@@ -163,22 +180,16 @@ export function Settings() {
         </Glass>
 
         <Glass pad="lg" class="stack">
-          <h2 class="h-sub">Appearance</h2>
-          <p class="muted small">Glass and motion look great but take more power. Auto turns them down on slower devices.</p>
-          <Segmented
-            label="Visual effects"
-            value={effects}
-            options={[
-              { id: "auto", label: "Auto" },
-              { id: "on", label: "Full" },
-              { id: "off", label: "Reduced" },
-            ]}
-            onChange={(v) => {
-              setEffects(v);
-              saveEffectsSetting(v);
-            }}
-          />
+          <h2 class="h-sub">Chrome extension</h2>
+          <p class="muted small">Install it, connect this browser, or disconnect browsers you no longer use.</p>
+          <div>
+            <Button variant="secondary" href="/app/extension" iconRight="arrow-right">
+              Manage the extension
+            </Button>
+          </div>
         </Glass>
+
+        <AboutYou />
 
         <Glass pad="lg" class="stack">
           <h2 class="h-sub">Your data</h2>
@@ -197,5 +208,47 @@ export function Settings() {
         </Glass>
       </div>
     </div>
+  );
+}
+
+function AboutYou() {
+  const [p, setP] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.get("/api/profile").then(setP).catch(() => {});
+  }, []);
+  if (!p) return null;
+  const set = (patch) => setP((x) => ({ ...x, ...patch }));
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setP(await api.patch("/api/profile", { firstName: p.firstName, grade: p.grade, region: p.region, interests: p.interests }));
+      await refreshSession();
+      toast("Saved.", "ok");
+    } catch (err) {
+      toast(err.message, "bad");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Glass pad="lg" class="stack" as="form" onSubmit={save}>
+      <h2 class="h-sub">About you</h2>
+      <p class="muted small">Used for college suggestions and to give answer drafts a little context. Never your name or email.</p>
+      <TextField label="First name" value={p.firstName} onInput={(v) => set({ firstName: v })} max={50} />
+      <Field label="Grade">
+        <ChipGroup multiple={false} size="sm" label="Grade" value={p.grade} onChange={(g) => set({ grade: g })} options={[9, 10, 11, 12].map((g) => ({ id: g, label: `Grade ${g}` }))} />
+      </Field>
+      <SelectField label="State" value={p.region} onChange={(v) => set({ region: v })} placeholder="Choose your state" options={[...STATES.map(([id, name]) => ({ id, label: name })), { id: "INTL", label: "Outside the U.S." }]} />
+      <Field label="Interests">
+        <ChipGroup label="Interests" size="sm" options={INTERESTS} value={p.interests || []} onChange={(v) => set({ interests: v })} />
+      </Field>
+      <div>
+        <Button type="submit" loading={busy}>
+          Save
+        </Button>
+      </div>
+    </Glass>
   );
 }

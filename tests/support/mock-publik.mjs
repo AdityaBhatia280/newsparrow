@@ -10,64 +10,34 @@ export async function startMockPublik() {
   const state = { chatMode: "ok", claimNew: false, planKind: "plan", searchMode: "ok" };
 
   function answerFor(system, user) {
-    if (system.includes("planning advisor")) {
-      const records = user.records || [];
-      return {
-        summary: "Fixture advisor answer: start with one small project this week.",
-        recommendations: [
-          {
-            title: "Pick one project",
-            reason: "A bounded next step fits the time you shared.",
-            estimatedMinutes: 30,
-            opportunityId: records.find((r) => r.kind === "opportunity")?.id ?? "not-a-real-id",
-            collegeId: records.find((r) => r.kind === "college")?.collegeId ?? null,
-            sourceIds: [...records.map((r) => r.id), "invented-source"],
-            uncertainties: ["Check requirements on the official site."],
-          },
-        ],
-        followUpQuestion: "Which day this week works best?",
-        warnings: [],
-      };
-    }
-    if (system.includes("activities and honors from the text of their resume")) {
-      const text = user.resumeText || "";
-      const line = text.split("\n").find((l) => /robotics/i.test(l)) || text.slice(0, 80);
-      return {
-        activities: [
-          { kind: "activity", category: "Robotics", title: "Robotics Club", role: "Captain", organization: "Fixture High", description: "Led the build team.", grades: [10, 11], hoursPerWeek: 6, weeksPerYear: 30, evidence: line.slice(0, 120) },
-          { kind: "honor", title: "Invented National Prize", evidence: "this sentence does not appear in the resume text at all" },
-        ],
-        skills: ["Python", "CAD"],
-        suggestedInterests: ["engineering", "computing", "not-an-interest"],
-        gradeGuess: 11,
-        summary: "You lead a robotics team.",
-        warnings: [],
-      };
-    }
-    if (system.includes("start using Sparrow")) {
-      const ids = (user.candidates || []).map((c) => c.id);
-      return {
-        summary: "Fixture summary: you like building things.",
-        strengths: ["Team leadership", "Hands-on building"],
-        picks: [...ids.slice(1, 3).map((id) => ({ opportunityId: id, reason: "Fixture reason grounded in your profile." })), { opportunityId: "00000000-0000-4000-8000-000000000000", reason: "Unknown id" }],
-        nextSteps: ["Save one opportunity", "Ask a teacher one question"],
-      };
-    }
-    if (system.includes("shorten their own activity description")) {
-      return { options: ["Led a 12-person robotics team through build season.", "Captained robotics team; ran weekly build sessions.", "x".repeat(200)] };
-    }
-    if (system.includes("extract facts about one student opportunity")) {
+    if (system.includes("a high school student saved because it may be an opportunity")) {
       const text = user.pageText || "";
-      const first = text.split("\n").find((l) => l.length > 40) || text.slice(0, 80);
+      const due = text.split(/\n/).find((l) => /due|deadline/i.test(l)) || "";
       return {
-        fields: {
-          title: { value: user.pageTitle || "Fixture Program", evidence: first.slice(0, 100) },
-          type: { value: "program", evidence: first.slice(0, 100) },
-          summary: { value: "A fixture program for high school students.", evidence: first.slice(0, 100) },
-          deadline: { value: "2001-01-15", evidence: first.slice(0, 100) },
-          cost: { value: "free", evidence: "words that are not on the page anywhere" },
-        },
-        flags: [],
+        title: "Fixture Summer Research Program",
+        organization: "Fixture Institute",
+        kind: "research",
+        summary: "A fixture research program for high school students.",
+        eligibility: "Grades 10-11",
+        cost: "Free",
+        location: "Online",
+        deadline: due ? { date: "2027-03-15", quote: due.trim() } : { date: "2027-01-01", quote: "words that are not on the page anywhere" },
+        requirements: ["Transcript", "One teacher recommendation"],
+        steps: ["Read the eligibility rules", { title: "Ask a teacher for a recommendation" }, "Write the essay", "Submit the application"],
+        questions: [
+          ...(user.formFields || []).map((prompt) => ({ prompt, limit: null })),
+          { prompt: "Why do you want to do research with us?", limit: "250 words" },
+          { prompt: "This question was invented and is not on the page anywhere.", limit: null },
+        ],
+      };
+    }
+    if (system.includes("draft answers to application questions")) {
+      const ids = (user.savedAnswers || []).map((a) => a.id);
+      return {
+        drafts: [
+          ...(user.questions || []).map((q) => ({ questionId: q.questionId, text: "Fixture draft for: " + q.prompt, usedAnswerIds: [ids[0], "00000000-0000-4000-8000-000000000000"] })),
+          { questionId: "00000000-0000-4000-8000-000000000001", text: "For a question that doesn't exist.", usedAnswerIds: [] },
+        ],
       };
     }
     return { error: "unknown fixture prompt" };

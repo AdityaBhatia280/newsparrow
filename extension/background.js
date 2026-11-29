@@ -1,0 +1,120 @@
+// Sparrow's extension worker: keeps the connection token, sends captures to Sparrow, and runs the shortcut.
+// The token is a long random value minted by the Sparrow website for this browser; it never goes to other sites.
+
+const DEFAULT_ORIGIN = "https://www.sparrow.college";
+export const SPARROW_ORIGINS = [
+  "https://www.sparrow.college",
+  "https://sparrow.college",
+  "https://newsparrow.vercel.app",
+  "http://127.0.0.1:4173",
+  "http://localhost:4173",
+];
+
+const store = {
+  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleShift: true }),
+  set: (values) => chrome.storage.local.set(values),
+};
+
+async function call(path, { method = "GET", body } = {}) {
+  const { token, apiOrigin } = await store.get();
+  if (!token) return { ok: false, status: 401, error: { code: "not_connected", message: "Connect Sparrow first." } };
+  let res;
+  try {
+    res = await fetch(apiOrigin + path, {
+      method,
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    return { ok: false, status: 0, error: { message: "Sparrow can't be reached. Check your connection." } };
+  }
+  const data = await res.json().catch(() => null);
+  if (res.status === 401) await store.set({ token: null });
+  if (!res.ok) return { ok: false, status: res.status, error: { code: data?.code ?? null, message: data?.error || "Something went wrong." } };
+  return { ok: true, status: res.status, data };
+}
+
+async function capture(payload) {
+  const result = await call("/api/captures", {
+    method: "POST",
+    body: { ...payload, useAi: true, confirmed: true, requestId: crypto.randomUUID() },
+  });
+  const { apiOrigin } = await store.get();
+  return { ...result, apiOrigin };
+}
+
+/** Asks the page's content script to capture; injects it first on pages opened before Sparrow was installed. */
+async function captureTab(tab) {
+  if (!tab?.id || !/^https?:/.test(tab.url || "")) {
+    await flag(tab, "Sparrow can't save this kind of page. Paste its link into Sparrow instead.");
+    return { ok: false };
+  }
+  try {
+    return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:run-capture" });
+  } catch {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+      return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:run-capture" });
+    } catch {
+      await flag(tab, "Chrome doesn't let extensions read this page. Paste its link into Sparrow instead.");
+      return { ok: false };
+    }
+  }
+}
+
+async function flag(tab, title) {
+  if (!tab?.id) return;
+  await chrome.action.setBadgeBackgroundColor({ color: "#b42318", tabId: tab.id }).catch(() => {});
+  await chrome.action.setBadgeText({ text: "!", tabId: tab.id }).catch(() => {});
+  await chrome.action.setTitle({ title, tabId: tab.id }).catch(() => {});
+}
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  (async () => {
+    switch (message?.type) {
+      case "sparrow:capture":
+        return capture(message.payload);
+      case "sparrow:connect": {
+        // Only Sparrow's own pages can hand over a token, for their own origin.
+        const from = sender.url ? new URL(sender.url).origin : null;
+        if (!from || from !== message.apiOrigin || !SPARROW_ORIGINS.includes(from) || !/^spx_[A-Za-z0-9_-]{30,100}$/.test(message.token || ""))
+          return { ok: false };
+        await store.set({ token: message.token, apiOrigin: from });
+        return { ok: true };
+      }
+      case "sparrow:status": {
+        const { token, apiOrigin, doubleShift } = await store.get();
+        if (!token) return { connected: false, apiOrigin, doubleShift };
+        const me = await call("/api/extension/me");
+        return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleShift, error: me.ok ? null : me.error };
+      }
+      case "sparrow:capture-active": {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return captureTab(tab);
+      }
+      case "sparrow:set-double-shift":
+        await store.set({ doubleShift: !!message.on });
+        return { ok: true };
+      case "sparrow:disconnect":
+        await call("/api/extension/disconnect", { method: "POST", body: {} });
+        await store.set({ token: null });
+        return { ok: true };
+      case "sparrow:settings":
+        return store.get().then(({ doubleShift, apiOrigin }) => ({ doubleShift, apiOrigin }));
+      default:
+        return undefined;
+    }
+  })().then(reply, () => reply({ ok: false }));
+  return true;
+});
+
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command === "capture") await captureTab(tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]);
+});
+
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (reason === "install") {
+    const { apiOrigin } = await store.get();
+    chrome.tabs.create({ url: apiOrigin + "/app/extension" });
+  }
+});
