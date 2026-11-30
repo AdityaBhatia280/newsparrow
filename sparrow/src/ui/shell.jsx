@@ -1,4 +1,4 @@
-// The workspace frame: a quiet top bar with Sparrow's three places, and the account menu.
+// The workspace frame: a quiet top bar with Sparrow's two places, and the account menu.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
 import { initials } from "../lib/format.js";
@@ -17,7 +17,6 @@ function leaveDemo() {
 const TABS = [
   ["Opportunities", "/app", "bookmark", (p) => p === "/app" || p.startsWith("/app/o/")],
   ["Answers", "/app/answers", "message", (p) => p.startsWith("/app/answers")],
-  ["Colleges", "/app/colleges", "graduation-cap", (p) => p.startsWith("/app/colleges")],
 ];
 
 function AvatarMenu() {
@@ -60,7 +59,7 @@ function AvatarMenu() {
           </div>
           <a href="/app/extension" role="menuitem">
             <Icon name="download" />
-            Browser extension
+            Extension & phone
           </a>
           <a href="/app/settings" role="menuitem">
             <Icon name="settings" />

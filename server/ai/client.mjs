@@ -4,8 +4,9 @@ import { DEFAULT_BASE_URL, MODELS, resolveProvider, topUpUrlFrom402 } from "../p
 import { ownKeyFor } from "../publik/store.mjs";
 import { fail, publikLink, redact } from "../http.mjs";
 
-export const LIMIT_PER_MINUTE = 6;
-export const LIMIT_PER_DAY = 60;
+// A video can name up to a dozen programs, and each one is searched and then read, so the limits leave room for that.
+export const LIMIT_PER_MINUTE = 30;
+export const LIMIT_PER_DAY = 200;
 
 export function looseJson(content) {
   if (typeof content !== "string") return null;

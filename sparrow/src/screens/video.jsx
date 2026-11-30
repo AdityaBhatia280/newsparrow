@@ -1,0 +1,194 @@
+// "From a video": paste a TikTok, Instagram Reel or YouTube link (or its caption). Sparrow lists the programs the video
+// names, finds each official site, adds them, then reads each page for its deadline, steps and questions.
+import { useEffect, useState } from "preact/hooks";
+import { api, uuid } from "../lib/api.js";
+import { plural } from "../lib/format.js";
+import { session } from "../lib/store.js";
+import { AiConsent, AiError } from "../ui/ai.jsx";
+import { Icon } from "../ui/icons.jsx";
+import { Button, Notice, Sheet } from "../ui/kit.jsx";
+
+const VIDEO_HOST = /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|instagram\.com)$/i;
+/** True for a TikTok, Instagram or YouTube link. */
+export function isVideoLink(value) {
+  try {
+    return VIDEO_HOST.test(new URL(String(value).trim()).hostname);
+  } catch {
+    return false;
+  }
+}
+
+const PLATFORM = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" };
+
+export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
+  const [url, setUrl] = useState(initialUrl);
+  const [text, setText] = useState("");
+  const [showText, setShowText] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | finding | reading | done
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
+  const [status, setStatus] = useState({}); // capture id → reading | done | failed
+  const connected = session.value?.publik?.state === "claimed";
+
+  useEffect(() => {
+    if (!open) return;
+    setUrl(initialUrl || "");
+    setText("");
+    setShowText(false);
+    setConsent(false);
+    setPhase("idle");
+    setError(null);
+    setResult(null);
+    setStatus({});
+  }, [open, initialUrl]);
+
+  const run = async () => {
+    setError(null);
+    setPhase("finding");
+    let r;
+    try {
+      r = await api.post("/api/captures/video", { ...(url.trim() ? { url: url.trim() } : {}), ...(text.trim() ? { text: text.trim() } : {}), requestId: uuid(), confirmed: true });
+    } catch (e) {
+      setError(e);
+      if (e.code === "video_unreadable") setShowText(true);
+      setPhase("idle");
+      return;
+    }
+    setResult(r);
+    if (r.added.length) onAdded?.();
+    setPhase("reading");
+    // Read each official page in turn, for its deadline, steps and questions.
+    for (const item of r.added) {
+      if (item.aiStatus === "done") {
+        setStatus((s) => ({ ...s, [item.id]: "done" }));
+        continue;
+      }
+      setStatus((s) => ({ ...s, [item.id]: "reading" }));
+      try {
+        const read = await api.post(`/api/captures/${item.id}/read`, { requestId: uuid(), confirmed: true });
+        setStatus((s) => ({ ...s, [item.id]: read.ai?.status === "done" ? "done" : "failed" }));
+      } catch (e) {
+        setStatus((s) => ({ ...s, [item.id]: "failed" }));
+        if (e.status === 402 || e.status === 429) {
+          setError(e);
+          break;
+        }
+      }
+    }
+    setPhase("done");
+    onAdded?.();
+  };
+
+  const busy = phase === "finding" || phase === "reading";
+  const canRun = consent && connected && (url.trim() || text.trim().length >= 3);
+
+  return (
+    <Sheet
+      open={open}
+      onClose={() => !busy && onClose()}
+      title={result ? "From the video" : "Add from a video"}
+      wide
+      footer={
+        result ? (
+          <Button onClick={onClose} disabled={phase === "reading"}>
+            {phase === "reading" ? "Reading the official pages…" : "Done"}
+          </Button>
+        ) : (
+          <>
+            <Button variant="quiet" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button icon="sparkles" loading={phase === "finding"} disabled={!canRun} onClick={run}>
+              Find the programs
+            </Button>
+          </>
+        )
+      }
+    >
+      {!result ? (
+        <>
+          <p>
+            Paste a TikTok, Instagram Reel or YouTube link. Sparrow finds every program the video names, looks up each one's official site, and adds them to your list
+            with their deadlines and questions.
+          </p>
+          {!connected && (
+            <Notice tone="warn">
+              This uses AI, which runs on publik. <a href="/app/settings#ai">Connect publik</a> to use it.
+            </Notice>
+          )}
+          <div class="field">
+            <label class="field__label" for="video-url">
+              Video link
+            </label>
+            <input id="video-url" class="input" type="url" inputMode="url" autoComplete="off" placeholder="https://www.tiktok.com/@…/video/…" value={url} onInput={(e) => setUrl(e.currentTarget.value)} disabled={busy} />
+          </div>
+          {showText ? (
+            <div class="field">
+              <label class="field__label" for="video-text">
+                The caption, or the program names
+              </label>
+              <textarea id="video-text" class="textarea" rows={5} maxLength={8000} value={text} onInput={(e) => setText(e.currentTarget.value)} disabled={busy} placeholder="For example: RSI, MIT PRIMES, Garcia Summer Program, SSP…" />
+              <span class="field__hint">For videos that only say the names out loud, type them here.</span>
+            </div>
+          ) : (
+            <button type="button" class="link-btn" onClick={() => setShowText(true)}>
+              The video only says them out loud? Type the program names instead
+            </button>
+          )}
+          <AiConsent checked={consent} onChange={setConsent} what="the video's caption or description" />
+          <AiError error={error} />
+          {phase === "finding" && (
+            <div class="row" role="status">
+              <span class="spinner" aria-hidden="true" />
+              <span class="muted">Reading the video and finding each program's official site. This takes about 20 seconds.</span>
+            </div>
+          )}
+        </>
+      ) : (
+        <div class="stack" aria-live="polite">
+          <p class="muted">
+            {result.video?.platform ? `${PLATFORM[result.video.platform]} video · ` : ""}
+            {result.found ? `${plural(result.found, "program")} named` : "No specific programs were named in this video."}
+            {result.added.length ? ` · ${result.added.length} added to your list` : ""}
+          </p>
+          {result.added.length > 0 && (
+            <ul class="list-reset video-results">
+              {result.added.map((item) => (
+                <li key={item.id}>
+                  <span class="video-results__status" data-state={status[item.id] || "waiting"} aria-hidden="true">
+                    {status[item.id] === "reading" ? <span class="spinner" /> : status[item.id] === "done" ? <Icon name="check" /> : status[item.id] === "failed" ? <Icon name="alert" /> : <Icon name="clock" />}
+                  </span>
+                  <div class="grow">
+                    <a href={`/app/o/${item.id}`} onClick={onClose}>
+                      <strong>{item.title}</strong>
+                    </a>
+                    <span class="tiny muted">
+                      {item.site}
+                      {status[item.id] === "reading" ? " · reading the official page" : status[item.id] === "failed" ? " · couldn't read the page; open it to try again" : ""}
+                      {!item.created ? " · already in your list" : ""}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.skipped.length > 0 && (
+            <div class="stack stack--sm">
+              <p class="kicker">Not added</p>
+              <ul class="list-reset stack stack--sm">
+                {result.skipped.map((s) => (
+                  <li key={s.name} class="small">
+                    <strong>{s.name}</strong> <span class="muted">· {s.reason} Paste its official link to add it.</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <AiError error={error} />
+          <p class="tiny muted">Each program's details come from its official page. Check them there before you apply.</p>
+        </div>
+      )}
+    </Sheet>
+  );
+}

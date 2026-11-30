@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Sparrow: save opportunities",
   "short_name": "Sparrow",
-  "version": "1.0.0",
-  "description": "Double-tap Shift on any program, competition or scholarship page to save it to Sparrow with its deadline and questions.",
+  "version": "1.0.1",
+  "description": "Double-tap Ctrl on any program, competition or scholarship page to save it to Sparrow with its deadline and questions.",
   "homepage_url": "https://www.sparrow.college/",
   "icons": {
     "16": "icons/icon-16.png",

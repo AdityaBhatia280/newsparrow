@@ -279,6 +279,73 @@ export function ExtensionPage() {
           </div>
         </section>
       </div>
+      <PhoneSetup />
     </div>
+  );
+}
+
+const SHARE_URL = `${location.origin}/app/share?url=`;
+
+/** Sharing from TikTok, Instagram or YouTube on a phone: Android's Share menu, or an iPhone Shortcut. */
+function PhoneSetup() {
+  return (
+    <section class="stack stack--lg" aria-labelledby="phone-title">
+      <div class="stack stack--sm">
+        <h2 id="phone-title">On your phone</h2>
+        <p class="muted">See a "top 10 programs" video? Share it to Sparrow. It finds every program the video names and adds them to your list.</p>
+      </div>
+      <div class="ext-grid">
+        <section class="glass glass--lg stack" aria-labelledby="android-title">
+          <h3 id="android-title">Android</h3>
+          <ol class="list-reset install-steps">
+            <li>
+              <span class="install-steps__n">1</span>
+              <div>
+                <strong>Install Sparrow</strong>
+                <p class="muted small">Open sparrow.college/app in Chrome, tap the ⋮ menu, then <b>Install app</b> (or <b>Add to Home screen</b>).</p>
+              </div>
+            </li>
+            <li>
+              <span class="install-steps__n">2</span>
+              <div>
+                <strong>Share a video to it</strong>
+                <p class="muted small">In TikTok, Instagram or YouTube, tap <b>Share</b>, then <b>Sparrow</b>.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+        <section class="glass glass--lg stack" aria-labelledby="iphone-title">
+          <h3 id="iphone-title">iPhone</h3>
+          <ol class="list-reset install-steps">
+            <li>
+              <span class="install-steps__n">1</span>
+              <div>
+                <strong>Make a Shortcut</strong>
+                <p class="muted small">
+                  In the <b>Shortcuts</b> app, tap <b>+</b>. Tap the shortcut's name and choose <b>Show in Share Sheet</b>; set it to receive <b>URLs</b>.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="install-steps__n">2</span>
+              <div>
+                <strong>Add two actions</strong>
+                <p class="muted small">
+                  First <b>URL Encode</b>, set to encode <b>Shortcut Input</b>. Then <b>Open URLs</b>: type this address, and right after it insert <b>URL Encoded Text</b>:
+                </p>
+                <code class="share-url">{SHARE_URL}</code>
+              </div>
+            </li>
+            <li>
+              <span class="install-steps__n">3</span>
+              <div>
+                <strong>Name it "Save to Sparrow"</strong>
+                <p class="muted small">Now in TikTok, Instagram or YouTube: <b>Share</b>, then <b>Save to Sparrow</b>.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </section>
   );
 }

@@ -2,8 +2,8 @@
 // read by AI when the student has allowed it, then planned with a checklist and answered from the answer bank.
 import { z } from "zod";
 import { cleanUrl, normalizeForMatch, redactContact } from "../../shared/text.mjs";
-import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, captureOutput, draftOutput } from "../ai/capture.mjs";
-import { callModel } from "../ai/client.mjs";
+import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
+import { callModel, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
 import { buildCalendar } from "../ics.mjs";
@@ -241,14 +241,116 @@ async function captureLink(ctx) {
   return finishCapture(ctx, { ...body, title: page.title || "" }, { text: [page.description, page.text].filter(Boolean).join("\n"), questions: [], source: "link" });
 }
 
+// Reading a saved page again is asked for explicitly (with confirmation each time), so it doesn't need the
+// "read captured pages automatically" setting.
 async function reread(ctx) {
   const body = parseWith(z.object({ requestId: z.uuid(), confirmed: z.literal(true) }), await ctx.body(1000), "Confirm the AI request before sending it.");
   const row = await ownCapture(ctx, ctx.params.id);
-  if (!(await aiAllowed(ctx))) fail(403, "Turn on AI reading in Settings first.");
   const page = await ctx.services.fetchPage(row.url);
   if (!page.ok) fail(422, page.reason + " Capture it again from the page with the Sparrow extension instead.");
   const ai = await readWithAi(ctx, row.id, { url: row.url, title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
   return { ai, capture: await detailJson(ctx, await ownCapture(ctx, row.id)) };
+}
+
+// ---------- from a video ----------
+
+// Never an opportunity's official page: social media, video sites and forums.
+const NOT_OFFICIAL = /(^|\.)(youtube\.com|youtu\.be|tiktok\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|reddit\.com|linkedin\.com|pinterest\.com|quora\.com|medium\.com)$/i;
+
+const videoBody = z
+  .object({
+    url: z.string().trim().max(2000).optional(),
+    text: pageText(8000).optional(),
+    requestId: z.uuid(),
+    confirmed: z.literal(true),
+  })
+  .refine((b) => b.url || (b.text && b.text.trim().length >= 3), "Paste a video link, or the caption or program names.");
+
+/**
+ * A YouTube, TikTok or Instagram video (or its pasted caption): AI lists the opportunities it names, publik search finds
+ * each one's official page, and each is saved like a pasted link. The page reading that follows is the usual "read".
+ */
+async function fromVideo(ctx) {
+  const body = parseWith(videoBody, await ctx.body(20_000), "Confirm the AI request before sending it.");
+  let video = null;
+  let words = "";
+  if (body.url) {
+    video = await ctx.services.readVideo(body.url);
+    if (video.ok) words = [video.title && `Title: ${video.title}`, video.author && `By: ${video.author}`, video.text].filter(Boolean).join("\n");
+  }
+  if (body.text?.trim()) words = [words, body.text.trim()].filter(Boolean).join("\n\n");
+  if (!words.trim())
+    fail(422, `${video?.reason || "Sparrow couldn't read that video."} Paste its caption or the program names instead.`, { code: "video_unreadable" });
+  const info = video?.ok ? { platform: video.platform, url: video.url, title: video.title || null } : body.url ? { platform: video?.platform ?? null, url: body.url, title: null } : null;
+
+  const source = redactContact(words).slice(0, 12_000);
+  const { data } = await callModel(ctx, {
+    kind: "video",
+    requestId: body.requestId,
+    tier: "balanced",
+    system: VIDEO_SYSTEM,
+    user: { videoText: source },
+    schema: videoOutput(source),
+    maxTokens: 1500,
+    temperature: 0.1,
+  });
+  const seen = new Set();
+  const programs = data.programs.filter((p) => {
+    const k = normalizeForMatch(p.name);
+    return !seen.has(k) && seen.add(k);
+  });
+  if (!programs.length) return { video: info, added: [], skipped: [], found: 0 };
+
+  // Each program's official page: search in parallel, then one AI pick among each program's own results.
+  const candidates = await Promise.all(
+    programs.map(async (p) => {
+      try {
+        const q = `${p.name}${p.organization ? " " + p.organization : ""} official site apply high school`;
+        const { results } = await webSearch(ctx, { requestId: crypto.randomUUID(), q, count: 6 });
+        return { ...p, results: results.filter((r) => !NOT_OFFICIAL.test(new URL(r.url).hostname)) };
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 402) throw error; // out of allowance: say so once
+        return { ...p, results: [] };
+      }
+    }),
+  );
+  let picks = [];
+  if (candidates.some((c) => c.results.length)) {
+    const result = await callModel(ctx, {
+      kind: "video-pick",
+      requestId: crypto.randomUUID(),
+      tier: "balanced",
+      system: PICK_SYSTEM,
+      user: {
+        opportunities: candidates.map((c, index) => ({
+          index, name: c.name, organization: c.organization, results: c.results.map(({ url, title, snippet, site }) => ({ url, title, snippet, site })),
+        })),
+      },
+      schema: pickOutput(candidates),
+      maxTokens: 1200,
+      temperature: 0,
+    });
+    picks = result.data.picks;
+  }
+
+  const added = [];
+  const skipped = [];
+  for (const [index, c] of candidates.entries()) {
+    const url = picks.find((p) => p.index === index)?.url;
+    if (!url) {
+      skipped.push({ name: c.name, reason: c.results.length ? "Couldn't tell which result is the official site." : "No official site found." });
+      continue;
+    }
+    const saved = await saveRaw(ctx, { url: cleanUrl(url), title: c.name, questions: [], source: "video" });
+    await ctx.db.query(
+      `update captures set organization = coalesce(organization, $3), note = case when note = '' then $4 else note end
+        where id = $1 and user_id = $2`,
+      [saved.id, ctx.user.id, c.organization, info?.url ? `Found in a video: ${info.url}` : "Found in a video."],
+    );
+    const row = await ownCapture(ctx, saved.id);
+    added.push({ id: row.id, title: row.title, url: row.url, site: row.site, organization: row.organization, created: saved.created, aiStatus: row.ai_status });
+  }
+  return { video: info, found: programs.length, added, skipped };
 }
 
 // ---------- the list and one opportunity ----------
@@ -464,6 +566,7 @@ async function calendar(ctx) {
 export default [
   { method: "POST", path: "/api/captures", access: "app", token: true, handler: capture, limit: 200_000 },
   { method: "POST", path: "/api/captures/link", access: "app", handler: captureLink },
+  { method: "POST", path: "/api/captures/video", access: "app", handler: fromVideo, limit: 20_000 },
   { method: "GET", path: "/api/captures", access: "app", handler: list },
   { method: "GET", path: "/api/captures/:id", access: "app", handler: detail },
   { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },

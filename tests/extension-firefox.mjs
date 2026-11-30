@@ -83,7 +83,7 @@ try {
 
   await go(h.origin + "/privacy");
   for (let i = 0; i < 50 && !(await ev("document.documentElement.dataset.sparrowExtension || ''")); i++) await sleep(100);
-  assert.equal(await ev("document.documentElement.dataset.sparrowExtension || ''"), "1.0.0", "the bridge is present on Sparrow's site");
+  assert.equal(await ev("document.documentElement.dataset.sparrowExtension || ''"), JSON.parse(fs.readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")).version, "the bridge is present on Sparrow's site");
   const connected = await ev(
     "new Promise((resolve) => { addEventListener('message', (e) => e.data?.source === 'sparrow-extension' && e.data.type === 'connected' && resolve(true)); setTimeout(() => resolve(false), 5000); " +
       "postMessage({ source: 'sparrow-web', type: 'connect', token: " + JSON.stringify(token) + ", apiOrigin: location.origin }, location.origin); })",

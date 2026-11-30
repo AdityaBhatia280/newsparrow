@@ -107,7 +107,7 @@ try {
   // On Sparrow's own site, the extension announces itself for "Connect this browser".
   await S("Page.navigate", { url: h.origin + "/privacy" });
   for (let i = 0; i < 50 && !(await ev("document.documentElement.dataset.sparrowExtension")); i++) await sleep(100);
-  assert.equal(await ev("document.documentElement.dataset.sparrowExtension"), "1.0.0", "the bridge is present on Sparrow's site");
+  assert.equal(await ev("document.documentElement.dataset.sparrowExtension"), JSON.parse(fs.readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8")).version, "the bridge is present on Sparrow's site");
 
   // Connect exactly as the website's button does: the page posts the token, the extension confirms.
   const connected = await ev(

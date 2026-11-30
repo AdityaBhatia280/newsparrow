@@ -65,11 +65,6 @@ export function initials(name) {
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "S").slice(0, 2)).toUpperCase();
 }
 
-export function collegeMonogram(name) {
-  const words = String(name || "").replace(/\b(the|of|at|and|university|college|institute|-main campus)\b/gi, " ").trim().split(/[\s-]+/).filter(Boolean);
-  return (words.length >= 2 ? words[0][0] + words[1][0] : (words[0] || "C")[0]).toUpperCase();
-}
-
 export const plural = (n, word, many = word + "s") => `${n} ${n === 1 ? word : many}`;
 
 /** Lowercase words only, for comparing titles. */

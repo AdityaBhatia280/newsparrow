@@ -43,7 +43,8 @@ const firefox = zipSync(
 await fs.writeFile(path.join(DIST, "sparrow-extension-firefox.zip"), firefox);
 
 // The public contact address comes from the server environment at build time (Vercel exposes it to builds).
-const email = (process.env.SPARROW_SUPPORT_EMAIL || "").trim();
+// Sparrow's public contact address; SPARROW_SUPPORT_EMAIL (read at build time) can override it.
+const email = (process.env.SPARROW_SUPPORT_EMAIL || "sparrowinq@gmail.com").trim();
 const validEmail = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email);
 if (!validEmail) console.warn("build: SPARROW_SUPPORT_EMAIL is not set. Legal pages will say the contact address isn't configured.");
 const contact = validEmail

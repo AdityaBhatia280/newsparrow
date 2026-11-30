@@ -120,7 +120,7 @@ function AboutYou({ draft, set }) {
       <div class="stack">
         <p class="kicker">Step 1 · About you</p>
         <h1 tabIndex={-1}>Hi! What should Sparrow call you?</h1>
-        <p class="lead">A few basics, so drafts and college suggestions fit you. Everything here can be changed later.</p>
+        <p class="lead">A few basics, so drafts fit you. Everything here can be changed later.</p>
       </div>
       <div class="glass glass--lg stack stack--lg">
         <TextField label="First name" value={draft.firstName} onInput={(v) => set({ firstName: v })} autoComplete="given-name" max={50} required />

@@ -4,7 +4,6 @@ import { session } from "./lib/store.js";
 import { ConfirmHost, Toasts } from "./ui/kit.jsx";
 import { TopBar } from "./ui/shell.jsx";
 import { Answers } from "./screens/answers.jsx";
-import { College, Colleges, Compare } from "./screens/colleges.jsx";
 import { LaunchScreen, PublikGate, SignIn, Splash, Unavailable } from "./screens/entry.jsx";
 import { ExtensionPage } from "./screens/extension.jsx";
 import { NotFound } from "./screens/notfound.jsx";
@@ -16,9 +15,6 @@ const ROUTES = [
   ["/app", () => <Opportunities />],
   ["/app/o/:id", (p) => <Opportunity key={p.id} id={p.id} />],
   ["/app/answers", () => <Answers />],
-  ["/app/colleges", () => <Colleges />],
-  ["/app/colleges/compare", () => <Compare />],
-  ["/app/colleges/:id", (p) => <College key={p.id} id={p.id} />],
   ["/app/extension", () => <ExtensionPage />],
   ["/app/settings", () => <Settings />],
 ];

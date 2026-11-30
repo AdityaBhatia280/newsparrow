@@ -4,6 +4,16 @@ import { App } from "./app.jsx";
 import { prefetch, setTransport } from "./lib/api.js";
 import { refreshSession } from "./lib/store.js";
 
+// Shared from a phone (the Share menu, or the iPhone Shortcut): keep the link for the Opportunities screen, which opens
+// it once the person is signed in, and show the app's home address.
+if (location.pathname.replace(/\/+$/, "") === "/app/share") {
+  const q = new URLSearchParams(location.search);
+  try {
+    sessionStorage.setItem("sparrow.share", JSON.stringify({ url: q.get("url"), text: q.get("text"), title: q.get("title") }));
+  } catch {}
+  history.replaceState(null, "", "/app");
+}
+
 // The demo: /app?demo=1 turns it on for this tab; its requests are answered in the browser.
 const params = new URLSearchParams(location.search);
 let demo = false;

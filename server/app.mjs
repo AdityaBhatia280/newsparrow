@@ -8,6 +8,7 @@ import { defaultDb } from "./db/index.mjs";
 import { ensureUser, trackActive, useStore } from "./publik/publik.server.mjs";
 import { createPublikStore } from "./publik/store.mjs";
 import { safeFetchPage } from "./safe-fetch.mjs";
+import { readVideo } from "./video.mjs";
 import { hashToken } from "./routes/extension.mjs";
 import routes from "./routes/index.mjs";
 
@@ -29,6 +30,7 @@ export function createApp(deps = {}) {
   const limits = new Map();
   const services = {
     fetchPage: deps.fetchPage || safeFetchPage,
+    readVideo: deps.readVideo || readVideo,
     now: deps.now || (() => new Date()),
     authConfig: deps.auth?.configuration || googleAuth,
   };

@@ -202,15 +202,17 @@ test("provider failures on drafts: 402 shows the message and one link, 429 waits
   }
 });
 
-test("rate limits: six AI requests a minute per person", async () => {
+test("rate limits: a minute's worth of AI requests per person", async () => {
+  // Loaded here, after the fake publik is set up (the publik module reads its settings when it loads).
+  const { LIMIT_PER_MINUTE } = await import("../../server/ai/client.mjs");
   const c = await h.client("ratelimit@example.test").ready(h.provider);
   await c.patch("/api/profile", { settings: { aiCapture: true } });
   const results = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i <= LIMIT_PER_MINUTE; i++) {
     const r = await c.post("/api/captures", { ...capturePage({ url: `https://example.org/page-${i}` }), useAi: true, ...confirm() });
     results.push(r.body.ai.status === "failed" ? r.body.ai.error.status : 200);
   }
-  assert.deepEqual(results, [200, 200, 200, 200, 200, 200, 429]);
+  assert.deepEqual(results, [...Array(LIMIT_PER_MINUTE).fill(200), 429]);
 });
 
 test("checklist, questions, status and the answer bank round-trip", async () => {
@@ -262,4 +264,37 @@ test("everything is private to its owner", async () => {
   assert.equal((await b.del(`/api/extension/connections/${ext.id}`)).status, 404);
   assert.equal((await b.get("/api/captures")).body.items.length, 0);
   assert.equal((await b.get("/api/answers")).body.items.length, 0);
+});
+
+test("from a video: named programs are found, invented ones dropped, and only real official results saved", async () => {
+  const c = await h.client("video@example.test").ready(h.provider);
+  h.videos.set("https://www.youtube.com/watch?v=fixture0001", {
+    ok: true,
+    platform: "youtube",
+    url: "https://www.youtube.com/watch?v=fixture0001",
+    title: "Top research programs for high schoolers",
+    author: "Fixture Channel",
+    text: "1. RSI (Research Science Institute)\n2. MIT PRIMES\n3. Garcia Summer Program\nEmail me at creator@example.org",
+  });
+  const r = await c.post("/api/captures/video", { url: "https://www.youtube.com/watch?v=fixture0001", ...confirm() });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.found, 3, "the invented program isn't in the caption, so it's dropped");
+  assert.equal(r.body.added.length, 1);
+  assert.equal(r.body.added[0].title, "Research Science Institute");
+  assert.equal(r.body.added[0].url, "https://www.example.org/fixture-program", "a real search result");
+  assert.deepEqual(r.body.skipped.map((s) => s.name), ["MIT PRIMES", "Garcia Summer Program"], "an address that wasn't a search result is never saved");
+  const sent = h.provider.calls.filter((x) => x.type === "chat").find((x) => x.user.videoText);
+  assert.ok(!sent.user.videoText.includes("creator@example.org"), "contact details are removed before AI");
+  const [row] = await h.db.query("select source, note, organization from captures where id = $1", [r.body.added[0].id]);
+  assert.equal(row.source, "video");
+  assert.match(row.note, /Found in a video: https:\/\/www\.youtube\.com\/watch\?v=fixture0001/);
+  assert.equal(row.organization, "Center for Excellence in Education");
+  // A video Sparrow can't read asks for the caption instead, and a pasted caption works on its own.
+  const unreadable = await c.post("/api/captures/video", { url: "https://www.tiktok.com/@x/video/1", ...confirm() });
+  assert.equal(unreadable.status, 422);
+  assert.equal(unreadable.body.code, "video_unreadable");
+  const pasted = await c.post("/api/captures/video", { text: "My picks: RSI (Research Science Institute), MIT PRIMES", ...confirm() });
+  assert.equal(pasted.status, 200, pasted.text);
+  assert.equal(pasted.body.added[0].created, false, "already in the list, so not duplicated");
+  assert.equal((await c.post("/api/captures/video", { url: "https://www.youtube.com/watch?v=fixture0001" })).status, 400, "needs confirmation");
 });

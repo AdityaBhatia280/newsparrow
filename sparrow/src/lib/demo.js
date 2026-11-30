@@ -1,6 +1,5 @@
 // The sign-in-free demo (/app?demo=1). Answers the app's API calls in the browser with sample data, so anyone can look
 // around the real screens. Nothing is sent to Sparrow's server and nothing is saved beyond this tab.
-import colleges from "./demo-colleges.json";
 import { ApiError, uuid } from "./api.js";
 
 const DEMO_KEY = "sparrow.demo";
@@ -47,7 +46,6 @@ const state = {
     { id: uuid(), category: "challenge", title: "Describe a challenge you faced", body: "Two weeks before our robotics competition, our drivetrain failed. I organized the team into two shifts, we rebuilt it from spare parts, and we finished fourth. I learned to make a plan out loud so everyone knows their part.", updatedAt: now() },
   ],
   captures: [],
-  shortlist: new Map(),
 };
 
 function capture({ title, organization, site, kind, deadline, quote, status, summary, eligibility, cost, location, requirements, steps, questions }) {
@@ -116,7 +114,6 @@ function bestAnswer(prompt) {
   }
   return best;
 }
-const collegeCard = (c) => ({ ...c, shortlist: state.shortlist.get(c.id) ?? null });
 
 // ---------- the "API" ----------
 /** Answers one request. Returns copies, as a real server would, so screens see every change. */
@@ -240,25 +237,6 @@ async function answer(method, path, body) {
     const a = state.answers.find((x) => x.id === id) || fail(404, "That answer is gone.");
     if (method === "DELETE") return (state.answers = state.answers.filter((x) => x !== a)), { deleted: true };
     return Object.assign(a, body, { updatedAt: now() });
-  }
-
-  // Colleges
-  if (p === "/api/colleges") {
-    const q = (url.searchParams.get("q") || "").toLowerCase();
-    const st = url.searchParams.get("state");
-    const items = colleges.items.filter((c) => (!q || c.name.toLowerCase().includes(q)) && (!st || c.state === st)).map(collegeCard);
-    return { items, total: items.length, nextOffset: null, source: colleges.source };
-  }
-  if (seg[1] === "colleges" && id) {
-    const c = colleges.items.find((x) => String(x.id) === id) || fail(404, "That college isn't in the demo.");
-    return { ...collegeCard(c), source: colleges.source };
-  }
-  if (p === "/api/shortlist") return { items: colleges.items.filter((c) => state.shortlist.has(c.id)).map(collegeCard) };
-  if (seg[1] === "shortlist" && id) {
-    const c = colleges.items.find((x) => String(x.id) === id) || fail(404, "That college isn't in the demo.");
-    if (method === "DELETE") return state.shortlist.delete(c.id), { deleted: true };
-    state.shortlist.set(c.id, { tag: body.tag || "considering", note: body.note ?? "" });
-    return { ...collegeCard(c), source: colleges.source };
   }
 
   void route;

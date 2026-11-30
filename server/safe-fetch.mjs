@@ -103,7 +103,7 @@ export function guardedLookup(resolve = dns.lookup) {
   };
 }
 
-function httpsGet(url, { lookup }) {
+function httpsGet(url, { lookup, maxBytes = MAX_BYTES, json = false }) {
   return new Promise((resolve, reject) => {
     const req = https.request(
       url,
@@ -114,7 +114,7 @@ function httpsGet(url, { lookup }) {
         timeout: TIMEOUT_MS,
         headers: {
           "user-agent": "SparrowBot/1.0 (opportunity review; +https://www.sparrow.college/support)",
-          accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
+          accept: json ? "application/json" : "text/html,application/xhtml+xml,text/plain;q=0.9",
           "accept-language": "en-US,en;q=0.8",
         },
       },
@@ -125,7 +125,8 @@ function httpsGet(url, { lookup }) {
           return resolve({ status, location: res.headers.location || null });
         }
         const type = String(res.headers["content-type"] || "");
-        if (status !== 200 || !/^(text\/html|application\/xhtml\+xml|text\/plain)\b/i.test(type)) {
+        const readable = json ? /^application\/json\b/i : /^(text\/html|application\/xhtml\+xml|text\/plain)\b/i;
+        if (status !== 200 || !readable.test(type)) {
           res.resume();
           return resolve({ status, type, body: null });
         }
@@ -133,7 +134,7 @@ function httpsGet(url, { lookup }) {
         let size = 0;
         res.on("data", (chunk) => {
           size += chunk.length;
-          if (size > MAX_BYTES) {
+          if (size > maxBytes) {
             req.destroy(Object.assign(new Error("That page is too large to read."), { code: "ETOOBIG" }));
             return;
           }
@@ -221,3 +222,34 @@ export function createSafeFetch({ resolve, get = httpsGet } = {}) {
 }
 
 export const safeFetchPage = createSafeFetch();
+
+/**
+ * The same protections for reading a video page or a JSON answer (such as TikTok's caption service): a bigger size cap,
+ * and the raw text back. Answers { ok, url, type, text } or { ok: false, reason }.
+ */
+export function createSafeRead({ resolve, get = httpsGet } = {}) {
+  const lookup = guardedLookup(resolve);
+  return async function read(raw, { json = false, maxBytes = 4_000_000 } = {}) {
+    let checked = checkUrl(raw);
+    if (!checked.ok) return { ok: false, reason: checked.reason };
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      let result;
+      try {
+        result = await get(checked.url, { lookup, json, maxBytes });
+      } catch (error) {
+        return { ok: false, reason: error?.code === "EBLOCKED" ? "That link points to a private network." : "Sparrow couldn't reach that page." };
+      }
+      if (result.location !== undefined && result.status >= 300 && result.status < 400) {
+        if (!result.location) return { ok: false, reason: "The page redirected without an address." };
+        checked = checkUrl(new URL(result.location, checked.url).href);
+        if (!checked.ok) return { ok: false, reason: "The page redirected to an address Sparrow won't open." };
+        continue;
+      }
+      if (!result.body) return { ok: false, reason: `The page answered ${result.status || "without content"}.` };
+      return { ok: true, url: checked.url.href, type: result.type, text: new TextDecoder("utf-8").decode(result.body) };
+    }
+    return { ok: false, reason: "That page redirected too many times." };
+  };
+}
+
+export const safeRead = createSafeRead();

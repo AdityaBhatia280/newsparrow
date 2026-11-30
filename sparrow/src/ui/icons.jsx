@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Atom, Award, BookOpen, Bookmark, BookmarkCheck, Brain, Briefcase,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Atom, Award, BookOpen, Bookmark, BookmarkCheck, Brain, Briefcase, Clapperboard,
   Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleAlert, CircleCheck, Clock, Code, Compass, Copy, Cpu,
   Download, ExternalLink, FileText, FlaskConical, Gift, Globe, GraduationCap, GripVertical, HeartHandshake, History, House, Info,
   KeyRound, Kanban, Landmark, LayoutGrid, Leaf, Lightbulb, Link, List, ListChecks, LoaderCircle, Lock, LogOut, Mail, MapPin, Medal,
@@ -19,7 +19,7 @@ const ICONS = {
   message: MessageSquare, music: Music, palette: Palette, party: PartyPopper, "pen-tool": PenTool, pencil: Pencil, plus: Plus,
   printer: Printer, refresh: RefreshCw, rocket: Rocket, search: Search, send: Send, settings: Settings, shield: Shield,
   sliders: SlidersHorizontal, sparkles: Sparkles, star: Star, stethoscope: Stethoscope, target: Target, telescope: Telescope,
-  trash: Trash2, warning: TriangleAlert, trophy: Trophy, upload: Upload, user: User, users: Users, wallet: Wallet, wand: WandSparkles, x: X,
+  trash: Trash2, warning: TriangleAlert, trophy: Trophy, upload: Upload, user: User, users: Users, wallet: Wallet, wand: WandSparkles, x: X, video: Clapperboard,
 };
 
 export function Icon({ name, size, ...props }) {

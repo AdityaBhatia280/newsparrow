@@ -133,6 +133,7 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
   ];
   await loadColleges(db, { ...colleges, colleges: [...new Map(subset.map((c) => [c.id, c])).values()] });
   const pages = new Map();
+  const videos = new Map();
   const google = await startFakeGoogle();
   const { createServer } = await import("../../server/local.mjs");
   const server = createServer({
@@ -148,6 +149,7 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
       request: fakeGoogleToken,
     },
     fetchPage: async (url) => pages.get(url) ?? { ok: false, reason: "Sparrow couldn't reach that page." },
+    readVideo: async (url) => videos.get(url) ?? { ok: false, reason: "Sparrow couldn't read that video." },
   });
   await new Promise((r) => server.listen(port, "127.0.0.1", r));
   const origin = "http://127.0.0.1:" + server.address().port;
@@ -156,6 +158,7 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
     db,
     provider,
     pages,
+    videos,
     server,
     client: (email) => new Client(origin, email),
     async close() {

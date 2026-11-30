@@ -140,7 +140,7 @@ try {
   for (const p of ["/privacy", "/terms", "/support"]) {
     const res = await fetch(url + p);
     assert.equal(res.status, 200, p);
-    assert.match(await res.text(), /contact address shown here once/, p + " shows the missing-contact notice");
+    assert.match(await res.text(), /mailto:sparrowinq@gmail.com/, p + " shows the contact address");
   }
   const zip = await fetch(url + "/sparrow-extension.zip");
   assert.equal(zip.status, 200, "the extension downloads");
@@ -166,13 +166,10 @@ try {
   await shot("02f-demo-opportunity");
   await click('.tabs a[href="/app/answers"]');
   await wait(`document.querySelectorAll(".answer").length === 3`, "demo answers");
-  await click('.tabs a[href="/app/colleges"]');
-  await wait(`document.querySelectorAll(".college-card").length > 3`, "demo colleges");
-  await shot("02g-demo-colleges");
   assert.equal((await h.db.query("select count(*)::int as n from captures"))[0].n, capturesBefore, "the demo never writes to the server");
   await clickText(".demo-bar button", "Create your free account");
   await wait(`document.body.innerText.includes("Continue with Google")`, "leaving the demo goes to sign-in");
-  passed.push("Demo: sample opportunities, drafts, answers and colleges without signing in, then out to sign-in");
+  passed.push("Demo: sample opportunities, drafts and answers without signing in, then out to sign-in");
 
   // ---------- sign-in ----------
   await S("Page.navigate", { url: url + "/app" });
@@ -293,6 +290,11 @@ try {
   await go("/app");
   await wait(`document.querySelectorAll(".opp-row").length === 2`, "two opportunities");
   await shot("14-list");
+  await clickText(".add-row button", "From a video");
+  await wait(`!!document.querySelector("dialog[open] #video-url")`, "video sheet");
+  await shot("14b-video-sheet");
+  await S("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await wait(`!document.querySelector("dialog[open]")`, "video sheet closed");
   await go(`/app/o/${capture.id}`);
   await wait(`document.querySelectorAll(".question").length >= 1`, "questions");
   assert.ok(!(await text()).includes("Email address"), "contact fields are not questions");
@@ -326,20 +328,6 @@ try {
   assert.match(await ev(`document.querySelector(".question__draft").value`), /^Fixture draft/, "the draft is kept after a 402");
   passed.push("Drafts from the answer bank, copy, ready, checklist; 402 shows one link and keeps the draft; Escape closes sheets");
 
-  // ---------- colleges ----------
-  await click('.tabs a[href="/app/colleges"]');
-  await wait(`document.querySelectorAll(".college-card").length > 3`, "colleges");
-  await shot("17-colleges");
-  await ev(`document.querySelectorAll(".compare-toggle input")[0].click(); document.querySelectorAll(".compare-toggle input")[1].click();`);
-  await wait(`!!document.querySelector(".compare-tray")`, "compare tray");
-  await clickText(".compare-tray button", "Compare");
-  await wait(`!!document.querySelector(".compare__table")`, "compare table");
-  await shot("18-compare");
-  await click(".compare__table thead a");
-  await wait(`!!document.querySelector(".stat-grid")`, "college detail");
-  await shot("19-college");
-  passed.push("College search, compare and detail");
-
   // ---------- settings ----------
   await go("/app/settings");
   await wait(`!!document.querySelector(".settings__grid")`, "settings");
@@ -347,7 +335,7 @@ try {
   passed.push("Settings render");
 
   // ---------- every route at five widths ----------
-  const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/colleges", "/app/extension", "/app/settings", "/app/nope"];
+  const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/extension", "/app/settings", "/app/nope"];
   for (const width of [1440, 1024, 768, 390, 320]) {
     await viewport(width);
     for (const r of routes) {

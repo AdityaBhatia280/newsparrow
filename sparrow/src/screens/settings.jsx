@@ -88,7 +88,7 @@ export function Settings() {
   const deleteAccount = async () => {
     const ok = await confirmAction({
       title: "Delete your Sparrow account?",
-      body: "This permanently deletes your profile, activities, saved opportunities, tasks, colleges, advisor history, suggestions and points. Your publik account is separate and isn't affected.",
+      body: "This permanently deletes your profile, saved opportunities, checklists, drafts and answer bank. Your publik account is separate and isn't affected.",
       confirmLabel: "Delete everything",
       tone: "danger",
       requireText: "DELETE",
@@ -256,7 +256,7 @@ function AboutYou() {
   return (
     <Glass pad="lg" class="stack" as="form" onSubmit={save}>
       <h2 class="h-sub">About you</h2>
-      <p class="muted small">Used for college suggestions and to give answer drafts a little context. Never your name or email.</p>
+      <p class="muted small">Gives answer drafts a little context. Never your name or email.</p>
       <TextField label="First name" value={p.firstName} onInput={(v) => set({ firstName: v })} max={50} />
       <Field label="Grade">
         <ChipGroup multiple={false} size="sm" label="Grade" value={p.grade} onChange={(g) => set({ grade: g })} options={[9, 10, 11, 12].map((g) => ({ id: g, label: `Grade ${g}` }))} />

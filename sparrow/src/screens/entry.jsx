@@ -122,7 +122,7 @@ export function PublikGate() {
   const skip = async () => {
     const ok = await confirmAction({
       title: "Skip publik for now?",
-      body: "Without publik, Sparrow's AI features are off: it won't read pages for deadlines and questions, or draft answers. Saving opportunities, checklists, your answer bank and colleges all still work. You can connect publik any time from Settings.",
+      body: "Without publik, Sparrow's AI features are off: it won't read pages for deadlines and questions, or draft answers. Saving opportunities, checklists and your answer bank all still work. You can connect publik any time from Settings.",
       confirmLabel: "Skip for now",
     });
     if (!ok) return;

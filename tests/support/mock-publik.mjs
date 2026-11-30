@@ -40,6 +40,23 @@ export async function startMockPublik() {
         ],
       };
     }
+    if (system.includes("words of a short social-media video")) {
+      const t = user.videoText || "";
+      return {
+        programs: [
+          { name: "Research Science Institute", organization: "Center for Excellence in Education", quote: t.includes("RSI") ? "RSI (Research Science Institute)" : null },
+          { name: "MIT PRIMES", organization: null, quote: null },
+          { name: "Invented Program Nobody Mentioned", organization: null, quote: "this is not in the caption" },
+          { name: "Garcia Summer Program", organization: null, quote: null },
+        ],
+      };
+    }
+    if (system.includes("the opportunity's own official page")) {
+      const ops = user.opportunities || [];
+      return {
+        picks: ops.map((o, i) => ({ index: o.index, url: i === 0 ? o.results[0]?.url ?? null : i === 1 ? "https://invented.example/apply" : null })),
+      };
+    }
     return { error: "unknown fixture prompt" };
   }
 

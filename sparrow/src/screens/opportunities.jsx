@@ -11,6 +11,20 @@ import { AiConsent, AiError } from "../ui/ai.jsx";
 import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button, Empty, ExternalLink, IconButton, Notice, Segmented, Sheet, Skeleton, Tag } from "../ui/kit.jsx";
+import { VideoSheet, isVideoLink } from "./video.jsx";
+
+/** A link shared to Sparrow from a phone's Share menu (saved by main.jsx), taken once. */
+function takeShared() {
+  try {
+    const raw = sessionStorage.getItem("sparrow.share");
+    sessionStorage.removeItem("sparrow.share");
+    if (!raw) return null;
+    const { url, text, title } = JSON.parse(raw);
+    return url || /https?:\/\/\S+/.exec(`${text || ""} ${title || ""}`)?.[0] || null;
+  } catch {
+    return null;
+  }
+}
 
 const aiOn = () => session.value?.profile?.settings?.aiCapture === true;
 
@@ -37,6 +51,14 @@ export function Opportunities() {
     return d && days !== null && days >= 0 && days <= 14 && (c.status === "saved" || c.status === "working");
   });
   const connected = (connections.data?.connections || []).length > 0;
+  const [video, setVideo] = useState({ open: false, url: "" });
+  const [shared, setShared] = useState(null);
+  useEffect(() => {
+    const link = takeShared();
+    if (!link) return;
+    if (isVideoLink(link)) setVideo({ open: true, url: link });
+    else setShared(link);
+  }, []);
 
   return (
     <div class="stack stack--xl">
@@ -58,7 +80,13 @@ export function Opportunities() {
 
       {!connections.loading && !connected && <ConnectBanner />}
 
-      <AddLink onAdded={reload} />
+      <div class="add-row">
+        <AddLink key={shared || "add"} initial={shared || ""} onAdded={reload} onVideo={(url) => setVideo({ open: true, url })} />
+        <Button variant="secondary" size="lg" icon="video" onClick={() => setVideo({ open: true, url: "" })}>
+          From a video
+        </Button>
+      </div>
+      <VideoSheet open={video.open} initialUrl={video.url} onClose={() => setVideo({ open: false, url: "" })} onAdded={reload} />
 
       {error && <Notice tone="bad">{error.message}</Notice>}
 
@@ -117,8 +145,8 @@ function ConnectBanner() {
   );
 }
 
-function AddLink({ onAdded }) {
-  const [url, setUrl] = useState("");
+function AddLink({ onAdded, onVideo, initial = "" }) {
+  const [url, setUrl] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [aiError, setAiError] = useState(null);
   const submit = async (e) => {
@@ -126,6 +154,12 @@ function AddLink({ onAdded }) {
     if (busy || !url.trim()) return;
     let link = url.trim();
     if (!/^https?:\/\//i.test(link)) link = "https://" + link;
+    // A TikTok, Instagram or YouTube link goes to "From a video", which finds every program the video names.
+    if (isVideoLink(link) && onVideo) {
+      setUrl("");
+      onVideo(link);
+      return;
+    }
     setBusy(true);
     setAiError(null);
     try {
@@ -318,12 +352,6 @@ function ReadNotice({ capture: c, onRead }) {
     return (
       <Notice icon="sparkles">
         AI reading is off because publik isn't connected. Fill in the deadline and questions yourself, or <a href="/app/settings#ai">connect publik</a>.
-      </Notice>
-    );
-  if (!aiOn())
-    return (
-      <Notice icon="sparkles">
-        Want Sparrow to fill in the deadline, steps and questions for you? <a href="/app/settings#ai">Turn on AI reading</a>.
       </Notice>
     );
   const read = async () => {

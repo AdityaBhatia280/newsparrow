@@ -48,10 +48,11 @@ They contain the same code as the site's downloads, without the local test addre
 - **Remote code:** No. All code is in the package.
 - **Data usage:** check **Website content**, collected only when the user captures a page. Also check the three certifications: not sold, not used for unrelated purposes, not used for creditworthiness.
 - **Privacy policy URL:** https://www.sparrow.college/privacy
+- **Contact email** (in the developer account and listing): sparrowinq@gmail.com
 
 ### Screenshots (1280×800)
 
-Take them in Chrome at that window size, or ask me to generate them:
-1. A program page with the Sparrow card after a capture.
-2. The Opportunities list.
-3. An opportunity with its questions and drafts.
+`node scripts/store-screenshots.mjs` (after `npm run build`) writes three of them to `release/`:
+1. `store-1-opportunities.png`: the Opportunities list.
+2. `store-2-opportunity.png`: an opportunity with its deadline, questions and a draft.
+3. `store-3-answers.png`: the answer bank.
