@@ -78,6 +78,16 @@ export function SignIn() {
   );
 }
 
+/** publik's sign-in frame (https://publikhq.com/embed.js): Publik.signIn({ embedUrl }) shows it over this page. */
+function loadPublikEmbed() {
+  if (window.Publik?.signIn || document.querySelector("script[data-publik-embed]")) return;
+  const s = document.createElement("script");
+  s.src = "https://publikhq.com/embed.js";
+  s.async = true;
+  s.dataset.publikEmbed = "";
+  document.head.append(s);
+}
+
 /** "Sign in with publik": the first page after Sparrow's own sign-in. Same behavior as publik's gatePage(). */
 export function PublikGate() {
   useTitle("Sign in with publik");
@@ -85,33 +95,34 @@ export function PublikGate() {
   const [waiting, setWaiting] = useState(false);
   const [note, setNote] = useState("");
   const [claimUrl, setClaimUrl] = useState(state.claimUrl || null);
-  const timer = useRef(null);
+  const [embedUrl, setEmbedUrl] = useState(state.embedUrl || null);
 
   useEffect(() => {
-    if (!claimUrl && state.state !== "unreachable") refreshSession().then((s) => setClaimUrl(s?.publik?.claimUrl || null));
-    return () => clearTimeout(timer.current);
+    loadPublikEmbed();
+    if (!claimUrl && state.state !== "unreachable")
+      refreshSession().then((s) => {
+        setClaimUrl(s?.publik?.claimUrl || null);
+        setEmbedUrl(s?.publik?.embedUrl || null);
+      });
   }, []);
 
   const href = claimUrl ? claimUrl + (claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(location.origin + "/app") : null;
 
-  const start = () => {
+  // The sign-in opens in publik's frame over this page: no tab and no window. Without the frame, the link opens publik's page in this tab.
+  const start = async (event) => {
+    if (!embedUrl || !window.Publik?.signIn) return;
+    event.preventDefault();
     setWaiting(true);
-    setNote("Waiting for you to sign in on the publik page.");
-    const end = Date.now() + 10 * 60_000;
-    const tick = async () => {
-      const r = await api.get("/api/publik/status").catch(() => null);
-      if (r?.state === "claimed") {
-        await refreshSession();
-        return;
-      }
-      if (Date.now() < end) timer.current = setTimeout(tick, 3000);
-      else {
-        setWaiting(false);
-        setNote("No sign-in after 10 minutes. Click Sign in with publik to try again.");
-      }
-    };
-    clearTimeout(timer.current);
-    timer.current = setTimeout(tick, 3000);
+    setNote("Finish signing in with publik.");
+    const done = await window.Publik.signIn({ embedUrl }).catch(() => null);
+    if (!done) return location.assign(href);
+    const r = await api.get("/api/publik/status").catch(() => null);
+    if (r?.state === "claimed") {
+      await refreshSession();
+      return;
+    }
+    setWaiting(false);
+    setNote("You are not signed in yet. Click Sign in with publik to try again.");
   };
 
   const signOut = async () => {
@@ -127,7 +138,6 @@ export function PublikGate() {
     });
     if (!ok) return;
     try {
-      clearTimeout(timer.current);
       await api.post("/api/publik/skip", { skip: true });
       await refreshSession();
     } catch (e) {
@@ -171,9 +181,9 @@ export function PublikGate() {
           </>
         ) : (
           <>
-            <p class="lead">This app uses your publik account. Click Sign in with publik, then sign in on the publik page. This page continues when you are signed in.</p>
+            <p class="lead">This app uses your publik account. Click Sign in with publik and sign in here. No new tab opens.</p>
             {href ? (
-              <Button href={href} size="lg" block iconRight="arrow-up-right" onClick={start}>
+              <Button href={href} target="_self" size="lg" block iconRight="arrow-right" onClick={start}>
                 Sign in with publik
               </Button>
             ) : (

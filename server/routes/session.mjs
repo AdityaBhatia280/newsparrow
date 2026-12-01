@@ -13,7 +13,7 @@ const FALLBACK_CLAIM = "https://publikhq.com/wallet";
 
 export function publikState(state) {
   if (state.state === "claimed") return { state: "claimed", hasPlan: !!state.hasPlan, topUpUrl: publikLink(state.topUpUrl) };
-  if (state.state === "sign_in") return { state: "sign_in", claimUrl: publikLink(state.claimUrl) || FALLBACK_CLAIM };
+  if (state.state === "sign_in") return { state: "sign_in", claimUrl: publikLink(state.claimUrl) || FALLBACK_CLAIM, embedUrl: publikLink(state.embedUrl) };
   return { state: "unreachable", message: redact(state.message, 300) };
 }
 

@@ -16,7 +16,7 @@
 1. Public pages: landing, privacy, terms, support. No sign-in.
 2. `/app`: Sparrow sign-in, with Google (direct OpenID Connect, PKCE), with a 13+/Terms consent.
 3. **Sign in with publik**, before any app page. `GET /api/session` calls `ensureUser(userId)`.
-   - Until the person is `claimed`, the app shows the gate. It behaves like the module's `gatePage()`: the claim link carries `return_to`, and `/api/publik/status` is polled every 3 seconds for up to 10 minutes. Unreachable shows Retry.
+   - Until the person is `claimed`, the app shows the gate. It behaves like the module's `gatePage()`: the button calls `Publik.signIn({ embedUrl })` from `https://publikhq.com/embed.js`, which shows publik's sign-in in a frame over the page (no new tab). When the frame closes, the gate asks `/api/publik/status` and continues once it says `claimed`. Without the frame, the claim link opens in the same tab with `return_to`. Unreachable shows Retry.
    - Every app API route answers `428 publik_sign_in` until then, so the gate can't be bypassed from the browser.
 4. Onboarding (about you, AI reading, the extension), then the workspace.
 
