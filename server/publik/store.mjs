@@ -6,7 +6,8 @@ export function createPublikStore(db) {
     async get(userId) {
       const rows = await db.query("select record from publik_users where user_id = $1", [userId]);
       if (!rows.length) return null;
-      const record = rows[0].record;
+      const raw = rows[0].record;
+      const record = typeof raw === "string" ? JSON.parse(raw) : raw; // rows saved before the fix hold a JSON string
       try {
         return { ...record, key: decryptSecret(record.key) };
       } catch {
@@ -16,7 +17,7 @@ export function createPublikStore(db) {
     async set(userId, user) {
       const record = { ...user, key: encryptSecret(user.key) };
       await db.query(
-        `insert into publik_users (user_id, record, updated_at) values ($1, $2::jsonb, now())
+        `insert into publik_users (user_id, record, updated_at) values ($1, $2::text::jsonb, now())
          on conflict (user_id) do update set record = excluded.record, updated_at = now()`,
         [userId, JSON.stringify(record)],
       );

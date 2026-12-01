@@ -45,7 +45,7 @@ async function patchProfile(ctx) {
   if (patch.onboarded) sets.push("onboarded_at = coalesce(onboarded_at, now())");
   if (patch.settings) {
     params.push(JSON.stringify(patch.settings));
-    sets.push(`settings = settings || $${params.length}::jsonb`);
+    sets.push(`settings = settings || $${params.length}::text::jsonb`);
   }
   if (sets.length) {
     sets.push("updated_at = now()");

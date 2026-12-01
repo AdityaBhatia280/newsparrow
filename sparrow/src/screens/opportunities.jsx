@@ -13,6 +13,7 @@ import { Icon } from "../ui/icons.jsx";
 import { Button, Empty, ExternalLink, IconButton, Notice, Segmented, Sheet, Skeleton, Tag } from "../ui/kit.jsx";
 import { VideoSheet, isVideoLink } from "./video.jsx";
 import { bookmarklet } from "./clip.jsx";
+import { STORE_LINKS } from "./extension.jsx";
 
 /** A link shared to Sparrow from a phone's Share menu (saved by main.jsx), taken once. */
 function takeShared() {
@@ -133,17 +134,24 @@ function ConnectBanner() {
       <div class="stack">
         <h2>Save opportunities from any page</h2>
         <p class="muted">
-          Drag the button below onto your bookmarks bar (<kbd class="kbd--dark">Ctrl</kbd> <kbd class="kbd--dark">Shift</kbd> <kbd class="kbd--dark">B</kbd> shows it). On any program, competition or
-          scholarship page, click it, and Sparrow saves the page here with its deadline and questions.
+          Add Sparrow to Chrome, then double-tap <kbd class="kbd--dark">Ctrl</kbd> on any program, competition or scholarship page. Sparrow saves it here with its deadline and
+          questions.
         </p>
         <div class="row">
-          <a class="btn btn--haze btn--lg bookmarklet" href={bookmarklet()} onClick={(e) => (e.preventDefault(), toast("Drag this button onto your bookmarks bar."))} title="Drag me to your bookmarks bar">
-            <Bird class="bookmarklet__bird bookmarklet__bird--blue" /> Save to Sparrow
+          <a class="btn btn--haze btn--lg" href={STORE_LINKS.chrome} target="_blank" rel="noopener noreferrer">
+            <Bird class="bookmarklet__bird bookmarklet__bird--blue" /> Add to Chrome
           </a>
           <a class="link-btn on-dark" href="/app/extension">
-            Or get the extension
+            Then connect it
           </a>
         </div>
+        <p class="tiny muted">
+          Another browser?{" "}
+          <a class="on-dark bookmarklet" href={bookmarklet()} onClick={(e) => (e.preventDefault(), toast("Drag this onto your bookmarks bar."))} title="Drag me to your bookmarks bar">
+            Drag this "Save to Sparrow" bookmark
+          </a>{" "}
+          onto your bookmarks bar instead.
+        </p>
       </div>
       <Bird class="connect-banner__bird" />
     </section>

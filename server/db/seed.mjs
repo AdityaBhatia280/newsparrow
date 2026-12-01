@@ -38,7 +38,7 @@ export async function seedColleges(db, snapshot) {
     await db.query(
       `insert into colleges (id, name, city, state, url, price_calculator_url, ownership, locale, size, admission_rate,
          tuition_in, tuition_out, net_price, completion_rate, median_earnings, program_shares, source_retrieved_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, $17::date)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::text::jsonb, $17::date)
        on conflict (id) do update set name = excluded.name, city = excluded.city, state = excluded.state, url = excluded.url,
          price_calculator_url = excluded.price_calculator_url, ownership = excluded.ownership, locale = excluded.locale,
          size = excluded.size, admission_rate = excluded.admission_rate, tuition_in = excluded.tuition_in,

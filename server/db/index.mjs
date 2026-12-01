@@ -1,5 +1,6 @@
 // One small query interface over production Postgres (porsager/postgres) and in-process PGlite (tests).
-// Pass arrays with pgArray() and objects with JSON.stringify(); cast in SQL ($1::text[], $2::jsonb).
+// Pass arrays with pgArray() and objects with JSON.stringify(); cast in SQL ($1::text[], $2::text::jsonb).
+// JSON always goes through ::text: porsager/postgres JSON-encodes a string sent straight to a jsonb parameter a second time.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

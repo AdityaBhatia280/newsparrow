@@ -208,7 +208,7 @@ try {
   assert.equal(await ev(`document.querySelector(".switch input").checked`), true, "AI reading is suggested on");
   await shot("06-onboarding-ai");
   await clickText("button", "Continue");
-  await wait(`document.body.innerText.includes("Download for Chrome")`, "extension step");
+  await wait(`[...document.querySelectorAll("a")].some((a) => a.textContent.includes("Add to Chrome") && a.href.startsWith("https://chromewebstore.google.com/detail/"))`, "extension step links the Chrome Web Store");
   await shot("07-onboarding-extension");
   await clickText("button", "Start using Sparrow");
   await wait(`document.querySelector("#main h1")?.textContent.includes("saved")`, "opportunities");

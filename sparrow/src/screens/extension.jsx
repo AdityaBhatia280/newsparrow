@@ -131,7 +131,7 @@ function Step({ n, title, children }) {
 
 /** Store listings. Once one is published, put its link here and that browser gets a one-click "Add" button. */
 export const STORE_LINKS = {
-  chrome: null, // Chrome Web Store (also Brave, Opera, Vivaldi, Arc)
+  chrome: "https://chromewebstore.google.com/detail/sparrow-save-opportunitie/fdhjpgchmlaimbkpgaihmfilbidhfgkl", // Chrome Web Store (also Brave, Opera, Vivaldi, Arc)
   edge: null, // Edge Add-ons
   firefox: null, // Firefox Add-ons
 };
