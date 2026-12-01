@@ -1,9 +1,16 @@
-/* Sparrow "Paper": warm paper, near-black ink, and dark "night" panels lit by soft blue, cyan and brass glows.
-   Instrument Serif for big headlines (italic for accents), Geist for everything else, Geist Mono for keys and labels. Fonts are self-hosted (OFL). */
-
+/* Sparrow "Sky": a grainy night-to-royal-blue sky, frosted liquid-glass panels, white highlight boxes with
+   blue gradient text, and soft white glow. Inter Tight (heavy, tight) for headlines, Plus Jakarta Sans for
+   everything else, Geist Mono for keys. Fonts are self-hosted (OFL). See DESIGN.md. */
 @font-face {
-  font-family: "Geist";
-  src: url("/fonts/geist-variable.woff2") format("woff2");
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Tight";
+  src: url("/fonts/inter-tight-variable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -16,81 +23,82 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* paper */
-  --page: #f6f5f1;
-  --container: #f1f0ea;
-  --container-high: #eae9e2;
-  --container-higher: #e2e1da;
-  --white: #ffffff;
+  /* the sky (fixed behind every page) */
+  --sky-top: #08205f;
+  --sky-mid: #1141b8;
+  --sky-low: #1f57d8;
+  --sky-pale: #9cc3ee;
 
-  /* ink */
-  --ink: #161a18;
-  --ink-2: #4a514c;
-  --ink-3: #6b716c;
-  --outline: rgba(22, 26, 24, 0.12);
-  --outline-v: rgba(22, 26, 24, 0.07);
+  /* surfaces: glass on the sky */
+  --page: rgba(4, 16, 62, 0.32); /* wells and insets */
+  --container: rgba(255, 255, 255, 0.08);
+  --container-high: rgba(255, 255, 255, 0.13);
+  --container-higher: rgba(255, 255, 255, 0.2);
+  --white: rgba(255, 255, 255, 0.1); /* cards */
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --glass-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 100%);
+  --glass-rim: rgba(255, 255, 255, 0.34);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --paper: #ffffff; /* the white highlight box */
 
-  /* night panels */
-  --night: #0a1433;
-  --night-2: #121e48;
-  --on-dark: #f2f0ea;
-  --od-60: color-mix(in srgb, var(--on-dark) 60%, transparent);
-  --od-22: color-mix(in srgb, var(--on-dark) 22%, transparent);
-  --od-12: color-mix(in srgb, var(--on-dark) 12%, transparent);
-  --od-06: color-mix(in srgb, var(--on-dark) 6%, transparent);
-  --pill: #13214d;
+  /* text on the sky */
+  --ink: #ffffff;
+  --ink-2: rgba(255, 255, 255, 0.88);
+  --ink-3: rgba(232, 240, 255, 0.76);
+  --outline: rgba(255, 255, 255, 0.26);
+  --outline-v: rgba(255, 255, 255, 0.14);
 
-  /* Sparrow blue, and the glows */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-tint: #e1eafe;
-  --glow-1: #5b8cff;
-  --glow-2: #38bdf8;
-  --glow-3: #818cf8;
+  /* deep panels (the deadline card, the demo stage, calls to action) */
+  --night: #071a52;
+  --night-2: rgba(5, 18, 70, 0.55);
+  --on-dark: #ffffff;
+  --od-60: rgba(255, 255, 255, 0.78);
+  --od-22: rgba(255, 255, 255, 0.28);
+  --od-12: rgba(255, 255, 255, 0.14);
+  --od-06: rgba(255, 255, 255, 0.07);
 
-  /* blue gradients */
-  --grad-blue: linear-gradient(135deg, #1d4ed8 0%, #2563eb 40%, #3b82f6 72%, #60a5fa 100%);
-  --grad-text: linear-gradient(100deg, #1d4ed8 0%, #2563eb 35%, #3b9bf8 70%, #67c3ff 100%);
-  --grad-night: linear-gradient(160deg, #0a1433 0%, #0f1d4a 55%, #142a66 100%);
-  --blue-glow: 0 10px 28px -12px rgba(37, 99, 235, 0.55);
-  --brass: #a8732c;
-  --brass-tint: #f3e6d1;
+  /* white buttons and selected states carry navy-blue text */
+  --pill: #ffffff;
+  --on-pill: #1a3aa3;
+
+  /* accent: pale sky on blue */
+  --primary: #c7dcff;
+  --primary-hover: #ffffff;
+  --primary-tint: rgba(199, 220, 255, 0.16);
+  --glow-1: #7fa8ff;
+  --glow-2: #a5c8ff;
+  --glow-3: #b4a4ff;
+
+  /* gradients */
+  --grad-blue: linear-gradient(135deg, #ffffff 0%, #dbe8ff 100%); /* fills: progress, avatars */
+  --grad-text: linear-gradient(180deg, #1b3a9e 0%, #3f6ee0 100%); /* text inside white boxes */
+  --grad-night: linear-gradient(160deg, rgba(6, 20, 74, 0.72) 0%, rgba(14, 44, 150, 0.5) 100%);
+  --blue-glow: 0 12px 30px -14px rgba(2, 10, 50, 0.7);
+  --glow-text: 0 0 18px rgba(255, 255, 255, 0.55), 0 0 2px rgba(255, 255, 255, 0.9);
+  --brass: #ffd9a0;
+  --brass-tint: rgba(255, 217, 160, 0.15);
 
   /* status (always with an icon or a word) */
-  --ok: #1f7a5a;
-  --ok-tint: #d5ebe1;
-  --warn: #9a6512;
-  --warn-tint: #f6e7c9;
-  --danger: #b42318;
-  --danger-tint: #fce8e6;
+  --ok: #8df2c6;
+  --ok-tint: rgba(141, 242, 198, 0.16);
+  --warn: #ffd88a;
+  --warn-tint: rgba(255, 216, 138, 0.16);
+  --danger: #ffb8b0;
+  --danger-tint: rgba(255, 120, 110, 0.2);
 
   /* type */
-  --f: "Geist", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --f: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Inter Tight", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --serif: var(--display); /* older rules that asked for the serif get the display face */
   --mono: "Geist Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
   /* shape */
-  --r-sm: 10px;
-  --r-md: 16px;
-  --r-lg: 24px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 26px;
   --r-xl: 32px;
   --r-pill: 999px;
 
@@ -101,7 +109,7 @@
   /* motion */
   --ease: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --shadow: 0 1px 2px rgba(22, 26, 24, 0.04), 0 12px 32px -18px rgba(22, 26, 24, 0.22);
-  --shadow-lift: 0 2px 4px rgba(22, 26, 24, 0.05), 0 22px 44px -22px rgba(22, 26, 24, 0.3);
-  --ring: 0 0 0 2px var(--page), 0 0 0 4px var(--primary);
+  --shadow: var(--glass-shine), 0 18px 40px -26px rgba(2, 10, 50, 0.7);
+  --shadow-lift: var(--glass-shine), 0 26px 50px -24px rgba(2, 10, 50, 0.8);
+  --ring: 0 0 0 2px var(--sky-top), 0 0 0 4px #ffffff;
 }

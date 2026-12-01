@@ -4,8 +4,8 @@
   "description": "Save any opportunity in one keystroke. Sparrow plans it and drafts your answers from your own words.",
   "start_url": "/app",
   "display": "standalone",
-  "background_color": "#f6f5f1",
-  "theme_color": "#f6f5f1",
+  "background_color": "#08205f",
+  "theme_color": "#08205f",
   "icons": [
     {
       "src": "/images/icon-192.png",

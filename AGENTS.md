@@ -18,7 +18,7 @@
 
 ## Working on Sparrow
 
-- Brand: "Paper" (see DESIGN.md): warm paper, ink, night panels with soft glows. "Sky Glass" and orange are retired.
+- Brand: "Sky" (see DESIGN.md): grainy night-to-royal-blue sky, liquid-glass panels, white highlight boxes with navy-to-blue gradient text, soft white glow; Inter Tight headlines, Plus Jakarta Sans body. "Paper", "Sky Glass" and orange are retired.
 - Product: capture an opportunity (Chrome extension in `extension/`, or a pasted link), plan it, answer its questions from the student's answer bank. Sparrow never fills in or submits applications, and the extension reads a page only when the student captures it.
 - Extension tokens (`spx_`) are secrets too: stored only as a SHA-256 hash, accepted only on routes marked `token: true`, never logged.
 - Layout: the frontend is in `sparrow/src` (Preact + esbuild). `sparrow/dist` is build output and is not committed.

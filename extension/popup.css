@@ -1,3 +1,4 @@
+/* Sparrow "Sky": night-to-royal-blue, glass cards, white buttons with navy text. */
 * {
   box-sizing: border-box;
 }
@@ -5,8 +6,12 @@ body {
   width: 300px;
   margin: 0;
   padding: 16px;
-  background: #f6f5f1;
-  color: #161a18;
+  background:
+    radial-gradient(60% 50% at 20% 0%, rgba(176, 160, 255, 0.3), transparent 70%),
+    radial-gradient(70% 50% at 100% 100%, rgba(156, 195, 238, 0.35), transparent 70%),
+    linear-gradient(180deg, #08205f 0%, #1141b8 70%, #1f57d8 100%);
+  color: #ffffff;
+  color-scheme: dark;
   font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
 }
 header {
@@ -20,7 +25,8 @@ header img {
   border-radius: 7px;
 }
 header strong {
-  font-weight: 500;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 main {
   display: grid;
@@ -30,7 +36,7 @@ p {
   margin: 0;
 }
 .muted {
-  color: #6b716c;
+  color: rgba(232, 240, 255, 0.78);
   font-size: 13px;
 }
 .btn {
@@ -42,22 +48,24 @@ p {
   min-height: 40px;
   border: 0;
   border-radius: 999px;
-  background: #141715;
-  color: #f2f0ea;
+  background: #ffffff;
+  color: #1a3aa3;
   font: inherit;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: 0 10px 24px -12px rgba(2, 10, 50, 0.8);
 }
 .btn:hover {
-  background: #2a2f2c;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
 }
 .btn--soft {
-  background: #eae9e2;
-  color: #161a18;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 .btn--soft:hover {
-  background: #e2e1da;
+  background: rgba(255, 255, 255, 0.2);
 }
 kbd {
   display: inline-flex;
@@ -66,18 +74,21 @@ kbd {
   min-width: 22px;
   height: 20px;
   padding: 0 5px;
-  border: 1px solid rgba(22, 26, 24, 0.15);
-  border-bottom-width: 2px;
+  border: 1px solid #ffffff;
+  border-bottom: 2px solid #b9ccf5;
   border-radius: 6px;
-  background: #fff;
+  background: #ffffff;
+  color: #1a3aa3;
   font: 500 11px ui-monospace, Consolas, monospace;
 }
 .card {
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 .switch {
   display: flex;
@@ -89,7 +100,7 @@ kbd {
 .switch input {
   width: 34px;
   height: 20px;
-  accent-color: #2563eb;
+  accent-color: #ffffff;
 }
 .links {
   display: flex;
@@ -97,32 +108,37 @@ kbd {
   font-size: 13px;
 }
 a {
-  color: #2453c9;
+  color: #c7dcff;
 }
 button.link {
   padding: 0;
   border: 0;
   background: none;
-  color: #6b716c;
+  color: rgba(232, 240, 255, 0.78);
   font: inherit;
   cursor: pointer;
 }
 button.link:hover {
-  color: #b42318;
+  color: #ffb8b0;
 }
 .warn {
   padding: 10px 12px;
   border-radius: 12px;
-  background: #f6e7c9;
-  color: #6e4708;
+  background: rgba(255, 216, 138, 0.16);
+  color: #ffd88a;
   font-size: 13px;
 }
 select {
   padding: 4px 8px;
-  border: 1px solid rgba(22, 26, 24, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 8px;
-  background: #fff;
+  background: rgba(4, 18, 70, 0.4);
+  color: #ffffff;
   font: inherit;
+}
+option {
+  background: #0c2a86;
+  color: #ffffff;
 }
 .card .switch + .switch {
   margin-top: 4px;

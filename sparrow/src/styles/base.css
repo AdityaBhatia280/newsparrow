@@ -13,12 +13,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(1100px 620px at 8% -12%, rgba(96, 165, 250, 0.2), transparent 62%),
-    radial-gradient(900px 520px at 100% -6%, rgba(37, 99, 235, 0.13), transparent 60%),
-    radial-gradient(900px 700px at 50% 115%, rgba(129, 140, 248, 0.1), transparent 60%),
-    var(--page);
-  background-attachment: fixed;
+  background: var(--sky-mid);
   color: var(--ink);
   font-family: var(--f);
   font-size: 16px;
@@ -30,12 +25,42 @@ body {
   font-optical-sizing: auto;
 }
 
+/* The sky: night blue at the top, royal blue below, a violet beam and a pale glow, all under fine grain.
+   Fixed, so long pages scroll over it. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+body::before {
+  z-index: -2;
+  background:
+    radial-gradient(22% 60% at 24% -8%, rgba(176, 160, 255, 0.34), transparent 70%),
+    radial-gradient(40% 30% at 100% 96%, rgba(190, 170, 255, 0.32), transparent 72%),
+    radial-gradient(70% 38% at 84% 104%, rgba(156, 195, 238, 0.42), transparent 70%),
+    radial-gradient(60% 50% at 10% 100%, rgba(10, 30, 80, 0.5), transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, #0d32a0 34%, var(--sky-mid) 58%, var(--sky-low) 100%);
+}
+body::after {
+  z-index: -1;
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+option,
+optgroup {
+  background: #0c2a86;
+  color: #ffffff;
+}
+
 h1,
 h2,
 h3,
 h4 {
   margin: 0;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -114,11 +139,11 @@ kbd,
   min-width: 26px;
   height: 24px;
   padding: 0 7px;
-  border: 1px solid var(--outline);
-  border-bottom-width: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-bottom: 2px solid #b9ccf5;
   border-radius: 7px;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--paper);
+  color: var(--on-pill);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 500;
@@ -169,18 +194,34 @@ kbd,
   font-family: var(--mono);
 }
 .kicker {
-  font-family: var(--mono);
+  font-family: var(--f);
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--primary);
 }
-.grad-text {
-  background: var(--grad-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* The white highlight box: a white bar behind the words, the words in a navy-to-blue gradient. */
+.grad-text,
+.hl {
+  padding: 0 0.14em;
+  background: var(--paper);
+  color: var(--on-pill);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .grad-text,
+  .hl {
+    background: var(--grad-text), var(--paper);
+    -webkit-background-clip: text, padding-box;
+    background-clip: text, padding-box;
+    color: transparent;
+  }
+}
+/* Soft white glow, for short headings on the sky. */
+.glow {
+  text-shadow: var(--glow-text);
 }
 .lead {
   font-size: 18px;
@@ -212,7 +253,7 @@ kbd,
   padding: 10px 16px;
   border-radius: var(--r-pill);
   background: var(--pill);
-  color: var(--on-dark);
+  color: var(--on-pill);
 }
 .skip-link:focus {
   top: 12px;
@@ -287,8 +328,10 @@ kbd,
   }
 }
 
-/* ---------- headlines: Instrument Serif, with italic accents ---------- */
+/* ---------- headlines: Inter Tight, heavy and tight, like a poster ---------- */
 h1,
+h2,
+h3,
 .display,
 .hero h1,
 .statement p,
@@ -298,16 +341,18 @@ h1,
 .trust__text h2,
 .doc-page__head .display,
 .doc-page h1 {
-  font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -0.015em;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 h1 {
-  font-size: clamp(40px, 5.6vw, 64px);
-  line-height: 1.02;
+  font-size: clamp(38px, 5.4vw, 62px);
+  line-height: 1;
 }
-.grad-text,
-.display .script,
 h1 em {
-  font-style: italic;
+  font-style: normal;
 }

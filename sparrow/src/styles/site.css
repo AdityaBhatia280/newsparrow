@@ -3,6 +3,7 @@
 @import "./base.css";
 @import "./components.css";
 @import "./demo.css";
+@import "./sky.css";
 
 .site {
   overflow-x: clip;
@@ -101,28 +102,41 @@
   isolation: isolate;
   overflow: clip;
 }
-.hero__rings {
+/* The flight: the sparrow at the top right, a dotted trail behind it (the "Coming soon" post). */
+.hero__flight {
   position: absolute;
   inset: 0;
   z-index: -1;
-  display: grid;
-  place-items: center;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-.hero__rings i {
-  position: absolute;
-  width: min(1100px, 130vw);
-  aspect-ratio: 2.4;
-  border: 1px solid rgba(37, 99, 235, 0.14);
-  border-radius: 50%;
+.hero__trail {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0 17;
 }
-.hero__rings i:nth-child(2) {
-  width: min(820px, 100vw);
-  border-color: rgba(22, 26, 24, 0.05);
+.hero__bird {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.7));
+  animation: hero-bob 5s ease-in-out infinite;
 }
-.hero__rings i:nth-child(3) {
-  width: min(1400px, 170vw);
-  border-color: rgba(22, 26, 24, 0.04);
+@keyframes hero-bob {
+  50% {
+    transform: translate(-6px, 8px);
+  }
+}
+@media (max-width: 900px) {
+  .hero__flight {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__bird {
+    animation: none;
+  }
 }
 .hero__keys {
   display: inline-flex;
@@ -269,6 +283,9 @@
   gap: clamp(28px, 5vw, 72px);
   scroll-margin-top: 80px;
 }
+.feature--flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+}
 .feature--flip .feature__text {
   order: 2;
 }
@@ -349,7 +366,7 @@
 .mock--list i {
   width: 18px;
   height: 18px;
-  border: 1.5px solid rgba(22, 26, 24, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
   border-radius: 6px;
 }
 .mock--list li.done {
@@ -417,7 +434,7 @@
 }
 .mock__actions .on {
   background: var(--pill);
-  color: var(--on-dark);
+  color: var(--on-pill);
 }
 .mock--stats {
   display: grid;
@@ -650,6 +667,7 @@
     display: none;
   }
   .feature,
+  .feature--flip,
   .trust {
     grid-template-columns: 1fr;
   }
@@ -687,44 +705,9 @@
   }
 }
 .final__accent {
-  background: linear-gradient(100deg, #8fc2ff, #c7dcff 60%, #8fc2ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  text-shadow: var(--glow-text);
 }
 
-/* ---------- landing only: a slow, living blue gradient behind everything ---------- */
-.landing {
-  background: var(--page);
-}
-.landing::before {
-  content: "";
-  position: fixed;
-  inset: -20%;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(38% 42% at 18% 22%, rgba(59, 130, 246, 0.34), transparent 70%),
-    radial-gradient(34% 40% at 82% 18%, rgba(129, 140, 248, 0.3), transparent 70%),
-    radial-gradient(40% 44% at 70% 78%, rgba(56, 189, 248, 0.26), transparent 70%),
-    radial-gradient(36% 40% at 26% 82%, rgba(37, 99, 235, 0.22), transparent 70%);
-  filter: blur(40px) saturate(120%);
-  animation: landing-drift 26s ease-in-out infinite alternate;
-}
-@keyframes landing-drift {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  33% {
-    transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.06);
-  }
-  66% {
-    transform: translate3d(-3%, 4%, 0) rotate(-6deg) scale(1.03);
-  }
-  100% {
-    transform: translate3d(2%, 2%, 0) rotate(4deg) scale(1.08);
-  }
-}
 .landing .site-nav {
   background: color-mix(in srgb, var(--page) 70%, transparent);
 }
@@ -747,9 +730,6 @@
   will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
-  .landing::before {
-    animation: none;
-  }
   .landing .video-slot--hero {
     transform: none;
   }

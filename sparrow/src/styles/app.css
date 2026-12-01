@@ -2,6 +2,7 @@
 @import "./base.css";
 @import "./components.css";
 @import "./demo.css";
+@import "./sky.css";
 
 /* ---------- frame ---------- */
 .brand {
@@ -74,7 +75,7 @@
 .tabs__item[aria-current="page"] {
   background: var(--white);
   color: var(--primary);
-  box-shadow: 0 1px 3px rgba(22, 26, 24, 0.12);
+  box-shadow: 0 1px 3px rgba(2, 10, 50, 0.3);
 }
 .capture-hint {
   display: inline-flex;
@@ -114,7 +115,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--grad-blue);
-  color: #fff;
+  color: var(--on-pill);
   font-size: 13px;
   font-weight: 500;
 }
@@ -740,7 +741,7 @@
   flex: none;
   width: 22px;
   height: 22px;
-  border: 1.5px solid rgba(22, 26, 24, 0.3);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
   border-radius: 7px;
   color: transparent;
   transition: all 0.2s var(--ease);
@@ -752,7 +753,7 @@
 .step__check input:checked + .step__box {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--on-dark);
+  color: var(--on-pill);
 }
 .step__check input:focus-visible + .step__box {
   box-shadow: var(--ring);
@@ -1022,7 +1023,7 @@
   height: 28px;
   border-radius: 50%;
   background: var(--grad-blue);
-  color: #fff;
+  color: var(--on-pill);
   font-family: var(--mono);
   font-size: 12px;
 }

@@ -1,0 +1,240 @@
+/* The "Sky" layer: liquid glass, white highlight boxes and glow, applied over the shared components.
+   Loaded last by app.css and site.css. Rules start with :root so they win over the component rules they restyle. */
+
+/* ---------- liquid glass ---------- */
+:root .glass,
+:root .card,
+:root .sheet__panel,
+:root .menu,
+:root .topbar,
+:root .site-nav,
+:root .add-link,
+:root .starter,
+:root .mock,
+:root .conn-list li,
+:root .video-results li,
+:root .share-url {
+  border-color: var(--glass-rim);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+:root .glass--soft {
+  background: var(--container);
+  border-color: var(--outline-v);
+  box-shadow: none;
+}
+:root .topbar,
+:root .site-nav,
+:root .landing .site-nav {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(6, 22, 80, 0.62), rgba(6, 22, 80, 0.36));
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+/* Dialogs and menus sit on darker glass so long text stays easy to read. */
+:root .sheet__panel,
+:root .menu {
+  background: linear-gradient(180deg, rgba(14, 44, 150, 0.9), rgba(8, 28, 104, 0.94));
+}
+
+/* Deep panels: the deadline card, the demo stage, the calls to action. */
+:root .night {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--grad-night);
+  box-shadow: var(--glass-shine), 0 30px 60px -34px rgba(2, 10, 50, 0.85);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+/* ---------- buttons ---------- */
+/* Primary: the white box, navy-blue text. */
+:root .btn--primary,
+:root .btn--blue {
+  background: var(--paper);
+  color: var(--on-pill);
+  font-weight: 700;
+  box-shadow: 0 12px 28px -14px rgba(2, 10, 50, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+:root .btn--primary:hover:not(:disabled),
+:root .btn--blue:hover:not(:disabled) {
+  background: var(--paper);
+  filter: none;
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.35), 0 12px 28px -14px rgba(2, 10, 50, 0.75);
+}
+/* Secondary: a glass pill. */
+:root .btn--secondary,
+:root .btn--haze,
+:root .btn--ghost {
+  border-color: var(--glass-rim);
+  background: var(--glass);
+  color: var(--ink);
+  box-shadow: var(--glass-shine);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+:root .btn--secondary:hover:not(:disabled),
+:root .btn--haze:hover:not(:disabled),
+:root .btn--ghost:hover:not(:disabled) {
+  background: var(--glass-strong);
+}
+:root .btn--danger {
+  background: #d63c31;
+  color: #ffffff;
+}
+:root .btn--danger:hover:not(:disabled) {
+  background: #bd3228;
+}
+:root .btn {
+  font-weight: 600;
+}
+
+/* ---------- fields ---------- */
+:root .input,
+:root .textarea,
+:root .select,
+:root .pill-select select,
+:root .question__draft {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(4, 18, 70, 0.34);
+  color: var(--ink);
+}
+:root .input:focus,
+:root .textarea:focus,
+:root .select:focus,
+:root .question__draft:focus {
+  border-color: #ffffff;
+  background: rgba(4, 18, 70, 0.5);
+}
+:root .switch__track::after {
+  background: #ffffff;
+}
+:root .switch input:checked + .switch__track {
+  background: var(--primary);
+}
+:root .switch input:checked + .switch__track::after {
+  background: var(--on-pill);
+}
+
+/* ---------- selected states ---------- */
+:root .tabs__item[aria-current="page"],
+:root .segmented button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--on-pill);
+  box-shadow: 0 6px 16px -8px rgba(2, 10, 50, 0.6);
+}
+:root .tabs__item[aria-current="page"] svg {
+  color: var(--on-pill);
+}
+
+/* ---------- the date block: a small white box ---------- */
+:root .date-block {
+  background: var(--paper);
+  color: var(--on-pill);
+}
+:root .date-block span {
+  color: #4a6bc8;
+}
+:root .date-block[data-tone="blue"] {
+  background: var(--paper);
+}
+:root .date-block[data-tone="blue"] span {
+  color: #2f5fd6;
+}
+:root .date-block[data-tone="warn"] {
+  background: #fff4dc;
+  color: #6b4300;
+}
+:root .date-block[data-tone="warn"] span {
+  color: #8a5a00;
+}
+:root .date-block[data-tone="bad"] {
+  background: #ffe5e2;
+  color: #8f1c13;
+}
+
+/* ---------- headings: the page title gets a soft glow ---------- */
+:root main h1,
+:root .hero h1,
+:root .doc-page h1 {
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.25);
+}
+:root .hl,
+:root .grad-text {
+  text-shadow: none;
+}
+
+/* ---------- light islands: things drawn as white paper keep dark text ---------- */
+/* The capture demo's browser window and saved card are pages, not glass. */
+.demo__browser,
+.demo__card,
+.mock__a,
+.paper {
+  --ink: #0f2466;
+  --ink-2: #2a3f80;
+  --ink-3: #4f629c;
+  --outline: rgba(15, 36, 102, 0.16);
+  --outline-v: rgba(15, 36, 102, 0.09);
+  --container: #eef3ff;
+  --container-high: #e3ebff;
+  --container-higher: #d6e2ff;
+  --white: #ffffff;
+  --primary: #2453c9;
+  --primary-tint: #e1eafe;
+  --ok: #1f7a5a;
+  --ok-tint: #d5ebe1;
+  color: var(--ink);
+}
+
+/* ---------- type: poster headlines, roomier body ---------- */
+body {
+  letter-spacing: 0;
+  word-spacing: 0.06em;
+  accent-color: #ffffff;
+}
+h1,
+h2,
+.display,
+.display--md {
+  word-spacing: 0.02em;
+}
+:root .hero h1,
+:root .doc-page h1,
+:root .display--md {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+:root .hero h1 {
+  line-height: 0.95;
+}
+:root .hero h1 .grad-text {
+  display: inline-block;
+  margin-top: 0.1em;
+  padding: 0.02em 0.16em 0.1em;
+}
+:root .h-sub,
+:root .question__prompt,
+:root .starter strong,
+:root .ext-hero__ways strong,
+:root .audience__grid strong,
+:root .mock--stats strong,
+:root .faq summary,
+:root .date-block strong {
+  font-weight: 700;
+}
+
+/* Toasts are small white boxes, never glass. */
+:root .toast {
+  border: 0;
+  background: var(--paper);
+  color: var(--on-pill);
+  font-weight: 600;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.25), 0 14px 36px -16px rgba(2, 10, 50, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .toast--bad {
+  background: #ffe5e2;
+  color: #8f1c13;
+}

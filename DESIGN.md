@@ -1,55 +1,61 @@
-# Sparrow design system: "Paper"
+# Sparrow design system: "Sky"
 
-Warm paper, near-black ink, and dark "night" panels lit from below by soft blue, cyan and brass glows. Calm, lots of space, light type. The earlier "Sky Glass" (midnight, liquid glass) and the orange identity before it are retired.
+A grainy sky that runs from night blue at the top to royal blue below, with a violet light beam and a pale glow in the corners. On it: frosted liquid-glass panels, white highlight boxes holding navy-to-blue gradient text, white buttons, and soft white glow on short headings. Headlines are heavy and tight like a poster. The white sparrow (the logo's wing shape) flies on a dotted trail.
 
-Tokens live in `sparrow/src/styles/tokens.css`. Change them there, not in components.
+"Paper" (warm paper and ink), "Sky Glass" (midnight) and the orange identity before them are retired.
+
+Tokens live in `sparrow/src/styles/tokens.css`. The glass, white-box and selected-state treatments live in `sparrow/src/styles/sky.css`, loaded last by `app.css` and `site.css`. Change them there, not in components.
 
 ## Color
 
 | Token | Value | Use |
 |---|---|---|
-| `--page` | `#f6f5f1` | Page background |
-| `--container` / `-high` / `-higher` | `#f1f0ea` / `#eae9e2` / `#e2e1da` | Quiet fills: chips, tags, segmented controls, inputs on paper |
-| `--white` | `#ffffff` | Cards |
-| `--ink` / `--ink-2` / `--ink-3` | `#161a18` / `#4a514c` / `#6b716c` | Text, secondary text, labels |
-| `--outline` / `--outline-v` | 12% / 7% ink | Borders |
-| `--night` / `--night-2` / `--on-dark` | `#0e1110` / `#181b19` / `#f2f0ea` | Night panels and text on them |
-| `--pill` | `#141715` | Primary buttons, selected chips, toasts |
-| `--primary` | `#2453c9` | Links, focus, the one blue accent |
-| `--glow-1` / `--glow-2` / `--glow-3` | `#6f9bff` / `#4fc8d8` / `#e8b86c` | Glows under night panels, the sparrow |
-| `--ok` / `--warn` / `--danger` (+ `-tint`) | green / amber / red | Status, always with an icon or a word |
+| `--sky-top` / `--sky-mid` / `--sky-low` / `--sky-pale` | `#08205f` / `#1141b8` / `#1f57d8` / `#9cc3ee` | The fixed sky behind every page (`body::before`), under fine grain (`body::after`) |
+| `--glass` / `--glass-strong` / `--glass-rim` / `--glass-shine` | white 17%→7% / 24%→12% / white 34% / inset top highlight | Cards, sheets, menus, the top bar, secondary buttons |
+| `--white` | white 10% | Plain card fill (older rules) |
+| `--page` | navy 32% | Wells and insets inside panels |
+| `--container` / `-high` / `-higher` | white 8% / 13% / 20% | Quiet fills: chips, segmented controls, tags |
+| `--paper` | `#ffffff` | The white box: primary buttons, selected tabs and chips, date blocks, toasts, keycaps, highlighted words |
+| `--on-pill` | `#1a3aa3` | Text on anything white |
+| `--grad-text` | `#1b3a9e` → `#3f6ee0` (top to bottom) | Words inside a white highlight box |
+| `--ink` / `--ink-2` / `--ink-3` | white / 88% / 76% | Text on the sky |
+| `--primary` | `#c7dcff` | Links, kickers, focus, the pale-sky accent |
+| `--ok` / `--warn` / `--danger` (+ `-tint`) | light green / amber / coral | Status on blue, always with an icon or a word |
 
 ## Type
 
-- **Google Sans Flex** (variable, self-hosted, OFL) for everything. Weights 400 to 500; headings at 400 with tight negative tracking (`h1` −1.2px).
-- **Google Sans Code** for keys (`kbd`), kickers and small labels in uppercase.
-- Scale: hero up to 84px, page titles 34 to 56px, section titles 26px, body 16px, small 14px, labels 12px.
-
-## Shape and space
-
-- Radii: fields 10px, small cards 16px, cards 24px, panels 32px, pills 999px.
-- Buttons are pills: primary black, secondary paper-gray, ghost outlined, quiet text-only.
-- Max width 1180px; gutters `clamp(16px, 5vw, 56px)`; sections breathe (72 to 140px apart on the landing page).
+- **Inter Tight** (variable, self-hosted, OFL) for headlines: weight 800, tracking −0.035em to −0.045em, tight leading. It stands in for Helvetica Now Display.
+- **Plus Jakarta Sans** (variable, self-hosted, OFL) for everything else; buttons and labels at 600 to 700. It stands in for Garet.
+- **Geist Mono** for keys (`kbd`) only.
+- Kickers: 12px, 700, uppercase, +0.08em, pale sky.
 
 ## Signature pieces
 
-- **Night panel** (`.night`): dark rounded panel with blurred blue/cyan/brass glows along the bottom. Used for the capture demo, the deadline card, the extension hero and calls to action.
-- **Keys** (`kbd`): white keycaps with a thicker bottom edge. "Shift Shift" is Sparrow's gesture and appears wherever capture is explained.
-- **The sparrow** (`Bird`): the logo's wing shape. It flies across the demo, onto pages in the extension, and drifts on the 404 page.
-- **Capture demo** (`ui/demo.jsx`, `styles/demo.css`, mirrored in `public/index.html`): one 8-second loop of keys, scan, flight and saved card. Reduced motion shows the finished state.
+- **White highlight box** (`.hl`, `.grad-text`): a white bar behind the words, the words in `--grad-text`. Used for the hero's second line and key phrases. One per screen.
+- **Liquid glass** (`.glass`, `.card`, sheets, menus): translucent white gradient, 1px white rim, inner top highlight, `backdrop-filter: blur(18px) saturate(140%)`. Dialogs and menus use darker blue glass so long text reads well.
+- **Deep panels** (`.night`): darker blue glass for the deadline card, the video stage and calls to action.
+- **Glow** (`.glow`, page `h1`s): soft white text-shadow on short headings, never on body text.
+- **Buttons**: primary is the white box with navy text; secondary and ghost are glass pills; danger is solid red with white text.
+- **The flight** (landing hero): the white sparrow at the top right with a soft glow and a dotted trail curving in from the left. Hidden under 900px.
+- **Light islands** (`.paper`, the demo browser, mock cards): white surfaces that reset the ink tokens to navy, for things drawn as real pages.
 
-## Layout
+## Shape and space
 
-- App: sticky translucent top bar with the brand, a segmented tab group (Opportunities, Answers, Colleges), the ⇧⇧ hint and the account menu. On phones the tabs move to a second row.
-- Opportunity page: main column (questions, checklist) and a sticky side column (deadline, details, notes) that stacks on narrow screens.
+- Radii: fields 12px, small cards 18px, cards 26px, panels 32px, pills 999px. White highlight boxes are square.
+- Max width 1180px; gutters `clamp(16px, 5vw, 56px)`.
 
 ## Motion
 
-- `--ease` `cubic-bezier(.165,.84,.44,1)`; entrances rise 10px over 0.55s, staggered.
-- Hover lifts cards by 2px. Everything respects `prefers-reduced-motion`.
+- `--ease` `cubic-bezier(.165,.84,.44,1)`; entrances rise 10px over 0.55s, staggered. The hero sparrow bobs slowly.
+- Everything respects `prefers-reduced-motion`.
 
 ## Accessibility
 
-- Text contrast meets WCAG AA on paper and on night panels (`--od-60` is the lowest used on dark).
-- Visible focus ring (`--ring`), skip link, focus moves to each page's `h1`, dialogs close with Escape and return focus.
+- White text on the sky and on glass meets WCAG AA; `--ink-3` (76%) is the lowest used for text.
+- Native controls follow `color-scheme: dark`; `option` lists are navy with white text.
+- Visible focus ring (white, `--ring`), skip link, focus moves to each page's `h1`, dialogs close with Escape and return focus.
 - No horizontal scrolling from 320px up (checked by the smoke test).
+
+## Extension
+
+- The toolbar menu (`extension/popup.css`) and the saved card on pages (`extension/content.js`) use the same sky, glass and white buttons.

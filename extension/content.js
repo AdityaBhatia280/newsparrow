@@ -267,34 +267,34 @@
     * { box-sizing: border-box; }
     .card {
       width: 320px; max-width: calc(100vw - 40px); padding: 16px 18px; border-radius: 18px;
-      background: linear-gradient(160deg, #0a1433, #142a66); color: #f2f0ea; font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
-      box-shadow: 0 24px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(242,240,234,.08);
+      background: linear-gradient(170deg, #08205f 0%, #1141b8 75%, #1f57d8 100%); color: #fff; font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
+      box-shadow: 0 24px 60px -20px rgba(2,10,50,.7), 0 0 0 1px rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.4);
       animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden;
     }
     .card::before { content: ""; position: absolute; inset: auto -20% -70% -20%; height: 120%; z-index: -1; filter: blur(22px); opacity: .7;
-      background: radial-gradient(40% 60% at 25% 70%, rgba(111,155,255,.45), transparent 70%), radial-gradient(36% 56% at 60% 80%, rgba(79,200,216,.35), transparent 70%), radial-gradient(34% 54% at 85% 72%, rgba(232,184,108,.35), transparent 70%); }
+      background: radial-gradient(40% 60% at 25% 70%, rgba(176,160,255,.4), transparent 70%), radial-gradient(40% 60% at 80% 80%, rgba(156,195,238,.45), transparent 70%); }
     .card { isolation: isolate; }
     .card.out { animation: sink .25s ease both; }
     .row { display: flex; align-items: center; gap: 10px; }
     .row strong { font-weight: 500; flex: 1; }
     .title { margin: 10px 0 8px; font-size: 16px; line-height: 1.3; }
     p { margin: 8px 0 0; }
-    .muted { color: rgba(242,240,234,.6); font-size: 13px; }
-    .warn { color: #f3c98a; font-size: 13px; }
+    .muted { color: rgba(232,240,255,.8); font-size: 13px; }
+    .warn { color: #ffd88a; font-size: 13px; }
     .warn a { color: inherit; }
     .facts { display: flex; flex-wrap: wrap; gap: 6px; }
-    .facts span { padding: 3px 9px; border-radius: 999px; background: rgba(242,240,234,.1); font-size: 12px; }
-    .facts .soft { color: rgba(242,240,234,.6); }
+    .facts span { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12); font-size: 12px; }
+    .facts .soft { color: rgba(232,240,255,.8); }
     .actions { margin-top: 12px; display: flex; gap: 8px; }
-    .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: linear-gradient(135deg, #2563eb, #60a5fa); color: #fff; font-weight: 500; font-size: 13px; text-decoration: none; }
+    .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1a3aa3; font-weight: 700; font-size: 13px; text-decoration: none; }
     .btn:hover { filter: brightness(1.08); }
-    .x { border: 0; background: none; color: rgba(242,240,234,.6); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+    .x { border: 0; background: none; color: rgba(232,240,255,.8); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
     .x:hover { color: #fff; }
     .ok, .bad { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; }
     .ok { background: #6ed6a0; color: #0e1110; }
     .bad { background: #ff6b6b; color: #0e1110; }
-    .spin { width: 16px; height: 16px; border: 2px solid rgba(242,240,234,.9); border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
-    .bird { position: fixed; right: 0; bottom: 0; width: 40px; color: #6f9bff; pointer-events: none; opacity: 0; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+    .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.95); border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    .bird { position: fixed; right: 0; bottom: 0; width: 40px; color: #fff; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 6px 12px rgba(2,10,50,.45)); }
     .bird svg { width: 100%; height: auto; display: block; }
     .bird.fly { animation: fly 1.1s cubic-bezier(.165,.84,.44,1) both; }
     .bird.land { animation: land .5s ease both; }
