@@ -16,12 +16,8 @@
       "destination": "/api?__path=:path*"
     },
     {
-      "source": "/app",
-      "destination": "/app.html"
-    },
-    {
       "source": "/app/:path*",
-      "destination": "/app.html"
+      "destination": "/app"
     }
   ],
   "headers": [
