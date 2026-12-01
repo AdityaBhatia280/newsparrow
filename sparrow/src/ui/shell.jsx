@@ -100,9 +100,9 @@ export function TopBar() {
           ))}
         </nav>
         <div class="topbar__end">
-          <a class="capture-hint" href="/app/extension" title="Double-tap Ctrl on any page to save it">
+          <a class="capture-hint" href="/app/extension" title="Press Ctrl + Shift on any page to save it">
             <kbd>Ctrl</kbd>
-            <kbd>Ctrl</kbd>
+            <kbd>Shift</kbd>
             <span>to capture</span>
           </a>
           <AvatarMenu />

@@ -1,4 +1,4 @@
-// End-to-end test of the real Chrome extension: loads extension/ into headless Chrome, double-taps Shift on an
+// End-to-end test of the real Chrome extension: loads extension/ into headless Chrome, presses Ctrl + Shift on an
 // opportunity page, and checks the capture arrives in Sparrow (in-process PGlite, fake sign-in, fake publik).
 // Needs port 4173 free (the extension only talks to Sparrow's own addresses). Run with: npm run test:extension
 import assert from "node:assert/strict";
@@ -116,16 +116,20 @@ try {
   );
   assert.equal(connected, true, "the extension accepted the token from Sparrow's page");
 
-  // On an opportunity page: double-tap Ctrl (the default key).
+  // On an opportunity page: Ctrl + Shift together (the default shortcut).
   await S("Page.navigate", { url: pageUrl });
   for (let i = 0; i < 50 && (await ev("document.readyState")) !== "complete"; i++) await sleep(100);
   await sleep(500);
-  const shift = (type) => S("Input.dispatchKeyEvent", { type, key: "Control", code: "ControlLeft", windowsVirtualKeyCode: 17, nativeVirtualKeyCode: 17, modifiers: type === "keyDown" ? 2 : 0 });
-  await shift("keyDown");
-  await shift("keyUp");
-  await sleep(120);
-  await shift("keyDown");
-  await shift("keyUp");
+  // CDP modifiers: 2 = Ctrl, 8 = Shift.
+  const key = (type, name, code, vk, modifiers) => S("Input.dispatchKeyEvent", { type, key: name, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  const ctrlShift = async (between = async () => {}) => {
+    await key("keyDown", "Control", "ControlLeft", 17, 2);
+    await key("keyDown", "Shift", "ShiftLeft", 16, 10);
+    await between();
+    await key("keyUp", "Shift", "ShiftLeft", 16, 2);
+    await key("keyUp", "Control", "ControlLeft", 17, 0);
+  };
+  await ctrlShift();
   for (let i = 0; i < 50 && !(await ev("!!document.getElementById('sparrow-capture-root')")); i++) await sleep(100);
   assert.equal(await ev("!!document.getElementById('sparrow-capture-root')"), true, "the sparrow appears on the page");
 
@@ -147,19 +151,23 @@ try {
   const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1);
   assert.match(sent.user.pageText, /Applications are due April 2, 2027/, "the page's own text was read");
 
-  // A shortcut like Ctrl+C is not a double-tap.
+  // Shortcuts like Ctrl+Shift+T or Ctrl+C don't capture, and neither does Ctrl or Shift alone.
   const before = (await h.db.query("select count(*)::int as n from captures")).at(0).n;
-  await shift("keyDown");
-  await S("Input.dispatchKeyEvent", { type: "keyDown", key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
-  await S("Input.dispatchKeyEvent", { type: "keyUp", key: "c", code: "KeyC", windowsVirtualKeyCode: 67, modifiers: 2 });
-  await shift("keyUp");
-  await shift("keyDown");
-  await shift("keyUp");
+  await ctrlShift(async () => {
+    await key("keyDown", "T", "KeyT", 84, 10);
+    await key("keyUp", "T", "KeyT", 84, 10);
+  });
+  await key("keyDown", "Control", "ControlLeft", 17, 2);
+  await key("keyDown", "c", "KeyC", 67, 2);
+  await key("keyUp", "c", "KeyC", 67, 2);
+  await key("keyUp", "Control", "ControlLeft", 17, 0);
+  await key("keyDown", "Shift", "ShiftLeft", 16, 8);
+  await key("keyUp", "Shift", "ShiftLeft", 16, 0);
   await sleep(1500);
-  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for Ctrl+C");
+  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for Ctrl+Shift+T, Ctrl+C or a lone key");
 
-  console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double-tap of Ctrl captures the page with its questions");
-  console.log("PASS Contact fields are skipped; shortcuts like Ctrl+C don't trigger a capture");
+  console.log("PASS The real extension loads, announces itself on Sparrow's site, and Ctrl + Shift captures the page with its questions");
+  console.log("PASS Contact fields are skipped; shortcuts like Ctrl+Shift+T and Ctrl+C don't trigger a capture");
 } finally {
   clearTimeout(guard);
   ws?.close();

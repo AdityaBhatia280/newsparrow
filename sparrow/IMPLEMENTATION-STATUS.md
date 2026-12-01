@@ -4,7 +4,7 @@ Sparrow was refocused on one job: **capture an opportunity, plan it, and answer 
 
 ## Built
 
-- **Chrome extension** (`extension/`, Manifest V3): double-tap Shift, Alt+Shift+S or the toolbar button; reads the page only when capturing; on-page sparrow and result card; popup with status, "Save this page" and the double-tap switch. Connects through "Connect this browser" on Sparrow's site (window.postMessage, same origin only). Packaged as `sparrow-extension.zip` by the build.
+- **Chrome extension** (`extension/`, Manifest V3): Ctrl + Shift (or a double-tap chosen in the menu), Alt+Shift+S or the toolbar button; reads the page only when capturing; on-page sparrow and result card; popup with status, "Save this page" and the shortcut picker. Connects through "Connect this browser" on Sparrow's site (window.postMessage, same origin only). Packaged as `sparrow-extension.zip` by the build.
 - **Server**:
   - Captures (extension, pasted link with SSRF-safe fetch, re-read).
   - AI page reading: the deadline must be quoted from the page; questions must appear on the page or in its form; contact details and key-like text are removed first.
@@ -26,7 +26,7 @@ Sparrow was refocused on one job: **capture an opportunity, plan it, and answer 
   - Cross-user negative tests, export and delete cascades.
   - The earlier auth, gate, telemetry and SSRF suites.
 - `npm test`: 14 browser checks pass. The full journey runs from the landing page to account deletion, every route at 1440 to 320 px, with no console errors.
-- `npm run test:extension`: the real extension loads in Chrome, connects through Sparrow's page, and a double-tap captures a page with its form questions (contact fields skipped). Typing capitals doesn't trigger it.
+- `npm run test:extension`: the real extension loads in Chrome, connects through Sparrow's page, and Ctrl + Shift captures a page with its form questions (contact fields skipped). Typing capitals doesn't trigger it.
 
 ## Before launch (owner)
 

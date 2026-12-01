@@ -1,4 +1,4 @@
-// An illustration of a capture, on a loop: double-tap Ctrl on a page, the sparrow sweeps across it,
+// An illustration of a capture, on a loop: Ctrl + Shift on a page, the sparrow sweeps across it,
 // and the opportunity lands in Sparrow with its deadline, steps and questions. The page shown is an example.
 import { useState } from "preact/hooks";
 import { Icon } from "./icons.jsx";
@@ -14,10 +14,10 @@ export function Bird({ class: cls = "bird" }) {
 
 export function CaptureDemo({ compact }) {
   return (
-    <div class={compact ? "demo demo--compact" : "demo"} role="img" aria-label="A student double-taps Ctrl on a program page and Sparrow saves it with its deadline, steps and essay question.">
+    <div class={compact ? "demo demo--compact" : "demo"} role="img" aria-label="A student presses Ctrl + Shift on a program page and Sparrow saves it with its deadline, steps and essay question.">
       <div class="demo__keys" aria-hidden="true">
         <kbd>Ctrl</kbd>
-        <kbd>Ctrl</kbd>
+        <kbd>Shift</kbd>
       </div>
       <div class="demo__browser" aria-hidden="true">
         <div class="demo__chrome">

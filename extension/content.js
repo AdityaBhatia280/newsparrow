@@ -1,4 +1,4 @@
-// Sparrow's content script. On every page it listens for a double-tap of Control (or the key chosen in the menu, the toolbar or the shortcut),
+// Sparrow's content script. On every page it listens for Ctrl + Shift (or the double-tap chosen in the menu, the toolbar or Alt+Shift+S),
 // and only then reads the page: its address, title, visible text and the questions in its forms.
 // On Sparrow's own site it also lets the "Connect this browser" button hand this extension its token.
 (() => {
@@ -24,23 +24,35 @@
     window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
   }
 
-  // ---------- double-tap (Control by default; Shift, Alt or Command in the extension's menu) ----------
-  let doubleTap = true;
-  let tapKey = "Control";
+  // ---------- the keyboard shortcut: Ctrl + Shift together by default; or a double-tap of Ctrl, Shift, Alt or Command ----------
+  const CHORD = "Control+Shift";
+  let doubleTap = true; // the shortcut is on (the setting keeps its first name)
+  let tapKey = CHORD;
   chrome.storage.local
-    .get({ doubleTap: true, tapKey: "Control" })
-    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey)))
+    .get({ doubleTap: true, tapKey: CHORD })
+    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey || CHORD)))
     .catch(() => {});
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.doubleTap) doubleTap = changes.doubleTap.newValue !== false;
-    if (changes.tapKey) tapKey = changes.tapKey.newValue || "Control";
+    if (changes.tapKey) tapKey = changes.tapKey.newValue || CHORD;
   });
+  const fire = () => doubleTap && !onSparrow && run();
 
+  // Ctrl + Shift: pressed together, then released, with no other key in between. It fires on release,
+  // so shortcuts like Ctrl+Shift+T keep working.
+  let armed = false;
+  // Double-tap: the same key twice within 400 ms, nothing else in between.
   let lastTap = 0;
-  let clean = false; // no other key since the last tap
+  let clean = false;
   window.addEventListener(
     "keydown",
     (e) => {
+      if (tapKey === CHORD) {
+        const modifier = e.key === "Control" || e.key === "Shift";
+        if (!modifier || e.altKey || e.metaKey) armed = false;
+        else if (!e.repeat && e.ctrlKey && e.shiftKey) armed = true;
+        return;
+      }
       if (e.key !== tapKey) {
         clean = false;
         lastTap = 0;
@@ -51,7 +63,7 @@
       if (clean && now - lastTap < 400) {
         lastTap = 0;
         clean = false;
-        if (doubleTap && !onSparrow) run();
+        fire();
         return;
       }
       lastTap = now;
@@ -59,7 +71,17 @@
     },
     true,
   );
-  window.addEventListener("mousedown", () => (clean = false), true);
+  window.addEventListener(
+    "keyup",
+    (e) => {
+      if (tapKey !== CHORD || !armed || (e.key !== "Control" && e.key !== "Shift")) return;
+      armed = false;
+      fire();
+    },
+    true,
+  );
+  window.addEventListener("mousedown", () => ((clean = false), (armed = false)), true);
+  window.addEventListener("blur", () => ((clean = false), (armed = false))); // the window itself losing focus
 
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     if (message?.type === "sparrow:run-capture") {

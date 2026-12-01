@@ -1,15 +1,17 @@
-// The toolbar popup: connection status, "Save this page", and the double-tap key.
+// The toolbar popup: connection status, "Save this page", and the keyboard shortcut.
 const view = document.getElementById("view");
 const send = (message) => chrome.runtime.sendMessage(message);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const mac = /Mac/.test(navigator.platform);
+const ctrl = mac ? "Control" : "Ctrl";
+const NAMES = { Control: ctrl, Shift: "Shift", Alt: mac ? "Option" : "Alt", Meta: mac ? "Command" : "Windows key" };
 const KEYS = [
-  ["Control", mac ? "Control (⌃)" : "Ctrl"],
-  ["Shift", "Shift"],
-  ["Alt", mac ? "Option (⌥)" : "Alt"],
-  ["Meta", mac ? "Command (⌘)" : "Windows key"],
+  ["Control+Shift", `${ctrl} + Shift together`],
+  ...["Control", "Shift", "Alt", "Meta"].map((k) => [k, `Double-tap ${NAMES[k]}`]),
 ];
-const keyLabel = (k) => (KEYS.find(([id]) => id === k) || KEYS[0])[1].replace(/ \(.\)$/, "");
+/** The shortcut in a sentence, as HTML. */
+const howTo = (k) =>
+  !k || k === "Control+Shift" ? `press <kbd>${ctrl}</kbd> + <kbd>Shift</kbd>` : `double-tap <kbd>${esc(NAMES[k] || ctrl)}</kbd>`;
 
 async function render() {
   const s = await send({ type: "sparrow:status" }).catch(() => null);
@@ -17,12 +19,11 @@ async function render() {
     view.innerHTML = `<p class="warn">Sparrow didn't respond. Try reopening this menu.</p>`;
     return;
   }
-  const key = keyLabel(s.tapKey);
   if (!s.connected) {
     view.innerHTML = `
       <p>Connect this browser to your Sparrow account to start saving opportunities.</p>
       <a class="btn" href="${esc(s.apiOrigin)}/app/extension" target="_blank" rel="noopener">Connect Sparrow</a>
-      <p class="muted">Then double-tap <kbd>${esc(key)}</kbd> on any opportunity page.</p>`;
+      <p class="muted">Then ${howTo(s.tapKey)} on any opportunity page.</p>`;
     return;
   }
   const name = s.me?.name ? `, ${esc(s.me.name)}` : "";
@@ -31,9 +32,9 @@ async function render() {
     <p>Hi${name}. Save this page with its deadline and questions.</p>
     <button class="btn" id="save" type="button">Save this page</button>
     <div class="card">
-      <label class="switch"><span>Double-tap to save</span><input id="double" type="checkbox" ${s.doubleTap !== false ? "checked" : ""} /></label>
-      <label class="switch"><span>Key</span>
-        <select id="key">${KEYS.map(([id, label]) => `<option value="${id}" ${id === (s.tapKey || "Control") ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
+      <label class="switch"><span>Keyboard shortcut</span><input id="double" type="checkbox" ${s.doubleTap !== false ? "checked" : ""} /></label>
+      <label class="switch"><span>Shortcut</span>
+        <select id="key">${KEYS.map(([id, label]) => `<option value="${id}" ${id === (s.tapKey || "Control+Shift") ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       </label>
       <span class="muted">Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>. <a href="#" id="shortcuts">Change shortcut</a></span>
     </div>

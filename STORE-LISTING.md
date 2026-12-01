@@ -21,18 +21,18 @@ They contain the same code as the site's downloads, without the local test addre
 ### Listing text
 
 - **Name:** Sparrow: save opportunities
-- **Summary** (132 characters max): Double-tap Ctrl on any program, competition or scholarship page to save it with its deadline, steps and application questions.
+- **Summary** (132 characters max): Press Ctrl + Shift on any program, competition or scholarship page to save it with its deadline, steps and application questions.
 - **Category:** Productivity (or Education)
 - **Language:** English
 - **Description:**
 
-> Found a summer program, competition or scholarship? Double-tap Ctrl and Sparrow saves it.
+> Found a summer program, competition or scholarship? Press Ctrl + Shift and Sparrow saves it.
 >
 > Sparrow reads the page you're on and pulls out what you need: the deadline (quoted from the page), the steps to apply, and every essay or short-answer question in the application. It all lands in your Sparrow list at sparrow.college, with a checklist and an "Add to Google Calendar" button.
 >
 > Then answer the questions applications keep asking once, in your answer bank. Sparrow drafts each new application's answers from your own words, never invented ones. You edit, copy and submit; Sparrow never fills in or submits anything for you.
 >
-> • Double-tap Ctrl (or pick Shift, Alt or Command), press Alt+Shift+S, or click the toolbar button
+> • Press Ctrl + Shift (or pick a double-tap of Ctrl, Shift, Alt or Command), press Alt+Shift+S, or click the toolbar button
 > • Reads a page only when you capture it
 > • Contact details are removed before AI sees anything, and AI is optional
 > • Works with a free Sparrow account at sparrow.college
@@ -43,7 +43,7 @@ They contain the same code as the site's downloads, without the local test addre
 - **Permission justifications:**
   - `storage`: keeps the user's Sparrow connection and their choice of capture key.
   - `activeTab` and `scripting`: when the user clicks the toolbar button or presses the shortcut on a page opened before Sparrow was installed, Sparrow adds its capture script to that one tab.
-  - **Host permission and content script on all sites:** Sparrow listens for the user's double-tap on whatever page they're viewing, and only then reads that page. It sends nothing until the user captures.
+  - **Host permission and content script on all sites:** Sparrow listens for the user's shortcut (Ctrl + Shift) on whatever page they're viewing, and only then reads that page. It sends nothing until the user captures.
   - **Host permission for sparrow.college:** sends captures to the user's own Sparrow account.
 - **Remote code:** No. All code is in the package.
 - **Data usage:** check **Website content**, collected only when the user captures a page. Also check the three certifications: not sold, not used for unrelated purposes, not used for creditworthiness.

@@ -251,7 +251,7 @@ try {
     });
   })()`);
   await clickText("button", "Connect this browser");
-  await wait(`document.body.innerText.includes("Connected. Double-tap")`, "connected");
+  await wait(`document.body.innerText.includes("Connected. Press")`, "connected");
   await wait(`document.querySelectorAll(".conn-list li").length === 1`, "connection listed");
   await shot("10-extension");
   const token = await ev("window.__sparrowToken");
