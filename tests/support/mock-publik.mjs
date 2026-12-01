@@ -94,6 +94,7 @@ export async function startMockPublik() {
       return json(200, {
         claim_state: person.claimed ? "claimed" : "anonymous",
         claim_url: "https://publikhq.com/fixture-claim",
+        embed_url: "https://publikhq.com/embed/claim/fixture",
         plan: person.plan === "none" ? { kind: "none", label: null } : { kind: "plan", label: "Fixture plan" },
         balance_micros: person.plan === "none" ? 0 : 100,
         remaining_percent: 84,

@@ -189,10 +189,13 @@ try {
   await wait(`!!document.querySelector('a[href*="fixture-claim"]')`, "claim link");
   assert.ok((await text()).includes("Skip for now and use Sparrow without AI"), "the free path is offered");
   assert.match(await ev(`document.querySelector('a[href*="fixture-claim"]').href`), /return_to=/);
-  await ev(`(() => { const a = document.querySelector('a[href*="fixture-claim"]'); a.addEventListener("click", (e) => e.preventDefault()); a.click(); })()`);
+  assert.equal(await ev(`document.querySelector('a[href*="fixture-claim"]').target`), "_self", "the claim link never opens a new tab");
+  // publik's frame (embed.js) is stood in for: it gets the embed URL and reports the person signed in.
   h.provider.claimAll();
+  await ev(`(() => { window.Publik = { signIn: async (o) => ((window.__publikEmbedUrl = o.embedUrl), { signedIn: true }) }; const a = document.querySelector('a[href*="fixture-claim"]'); a.addEventListener("click", (e) => e.preventDefault()); a.click(); })()`);
   await wait(`!!document.querySelector(".wizard")`, "onboarding after claim", 120);
-  passed.push("Gate polls publik and continues once signed in");
+  assert.equal(await ev(`window.__publikEmbedUrl`), "https://publikhq.com/embed/claim/fixture");
+  passed.push("Gate opens publik's frame (no new tab) and continues once signed in");
 
   // ---------- onboarding ----------
   await type("input[autocomplete=given-name]", "");
