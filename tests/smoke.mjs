@@ -389,7 +389,13 @@ try {
   await clickText(".menu [role=menuitem]", "Dark blue mode");
   assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "the account menu switches back to dark blue");
   assert.equal(await ev(`(() => { try { return localStorage.getItem("sparrow.theme"); } catch { return "x"; } })()`), null, "dark blue clears the saved choice");
-  passed.push("Light mode: chosen in Settings, applied at once, kept after a reload, switched back from the account menu");
+  // The sun next to the logo switches in one click, on every app page.
+  await click(".topbar .theme-toggle");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "light", "the top bar's toggle turns on light mode");
+  await shot("20e-topbar-light");
+  await click(".topbar .theme-toggle");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "and back to dark blue");
+  passed.push("Light mode: top-bar toggle, Settings and account menu; applied at once and kept after a reload");
 
   // ---------- every route at five widths ----------
   const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/extension", "/app/settings", "/app/nope"];

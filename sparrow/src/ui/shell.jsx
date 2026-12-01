@@ -91,10 +91,21 @@ export function TopBar() {
   return (
     <header class="topbar">
       <div class="topbar__inner">
-        <a class="brand" href="/app" aria-label="Sparrow, your opportunities">
-          <Mark />
-          <span>Sparrow</span>
-        </a>
+        <div class="topbar__start">
+          <a class="brand" href="/app" aria-label="Sparrow, your opportunities">
+            <Mark />
+            <span>Sparrow</span>
+          </a>
+          <button
+            type="button"
+            class="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme.value === "light" ? "Switch to dark blue" : "Switch to light mode"}
+            title={theme.value === "light" ? "Switch to dark blue" : "Switch to light mode"}
+          >
+            <Icon name={theme.value === "light" ? "moon" : "sun"} />
+          </button>
+        </div>
         <nav class="tabs" aria-label="Sparrow">
           {TABS.map(([text, href, icon, active, badge]) => (
             <a key={href} href={href} class="tabs__item" aria-current={active(path) ? "page" : undefined}>
