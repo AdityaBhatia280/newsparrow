@@ -124,6 +124,13 @@ try {
   await S("Page.navigate", { url });
   await wait(`document.querySelector("#hero-title")?.textContent.includes("Sparrow keeps it")`, "landing hero");
   await shot("01-landing");
+  // The sun on the site's top bar switches to light mode and back.
+  await click("[data-theme-toggle]");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "light", "the site's toggle turns on light mode");
+  await sleep(200);
+  await shot("01b-landing-light");
+  await click("[data-theme-toggle]");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "and back to dark blue");
   await viewport(390);
   await sleep(300);
   await shot("01-landing-phone");
@@ -360,6 +367,29 @@ try {
   await wait(`!!document.querySelector(".settings__grid")`, "settings");
   await shot("20-settings");
   passed.push("Settings render");
+
+  // ---------- light mode: chosen in Settings, kept after a reload, back to dark blue from the account menu ----------
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "dark blue is the default");
+  await clickText("#appearance .segmented button", "Light");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "light", "light mode applies right away");
+  assert.equal(await ev(`getComputedStyle(document.body).color`), "rgb(15, 36, 102)", "text turns navy in light mode");
+  await shot("20b-settings-light");
+  await S("Page.reload");
+  await wait(`!!document.querySelector(".settings__grid")`, "settings after reload");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "light", "light mode is remembered after a reload");
+  await go("/app");
+  await wait(`!!document.querySelector("#main h1")`, "list in light mode");
+  await sleep(400);
+  await shot("20c-list-light");
+  await go(`/app/o/${capture.id}`);
+  await wait(`!!document.querySelector(".deadline-card, .question")`, "opportunity in light mode");
+  await sleep(400);
+  await shot("20d-opportunity-light");
+  await click(".avatar-btn");
+  await clickText(".menu [role=menuitem]", "Dark blue mode");
+  assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "the account menu switches back to dark blue");
+  assert.equal(await ev(`(() => { try { return localStorage.getItem("sparrow.theme"); } catch { return "x"; } })()`), null, "dark blue clears the saved choice");
+  passed.push("Light mode: chosen in Settings, applied at once, kept after a reload, switched back from the account menu");
 
   // ---------- every route at five widths ----------
   const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/extension", "/app/settings", "/app/nope"];

@@ -1,0 +1,221 @@
+/* Light mode: white and pale sky instead of the dark-blue sky. Chosen by the student (html[data-theme="light"],
+   set by /theme.js before paint). The highlight boxes flip to navy with white text; deep panels (.night) stay
+   dark blue as accents. Loaded after sky.css; :root[data-theme="light"] outranks its :root rules. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --page: rgba(27, 58, 163, 0.05);
+  --container: rgba(27, 58, 163, 0.06);
+  --container-high: rgba(27, 58, 163, 0.1);
+  --container-higher: rgba(27, 58, 163, 0.16);
+  --white: rgba(255, 255, 255, 0.72);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.7) 100%);
+  --glass-strong: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.88) 100%);
+  --glass-rim: rgba(27, 58, 163, 0.14);
+  --glass-shine: inset 0 1px 0 #ffffff;
+  --paper: #1b3aa3; /* the highlight box turns navy */
+  --pill: #1b3aa3;
+  --on-pill: #ffffff;
+  --grad-text: linear-gradient(180deg, #ffffff 0%, #dbe8ff 100%);
+
+  --ink: #0f2466;
+  --ink-2: #2b4080;
+  --ink-3: #4c5f98;
+  --outline: rgba(15, 36, 102, 0.18);
+  --outline-v: rgba(15, 36, 102, 0.1);
+
+  --primary: #2453c9;
+  --primary-hover: #1b3aa3;
+  --primary-tint: #e1eafe;
+
+  --grad-blue: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+  --grad-night: linear-gradient(160deg, #0b2a86 0%, #1a4fd0 100%);
+  --blue-glow: 0 12px 30px -14px rgba(27, 58, 163, 0.45);
+  --glow-text: none;
+  --brass: #8a5a00;
+  --brass-tint: #f6e7c9;
+
+  --ok: #1f7a5a;
+  --ok-tint: #d5ebe1;
+  --warn: #8a5a00;
+  --warn-tint: #f6e7c9;
+  --danger: #b42318;
+  --danger-tint: #fce8e6;
+
+  --shadow: inset 0 1px 0 #ffffff, 0 18px 40px -26px rgba(27, 58, 163, 0.35);
+  --shadow-lift: inset 0 1px 0 #ffffff, 0 26px 50px -24px rgba(27, 58, 163, 0.45);
+  --ring: 0 0 0 2px #ffffff, 0 0 0 4px #2453c9;
+}
+
+/* Deep panels keep the dark-blue look, so everything inside them uses the dark tokens. */
+:root[data-theme="light"] .night,
+:root[data-theme="light"] .connect-banner {
+  --ink: #ffffff;
+  --ink-2: rgba(255, 255, 255, 0.88);
+  --ink-3: rgba(232, 240, 255, 0.78);
+  --outline: rgba(255, 255, 255, 0.26);
+  --outline-v: rgba(255, 255, 255, 0.14);
+  --container: rgba(255, 255, 255, 0.08);
+  --container-high: rgba(255, 255, 255, 0.13);
+  --container-higher: rgba(255, 255, 255, 0.2);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --glass-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 100%);
+  --glass-rim: rgba(255, 255, 255, 0.34);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --paper: #ffffff;
+  --pill: #ffffff;
+  --on-pill: #1a3aa3;
+  --grad-text: linear-gradient(180deg, #1b3a9e 0%, #3f6ee0 100%);
+  --primary: #c7dcff;
+  --primary-tint: rgba(199, 220, 255, 0.16);
+  --glow-text: 0 0 18px rgba(255, 255, 255, 0.55), 0 0 2px rgba(255, 255, 255, 0.9);
+  --ok: #8df2c6;
+  --warn: #ffd88a;
+  --danger: #ffb8b0;
+  color: #ffffff;
+}
+
+/* ---------- the background: white at the top, pale sky below, with faint blue and violet light ---------- */
+:root[data-theme="light"] body {
+  background: #f4f8ff;
+}
+:root[data-theme="light"] body::before {
+  background:
+    radial-gradient(26% 50% at 24% -6%, rgba(150, 130, 255, 0.16), transparent 70%),
+    radial-gradient(50% 36% at 100% 100%, rgba(120, 160, 240, 0.28), transparent 72%),
+    radial-gradient(60% 40% at 0% 100%, rgba(156, 195, 238, 0.3), transparent 70%),
+    linear-gradient(180deg, #fbfdff 0%, #eef4ff 50%, #dfeaff 100%);
+}
+:root[data-theme="light"] body::after {
+  opacity: 0.05;
+  mix-blend-mode: normal;
+  filter: invert(1);
+}
+:root[data-theme="light"] option,
+:root[data-theme="light"] optgroup {
+  background: #ffffff;
+  color: #0f2466;
+}
+
+/* ---------- bars, dialogs, menus ---------- */
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .site-nav,
+:root[data-theme="light"] .landing .site-nav {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.74));
+  box-shadow: inset 0 -1px 0 rgba(15, 36, 102, 0.1);
+}
+:root[data-theme="light"] .sheet__panel,
+:root[data-theme="light"] .menu {
+  background: linear-gradient(180deg, #ffffff, #f5f8ff);
+}
+
+/* ---------- buttons ---------- */
+:root[data-theme="light"] .btn--primary,
+:root[data-theme="light"] .btn--blue {
+  box-shadow: var(--blue-glow);
+}
+:root[data-theme="light"] .btn--primary:hover:not(:disabled),
+:root[data-theme="light"] .btn--blue:hover:not(:disabled) {
+  box-shadow: 0 14px 30px -12px rgba(27, 58, 163, 0.6);
+}
+:root[data-theme="light"] .night .btn--primary,
+:root[data-theme="light"] .connect-banner .btn--primary {
+  box-shadow: 0 12px 28px -14px rgba(2, 10, 50, 0.75);
+}
+
+/* ---------- fields ---------- */
+:root[data-theme="light"] .input,
+:root[data-theme="light"] .textarea,
+:root[data-theme="light"] .select,
+:root[data-theme="light"] .pill-select select,
+:root[data-theme="light"] .question__draft {
+  border-color: var(--outline);
+  background-color: #ffffff;
+  color: var(--ink);
+}
+:root[data-theme="light"] .input:focus,
+:root[data-theme="light"] .textarea:focus,
+:root[data-theme="light"] .select:focus,
+:root[data-theme="light"] .question__draft:focus {
+  border-color: var(--primary);
+  background-color: #ffffff;
+}
+:root[data-theme="light"] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232b4080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"] .input::placeholder,
+:root[data-theme="light"] .textarea::placeholder,
+:root[data-theme="light"] .question__draft::placeholder {
+  color: #7f8db8;
+}
+:root[data-theme="light"] .deadline-card .input {
+  background-color: var(--night-2);
+  border-color: var(--od-22);
+  color: var(--on-dark);
+}
+
+/* ---------- small boxes ---------- */
+:root[data-theme="light"] .date-block span,
+:root[data-theme="light"] .date-block[data-tone="blue"] span {
+  color: rgba(255, 255, 255, 0.78);
+}
+:root[data-theme="light"] kbd,
+:root[data-theme="light"] .kbd {
+  border: 1px solid rgba(15, 36, 102, 0.2);
+  border-bottom: 2px solid rgba(15, 36, 102, 0.3);
+  background: #ffffff;
+  color: #1b3aa3;
+}
+:root[data-theme="light"] .toast {
+  box-shadow: 0 14px 36px -16px rgba(27, 58, 163, 0.55);
+}
+
+/* ---------- headings and the landing flight ---------- */
+:root[data-theme="light"] main h1,
+:root[data-theme="light"] .hero h1,
+:root[data-theme="light"] .doc-page h1 {
+  text-shadow: none;
+}
+:root[data-theme="light"] .hero__bird {
+  fill: #1f4fd1;
+  filter: drop-shadow(0 0 14px rgba(31, 79, 209, 0.35));
+}
+:root[data-theme="light"] .hero__trail {
+  stroke: rgba(31, 79, 209, 0.45);
+}
+
+/* ---------- the switch on the site's top bar (both themes) ---------- */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--glass-rim);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--ink);
+  box-shadow: var(--glass-shine);
+  cursor: pointer;
+  transition: background 0.2s var(--ease);
+}
+.theme-toggle:hover {
+  background: var(--glass-strong);
+}
+.theme-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.theme-toggle__moon,
+:root[data-theme="light"] .theme-toggle__sun {
+  display: none;
+}
+:root[data-theme="light"] .theme-toggle__moon {
+  display: block;
+}

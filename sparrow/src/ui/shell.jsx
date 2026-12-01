@@ -4,6 +4,7 @@ import { api } from "../lib/api.js";
 import { initials } from "../lib/format.js";
 import { navigate, route } from "../lib/router.js";
 import { refreshSession, session } from "../lib/store.js";
+import { theme, toggleTheme } from "../lib/theme.js";
 import { Icon, Mark } from "./icons.jsx";
 
 // Leaving the demo: forget it for this tab and go to sign-in.
@@ -70,6 +71,10 @@ function AvatarMenu() {
             <Icon name="info" />
             Help
           </a>
+          <button type="button" role="menuitem" onClick={toggleTheme}>
+            <Icon name={theme.value === "light" ? "moon" : "sun"} />
+            {theme.value === "light" ? "Dark blue mode" : "Light mode"}
+          </button>
           <hr />
           <button type="button" role="menuitem" onClick={signOut}>
             <Icon name="log-out" />

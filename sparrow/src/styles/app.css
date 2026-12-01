@@ -3,6 +3,7 @@
 @import "./components.css";
 @import "./demo.css";
 @import "./sky.css";
+@import "./light.css";
 
 /* ---------- frame ---------- */
 .brand {

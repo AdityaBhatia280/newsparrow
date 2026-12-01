@@ -56,6 +56,13 @@ Tokens live in `sparrow/src/styles/tokens.css`. The glass, white-box and selecte
 - Visible focus ring (white, `--ring`), skip link, focus moves to each page's `h1`, dialogs close with Escape and return focus.
 - No horizontal scrolling from 320px up (checked by the smoke test).
 
+## Light mode
+
+- Students can switch to light mode: the sun button on the site's top bar, "Light mode" in the account menu, or Settings → Appearance. Dark blue stays the default.
+- The choice is kept in this browser (`localStorage` "sparrow.theme"). `/theme.js` runs in every page's head and sets `html[data-theme]` before the page draws, so there is no flash.
+- `sparrow/src/styles/light.css` overrides the tokens under `:root[data-theme="light"]`: a white-to-pale-sky background, white frosted cards, navy text, and the highlight boxes flipped to navy with white text. Deep panels (`.night`, the connect banner) stay dark blue and reset the dark tokens inside them.
+- New colors go in both places: a token in `tokens.css` and its light value in `light.css`.
+
 ## Extension
 
 - The toolbar menu (`extension/popup.css`) and the saved card on pages (`extension/content.js`) use the same sky, glass and white buttons.

@@ -6,7 +6,8 @@ import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { useWallet } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { INTERESTS, STATES } from "../../../shared/taxonomy.mjs";
-import { Button, ChipGroup, Field, Glass, Notice, PageHead, Ring, SelectField, Switch, TextField } from "../ui/kit.jsx";
+import { Button, ChipGroup, Field, Glass, Notice, PageHead, Ring, Segmented, SelectField, Switch, TextField } from "../ui/kit.jsx";
+import { setTheme, theme } from "../lib/theme.js";
 
 export function Settings() {
   useTitle("Settings");
@@ -197,6 +198,20 @@ export function Settings() {
             onChange={setUsage}
             label="Count my visits for publik"
             description="Sends “opened” and “still here” pings with no content, so publik can count Sparrow's users. You can turn it off any time."
+          />
+        </Glass>
+
+        <Glass pad="lg" class="stack" id="appearance">
+          <h2 class="h-sub">Appearance</h2>
+          <p class="muted small">Dark blue is Sparrow's sky. Light mode is white with blue accents. This browser remembers your choice.</p>
+          <Segmented
+            label="Color theme"
+            value={theme.value}
+            onChange={setTheme}
+            options={[
+              { id: "sky", label: "Dark blue" },
+              { id: "light", label: "Light" },
+            ]}
           />
         </Glass>
 
