@@ -1,4 +1,4 @@
-// The workspace frame: a quiet top bar with Sparrow's two places, and the account menu.
+// The workspace frame: a quiet top bar with Sparrow's places, and the account menu.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
 import { initials } from "../lib/format.js";
@@ -17,6 +17,7 @@ function leaveDemo() {
 const TABS = [
   ["Opportunities", "/app", "bookmark", (p) => p === "/app" || p.startsWith("/app/o/")],
   ["Answers", "/app/answers", "message", (p) => p.startsWith("/app/answers")],
+  ["Extracurriculars", "/app/extracurriculars", "compass", (p) => p.startsWith("/app/extracurriculars"), "Soon"],
 ];
 
 function AvatarMenu() {
@@ -90,10 +91,11 @@ export function TopBar() {
           <span>Sparrow</span>
         </a>
         <nav class="tabs" aria-label="Sparrow">
-          {TABS.map(([text, href, icon, active]) => (
+          {TABS.map(([text, href, icon, active, badge]) => (
             <a key={href} href={href} class="tabs__item" aria-current={active(path) ? "page" : undefined}>
               <Icon name={icon} />
               <span>{text}</span>
+              {badge && <span class="tabs__badge">{badge}</span>}
             </a>
           ))}
         </nav>

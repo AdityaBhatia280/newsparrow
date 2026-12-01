@@ -8,13 +8,15 @@ import { normalize, plural, timeAgo } from "../lib/format.js";
 import { useApi, useTitle } from "../lib/hooks.js";
 import { confirmAction, toast } from "../lib/store.js";
 import { Icon } from "../ui/icons.jsx";
+import { ResumeSheet } from "./resume.jsx";
 import { Button, Empty, Notice, SelectField, Sheet, Skeleton, Tag, TextField } from "../ui/kit.jsx";
 
 const categoryLabel = (id) => ANSWER_CATEGORIES.find((c) => c.id === id)?.label || "Other";
 
 export function Answers() {
   useTitle("Answer bank");
-  const { data, error, loading, setData } = useApi("/api/answers");
+  const { data, error, loading, setData, reload } = useApi("/api/answers");
+  const [resume, setResume] = useState(false);
   const [editing, setEditing] = useState(null); // null, or an answer (new ones have no id)
   const items = data?.items || [];
   const answered = new Set(items.map((a) => normalize(a.title)));
@@ -38,9 +40,14 @@ export function Answers() {
           <h1 tabIndex={-1}>Your answers, in your words</h1>
           <p class="lead">Most applications ask the same few questions. Answer them once here, and Sparrow drafts each new application from them.</p>
         </div>
-        <Button icon="plus" onClick={() => setEditing({ category: "other", title: "", body: "" })}>
-          New answer
-        </Button>
+        <div class="row">
+          <Button variant="secondary" icon="file-text" onClick={() => setResume(true)}>
+            Import resume
+          </Button>
+          <Button icon="plus" onClick={() => setEditing({ category: "other", title: "", body: "" })}>
+            New answer
+          </Button>
+        </div>
       </header>
 
       {error && <Notice tone="bad">{error.message}</Notice>}
@@ -105,6 +112,7 @@ export function Answers() {
         ))
       )}
 
+      <ResumeSheet open={resume} onClose={() => setResume(false)} onAdded={reload} />
       <AnswerSheet answer={editing} onClose={() => setEditing(null)} onSaved={saved} onRemoved={removed} />
     </div>
   );

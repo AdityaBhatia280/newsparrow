@@ -57,6 +57,16 @@ export async function startMockPublik() {
         picks: ops.map((o, i) => ({ index: o.index, url: i === 0 ? o.results[0]?.url ?? null : i === 1 ? "https://invented.example/apply" : null })),
       };
     }
+    if (system.includes("turn a high school student's resume")) {
+      const t = user.resumeText || "";
+      const line = t.split("\n").find((l) => /robotics/i.test(l)) || "";
+      return {
+        answers: [
+          { category: "activity", title: "Robotics Club captain", body: "I led our robotics club's build team.", quote: line.trim() },
+          { category: "activity", title: "Invented Olympiad gold", body: "I won a gold medal.", quote: "this sentence is not in the resume" },
+        ],
+      };
+    }
     return { error: "unknown fixture prompt" };
   }
 

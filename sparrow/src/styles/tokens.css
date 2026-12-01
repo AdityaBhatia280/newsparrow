@@ -1,5 +1,5 @@
 /* Sparrow "Paper": warm paper, near-black ink, and dark "night" panels lit by soft blue, cyan and brass glows.
-   One variable sans (Geist) at light weights, its mono for keys and small labels. Fonts are self-hosted (OFL). */
+   Instrument Serif for big headlines (italic for accents), Geist for everything else, Geist Mono for keys and labels. Fonts are self-hosted (OFL). */
 
 @font-face {
   font-family: "Geist";
@@ -13,6 +13,21 @@
   src: url("/fonts/geist-mono-variable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
   font-display: swap;
 }
 
@@ -69,6 +84,7 @@
 
   /* type */
   --f: "Geist", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --mono: "Geist Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 
   /* shape */

@@ -273,6 +273,33 @@ try {
   const capture = (await captured.json()).capture;
   passed.push("The extension connects by token and captures pages");
 
+  // ---------- the "Save to Sparrow" bookmark (no extension) ----------
+  await go("/app/extension");
+  await wait(`!!document.querySelector(".bookmarklet")`, "bookmark button");
+  const bookmark = await ev(`document.querySelector(".bookmarklet").getAttribute("href")`);
+  assert.match(bookmark, /^javascript:/);
+  // Run the bookmark on an application page (served by the test site), catching the window it opens.
+  await S("Page.navigate", { url: url + "/privacy" });
+  await wait(`document.readyState === "complete"`, "a page to save");
+  const opened = await ev(`(() => {
+    document.title = "Coastal Ecology Fellowship";
+    document.body.insertAdjacentHTML("beforeend", '<form><label for="why">Why do you want to study the ocean? (250 words)</label><textarea id="why"></textarea></form>');
+    let target = null;
+    window.open = (u) => ((target = u), null);
+    eval(decodeURIComponent(${JSON.stringify(bookmark.replace(/^javascript:/, ""))}));
+    return target;
+  })()`);
+  assert.match(opened, /\/app\/clip#/, "the bookmark opens Sparrow's save window");
+  await S("Page.navigate", { url: opened });
+  await wait(`/saved to sparrow/i.test(document.body.innerText)`, "saved from the bookmark");
+  await shot("10b-bookmark-saved");
+  const [clipped] = await h.db.query("select id from captures where url = $1", [url + "/privacy"]);
+  assert.ok(clipped, "the bookmark saved the page");
+  const clipQuestions = await h.db.query("select prompt from capture_questions where capture_id = $1", [clipped.id]);
+  assert.ok(clipQuestions.some((q) => q.prompt.startsWith("Why do you want to study the ocean?")), "with its form question");
+  await go("/app");
+  passed.push("The Save to Sparrow bookmark saves a page with its questions, without the extension");
+
   // ---------- answer bank ----------
   await click('.tabs a[href="/app/answers"]');
   await wait(`!!document.querySelector(".starter")`, "answer bank starters");
@@ -288,7 +315,7 @@ try {
 
   // ---------- drafting, copying, the checklist ----------
   await go("/app");
-  await wait(`document.querySelectorAll(".opp-row").length === 2`, "two opportunities");
+  await wait(`document.querySelectorAll(".opp-row").length === 3`, "three opportunities");
   await shot("14-list");
   await clickText(".add-row button", "From a video");
   await wait(`!!document.querySelector("dialog[open] #video-url")`, "video sheet");
@@ -345,7 +372,7 @@ try {
     }
     if (width === 390) {
       await go("/app");
-      await wait(`document.querySelectorAll(".opp-row").length === 2`);
+      await wait(`document.querySelectorAll(".opp-row").length === 3`);
       await shot("21-list-phone");
       await go(`/app/o/${capture.id}`);
       await wait(`!!document.querySelector(".question")`);

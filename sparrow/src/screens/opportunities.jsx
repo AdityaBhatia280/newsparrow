@@ -12,6 +12,7 @@ import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button, Empty, ExternalLink, IconButton, Notice, Segmented, Sheet, Skeleton, Tag } from "../ui/kit.jsx";
 import { VideoSheet, isVideoLink } from "./video.jsx";
+import { bookmarklet } from "./clip.jsx";
 
 /** A link shared to Sparrow from a phone's Share menu (saved by main.jsx), taken once. */
 function takeShared() {
@@ -128,18 +129,22 @@ export function Opportunities() {
 
 function ConnectBanner() {
   return (
-    <section class="night connect-banner reveal" aria-label="Get the browser extension">
+    <section class="night connect-banner reveal" aria-label="Save opportunities from any page">
       <div class="stack">
-        <div class="row">
-          <kbd class="kbd--dark">Ctrl</kbd>
-          <kbd class="kbd--dark">Ctrl</kbd>
-        </div>
         <h2>Save opportunities from any page</h2>
-        <p class="muted">Add Sparrow to your browser, then double-tap Ctrl on a program, competition or scholarship page. Sparrow saves it here with its deadline and questions.</p>
+        <p class="muted">
+          Drag the button below onto your bookmarks bar (<kbd class="kbd--dark">Ctrl</kbd> <kbd class="kbd--dark">Shift</kbd> <kbd class="kbd--dark">B</kbd> shows it). On any program, competition or
+          scholarship page, click it, and Sparrow saves the page here with its deadline and questions.
+        </p>
+        <div class="row">
+          <a class="btn btn--haze btn--lg bookmarklet" href={bookmarklet()} onClick={(e) => (e.preventDefault(), toast("Drag this button onto your bookmarks bar."))} title="Drag me to your bookmarks bar">
+            <Bird class="bookmarklet__bird bookmarklet__bird--blue" /> Save to Sparrow
+          </a>
+          <a class="link-btn on-dark" href="/app/extension">
+            Or get the extension
+          </a>
+        </div>
       </div>
-      <Button variant="haze" size="lg" href="/app/extension" iconRight="arrow-right">
-        Get the extension
-      </Button>
       <Bird class="connect-banner__bird" />
     </section>
   );

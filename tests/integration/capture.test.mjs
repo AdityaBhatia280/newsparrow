@@ -298,3 +298,15 @@ test("from a video: named programs are found, invented ones dropped, and only re
   assert.equal(pasted.body.added[0].created, false, "already in the list, so not duplicated");
   assert.equal((await c.post("/api/captures/video", { url: "https://www.youtube.com/watch?v=fixture0001" })).status, 400, "needs confirmation");
 });
+
+test("a resume becomes answer-bank entries, only from what it says", async () => {
+  const c = await h.client("resume@example.test").ready(h.provider);
+  const text = "Jordan Lee | jordan@example.org | (555) 222-3333\nRobotics Club Captain, 2024-2026: led the build team\nMath tutor at the library";
+  const r = await c.post("/api/answers/from-resume", { text, requestId: crypto.randomUUID(), confirmed: true });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.body.added.map((a) => a.title), ["Robotics Club captain"], "an entry whose quote isn't in the resume is dropped");
+  const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1);
+  assert.ok(!sent.user.resumeText.includes("jordan@example.org") && !sent.user.resumeText.includes("555"), "contact details never reach AI");
+  assert.equal((await c.get("/api/answers")).body.items.length, 1);
+  assert.equal((await c.post("/api/answers/from-resume", { text: "too short", requestId: crypto.randomUUID(), confirmed: true })).status, 400);
+});

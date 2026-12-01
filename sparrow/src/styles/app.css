@@ -1258,3 +1258,104 @@
   word-break: break-all;
   user-select: all;
 }
+.tabs__badge {
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--primary-tint);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.soon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.soon__preview {
+  width: 100%;
+  display: grid;
+  gap: 16px;
+  filter: blur(7px);
+  opacity: 0.7;
+  pointer-events: none;
+  user-select: none;
+}
+.soon__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.soon__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.soon__card {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 20px;
+}
+.soon__badge {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 340px;
+  padding: 22px 28px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--white) 88%, transparent);
+  box-shadow: var(--shadow-lift);
+  text-align: center;
+}
+.soon__badge svg {
+  width: 22px;
+  height: 22px;
+  color: var(--primary);
+}
+.soon__badge strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+/* The bookmark window: a small, focused screen. */
+.page--clip {
+  max-width: 460px;
+  padding-top: 40px;
+}
+.clip {
+  display: grid;
+  gap: 16px;
+}
+.clip__bird {
+  width: 44px;
+  color: var(--primary);
+}
+.clip__title {
+  font-size: 26px;
+}
+.bookmarklet {
+  justify-self: start;
+  cursor: grab;
+}
+.bookmarklet__bird {
+  width: 18px;
+  color: #fff;
+}
+@media (max-width: 820px) {
+  .tabs__badge {
+    display: none;
+  }
+}
+.bookmarklet__bird--blue {
+  color: var(--primary);
+}
+.connect-banner .on-dark {
+  color: #c7dcff;
+}
+.resume-pick { justify-self: start; cursor: pointer; }

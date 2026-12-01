@@ -1,6 +1,9 @@
 // The answer bank: the student's own answers to the questions applications keep asking.
 import { z } from "zod";
 import { CATEGORY_IDS } from "../../shared/answers.mjs";
+import { redactContact } from "../../shared/text.mjs";
+import { RESUME_SYSTEM, resumeOutput } from "../ai/capture.mjs";
+import { callModel } from "../ai/client.mjs";
 import { fail, parseWith } from "../http.mjs";
 
 const MAX_ANSWERS = 200;
@@ -54,9 +57,33 @@ async function remove(ctx) {
   return { deleted: true };
 }
 
+/** A resume (read in the browser, contact details removed there and again here) becomes answer-bank entries. */
+async function fromResume(ctx) {
+  const body = parseWith(
+    z.object({
+      text: z.string().max(20_000).refine((t) => t.trim().length >= 40, "Add a little more text from your resume first."),
+      requestId: z.uuid(),
+      confirmed: z.literal(true),
+    }),
+    await ctx.body(30_000),
+    "Confirm the AI request before sending it.",
+  );
+  const text = redactContact(body.text).replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[removed]");
+  const { data } = await callModel(ctx, { kind: "resume", requestId: body.requestId, tier: "balanced", system: RESUME_SYSTEM, user: { resumeText: text }, schema: resumeOutput(text), maxTokens: 2500, temperature: 0.2 });
+  const [{ n }] = await ctx.db.query("select count(*)::int as n from answers where user_id = $1", [ctx.user.id]);
+  const room = Math.max(0, MAX_ANSWERS - n);
+  const added = [];
+  for (const a of data.answers.slice(0, room)) {
+    const [row] = await ctx.db.query("insert into answers (user_id, category, title, body) values ($1, $2, $3, $4) returning *", [ctx.user.id, a.category, a.title, a.body]);
+    added.push(answerJson(row));
+  }
+  return { added };
+}
+
 export default [
   { method: "GET", path: "/api/answers", access: "app", handler: list },
   { method: "POST", path: "/api/answers", access: "app", handler: create, limit: 16_000 },
+  { method: "POST", path: "/api/answers/from-resume", access: "app", handler: fromResume, limit: 30_000 },
   { method: "PATCH", path: "/api/answers/:id", access: "app", handler: patch, limit: 16_000 },
   { method: "DELETE", path: "/api/answers/:id", access: "app", handler: remove },
 ];

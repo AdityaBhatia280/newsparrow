@@ -9,3 +9,23 @@ for (const slot of document.querySelectorAll("[data-video]")) {
   video.addEventListener("error", () => video.remove(), { once: true });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) video.removeAttribute("autoplay"), video.pause?.();
 }
+
+// The hero video starts tilted back and flattens as it scrolls into view: --tilt goes from 1 (tilted) to 0 (flat).
+const hero = document.querySelector(".video-slot--hero");
+if (hero && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const rect = hero.getBoundingClientRect();
+    const vh = innerHeight || 800;
+    // Fully tilted while its top sits low on the screen; flat once its top reaches the upper fifth.
+    const progress = Math.min(1, Math.max(0, (vh * 0.95 - rect.top) / (vh * 0.75)));
+    hero.style.setProperty("--tilt", (1 - progress).toFixed(3));
+  };
+  const onScroll = () => {
+    if (!queued) (queued = true), requestAnimationFrame(update);
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("resize", onScroll);
+  update();
+}

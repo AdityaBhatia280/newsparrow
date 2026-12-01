@@ -42,6 +42,10 @@ const firefox = zipSync(
 );
 await fs.writeFile(path.join(DIST, "sparrow-extension-firefox.zip"), firefox);
 
+// The pdf.js worker, for reading resumes in the browser (the file never leaves the device).
+await fs.mkdir(path.join(DIST, "vendor"), { recursive: true });
+await fs.copyFile(at("node_modules", "pdfjs-dist", "build", "pdf.worker.min.mjs"), path.join(DIST, "vendor", "pdf.worker.min.mjs"));
+
 // The public contact address comes from the server environment at build time (Vercel exposes it to builds).
 // Sparrow's public contact address; SPARROW_SUPPORT_EMAIL (read at build time) can override it.
 const email = (process.env.SPARROW_SUPPORT_EMAIL || "sparrowinq@gmail.com").trim();
@@ -65,7 +69,7 @@ const common = {
   logLevel: "warning",
   target: ["es2022", "chrome111", "safari16.4", "firefox115"],
   define: { "process.env.NODE_ENV": '"production"' },
-  external: ["/fonts/*", "/images/*"],
+  external: ["/fonts/*", "/images/*", "fs", "path", "url", "module", "canvas", "http", "https", "zlib", "stream", "node:*"],
 };
 
 const app = await build({

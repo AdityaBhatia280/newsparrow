@@ -3,6 +3,9 @@ import "./styles/app.css";
 import { App } from "./app.jsx";
 import { prefetch, setTransport } from "./lib/api.js";
 import { refreshSession } from "./lib/store.js";
+import { keepClip } from "./screens/clip.jsx";
+
+keepClip();
 
 // Shared from a phone (the Share menu, or the iPhone Shortcut): keep the link for the Opportunities screen, which opens
 // it once the person is signed in, and show the app's home address.

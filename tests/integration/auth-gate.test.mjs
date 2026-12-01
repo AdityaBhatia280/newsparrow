@@ -124,6 +124,8 @@ test("telemetry: app_opened then active_session, from the person's own install, 
   const c = await h.client("telemetry@example.test").ready(h.provider);
   const [row] = await h.db.query("select record from publik_users where user_id = $1", [uuidFor(c.email)]);
   const mine = () => h.provider.calls.filter((x) => x.type === "telemetry" && x.installId === row.record.installId).map((x) => x.data.event);
+  // The ping is sent in the background after the response, so give it a moment to arrive.
+  for (let i = 0; i < 40 && !mine().length; i++) await new Promise((r) => setTimeout(r, 50));
   assert.equal(mine()[0], "app_opened");
   const end = Date.now() + 1600;
   while (Date.now() < end) {

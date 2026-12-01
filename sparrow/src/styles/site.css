@@ -142,10 +142,10 @@
   padding-bottom: 0.08em;
 }
 .hero h1 {
-  font-size: clamp(42px, 7vw, 84px);
-  font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  font-size: clamp(52px, 8.6vw, 108px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
 }
 .hero__lead {
   max-width: 56ch;
@@ -252,10 +252,8 @@
 }
 .statement p {
   max-width: 24ch;
-  font-size: clamp(30px, 4.2vw, 50px);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
+  font-size: clamp(34px, 4.8vw, 58px);
+  line-height: 1.08;
 }
 .features {
   display: grid;
@@ -693,4 +691,66 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ---------- landing only: a slow, living blue gradient behind everything ---------- */
+.landing {
+  background: var(--page);
+}
+.landing::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 18% 22%, rgba(59, 130, 246, 0.34), transparent 70%),
+    radial-gradient(34% 40% at 82% 18%, rgba(129, 140, 248, 0.3), transparent 70%),
+    radial-gradient(40% 44% at 70% 78%, rgba(56, 189, 248, 0.26), transparent 70%),
+    radial-gradient(36% 40% at 26% 82%, rgba(37, 99, 235, 0.22), transparent 70%);
+  filter: blur(40px) saturate(120%);
+  animation: landing-drift 26s ease-in-out infinite alternate;
+}
+@keyframes landing-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  33% {
+    transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.06);
+  }
+  66% {
+    transform: translate3d(-3%, 4%, 0) rotate(-6deg) scale(1.03);
+  }
+  100% {
+    transform: translate3d(2%, 2%, 0) rotate(4deg) scale(1.08);
+  }
+}
+.landing .site-nav {
+  background: color-mix(in srgb, var(--page) 70%, transparent);
+}
+.landing .hero {
+  padding-bottom: clamp(24px, 4vw, 48px);
+}
+
+/* ---------- the hero video: tilted back under the headline, flattening as you scroll ---------- */
+.landing .stage {
+  perspective: 1600px;
+  perspective-origin: 50% 0%;
+}
+.landing .video-slot--hero {
+  --tilt: 0;
+  transform-origin: 50% 0%;
+  transform: rotateX(calc(var(--tilt) * 32deg)) scale(calc(1 - var(--tilt) * 0.08));
+  box-shadow:
+    0 calc(40px - var(--tilt) * 30px) 90px -40px rgba(10, 20, 51, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing::before {
+    animation: none;
+  }
+  .landing .video-slot--hero {
+    transform: none;
+  }
 }

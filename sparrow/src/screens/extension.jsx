@@ -9,6 +9,7 @@ import { toast } from "../lib/store.js";
 import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button, IconButton, Notice } from "../ui/kit.jsx";
+import { BookmarkButton } from "./clip.jsx";
 
 /** Watches for the Sparrow extension on this page. Returns its version, or null. */
 export function useExtension() {
@@ -279,6 +280,12 @@ export function ExtensionPage() {
           </div>
         </section>
       </div>
+      <section class="glass glass--lg stack" aria-labelledby="bookmark-title">
+        <h2 id="bookmark-title" class="h-sub">
+          No extension? Use the bookmark
+        </h2>
+        <BookmarkButton />
+      </section>
       <PhoneSetup />
     </div>
   );

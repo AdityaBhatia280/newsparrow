@@ -286,3 +286,28 @@ kbd,
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- headlines: Instrument Serif, with italic accents ---------- */
+h1,
+.display,
+.hero h1,
+.statement p,
+.feature__text h2,
+.final h2,
+.audience h2,
+.trust__text h2,
+.doc-page__head .display,
+.doc-page h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+h1 {
+  font-size: clamp(40px, 5.6vw, 64px);
+  line-height: 1.02;
+}
+.grad-text,
+.display .script,
+h1 em {
+  font-style: italic;
+}
