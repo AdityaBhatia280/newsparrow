@@ -222,8 +222,8 @@ function ExtensionStep() {
     <div class="stack stack--lg">
       <div class="stack">
         <p class="kicker">Step 4 · The extension</p>
-        <h1 tabIndex={-1}>Press Ctrl + Shift to capture</h1>
-        <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, press Ctrl + Shift and it's saved. You can also skip this and paste links instead.</p>
+        <h1 tabIndex={-1}>Double-tap backslash to capture</h1>
+        <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, tap the backslash key ( {"\\"} ) twice and it's saved. You can also skip this and paste links instead.</p>
       </div>
       <div class="glass glass--lg stack stack--lg">
         {!version && <InstallSteps />}

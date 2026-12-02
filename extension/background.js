@@ -11,7 +11,7 @@ const SPARROW_ORIGINS = [
 ];
 
 const store = {
-  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleTap: true, tapKey: "Control+Shift" }),
+  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleTap: true, tapKey: "Backslash" }),
   set: (values) => chrome.storage.local.set(values),
 };
 
@@ -120,7 +120,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         await store.set({ doubleTap: !!message.on });
         return { ok: true };
       case "sparrow:set-tap-key":
-        if (["Control+Shift", "Control", "Shift", "Alt", "Meta"].includes(message.key)) await store.set({ tapKey: message.key });
+        if (["Backslash", "Control+Shift", "Control", "Shift", "Alt", "Meta"].includes(message.key)) await store.set({ tapKey: message.key });
         return { ok: true };
       case "sparrow:disconnect":
         await call("/api/extension/disconnect", { method: "POST", body: {} });

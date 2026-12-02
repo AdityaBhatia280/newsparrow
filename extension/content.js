@@ -31,18 +31,26 @@
     });
   }
 
-  // ---------- the keyboard shortcut: Ctrl + Shift together by default; or a double-tap of Ctrl, Shift, Alt or Command ----------
+  // ---------- the keyboard shortcut: a double-tap of backslash (\ \) by default; or Ctrl + Shift together, or a
+  // double-tap of Ctrl, Shift, Alt or Command, chosen in the extension's menu ----------
   const CHORD = "Control+Shift";
+  const DEFAULT_KEY = "Backslash";
   let doubleTap = true; // the shortcut is on (the setting keeps its first name)
-  let tapKey = CHORD;
+  let tapKey = DEFAULT_KEY;
   chrome.storage.local
-    .get({ doubleTap: true, tapKey: CHORD })
-    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey || CHORD)))
+    .get({ doubleTap: true, tapKey: DEFAULT_KEY })
+    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey || DEFAULT_KEY)))
     .catch(() => {});
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.doubleTap) doubleTap = changes.doubleTap.newValue !== false;
-    if (changes.tapKey) tapKey = changes.tapKey.newValue || CHORD;
+    if (changes.tapKey) tapKey = changes.tapKey.newValue || DEFAULT_KEY;
   });
+  // Backslash is a typing key: while the student types in a field, two backslashes are just text.
+  const typing = (e) => {
+    const t = e.composedPath?.()[0] || e.target;
+    return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
+  };
+  const keyOf = (e) => (e.key === "\\" || e.code === "Backslash" || e.code === "IntlBackslash" ? DEFAULT_KEY : e.key);
   const fire = () => doubleTap && !onSparrow && run();
 
   // Ctrl + Shift: pressed together, then released, with no other key in between. It fires on release,
@@ -60,12 +68,13 @@
         else if (!e.repeat && e.ctrlKey && e.shiftKey) armed = true;
         return;
       }
-      if (e.key !== tapKey) {
+      if (keyOf(e) !== tapKey || (tapKey === DEFAULT_KEY && (e.ctrlKey || e.altKey || e.metaKey))) {
         clean = false;
         lastTap = 0;
         return;
       }
       if (e.repeat) return;
+      if (tapKey === DEFAULT_KEY && typing(e)) return;
       const now = performance.now();
       if (clean && now - lastTap < 400) {
         lastTap = 0;

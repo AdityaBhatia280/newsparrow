@@ -1,13 +1,13 @@
 ﻿# Sparrow
 
-Save any opportunity in one keystroke. Press Ctrl + Shift on a program, competition or scholarship page, and Sparrow saves it, finds the deadline, the steps and every application question, and drafts answers from the student's own words.
+Save any opportunity in one keystroke. Double-tap backslash on a program, competition or scholarship page, and Sparrow saves it, finds the deadline, the steps and every application question, and drafts answers from the student's own words.
 
 - Live site: https://www.sparrow.college/ (`newsparrow.vercel.app` redirects there)
 - publik listing: https://publikhq.com/newsparrow
 
 ## What's in it
 
-- **Chrome extension** (`extension/`). Press Ctrl + Shift (or a double-tap chosen in its menu), press Alt+Shift+S, or click the toolbar icon. It reads the page you're on (address, title, visible text and the questions in its forms) only when you capture, and a sparrow flies in with the result. It signs in with a token the website gives it ("Connect this browser"); only a hash of the token is stored, and it ends when disconnected or when the person signs out everywhere.
+- **Chrome extension** (`extension/`). Double-tap backslash (or a shortcut chosen in its menu), press Alt+Shift+S, or click the toolbar icon. It reads the page you're on (address, title, visible text and the questions in its forms) only when you capture, and a sparrow flies in with the result. It signs in with a token the website gives it ("Connect this browser"); only a hash of the token is stored, and it ends when disconnected or when the person signs out everywhere.
 - **Opportunities.** Everything saved, by deadline. Paste a link to save without the extension. Each opportunity has its deadline (with the quote from the page), a checklist, the application's questions, details, notes, "Add to Google Calendar" and an `.ics` export of every deadline.
 - **Questions and drafts.** Each question gets a draft box with word or character counts, Copy and Ready. "Draft" writes from the answer bank only; where the student's material doesn't cover something, it leaves a [bracketed] note instead of inventing. Sparrow never fills in or submits anything.
 - **Answer bank.** The questions applications keep asking (about you, why this field, a challenge, leadership…). Answer once; any finished answer can be saved back to the bank.
@@ -21,7 +21,7 @@ Design: [DESIGN.md](DESIGN.md). publik notes: [sparrow/PUBLIK-INTEGRATION.md](sp
 
 | Path | What |
 |---|---|
-| `extension/` | The Chrome extension (Manifest V3): `content.js` (the Ctrl + Shift shortcut, page reading, the on-page sparrow, and the connect bridge on Sparrow's own site), `background.js` (token and API calls), `popup.*` |
+| `extension/` | The Chrome extension (Manifest V3): `content.js` (the double-backslash shortcut, page reading, the on-page sparrow, and the connect bridge on Sparrow's own site), `background.js` (token and API calls), `popup.*` |
 | `sparrow/src/` | Preact 11 + signals SPA (JSX), bundled by esbuild into `sparrow/dist/` |
 | `sparrow/public/` | Static pages (landing, legal, 404, app shell), fonts and images |
 | `api/index.ts` | The single Vercel function. `vercel.json` rewrites every `/api/*` path to it |
@@ -60,7 +60,7 @@ Database: a Neon Postgres database (Vercel → Storage → Neon). Use its **pool
 npm run build
 npm run test:integration   # unit and integration tests against in-process PGlite and test fakes
 npm test                   # browser smoke test through the whole journey (Chrome or Edge; set CHROME_PATH if needed)
-npm run test:extension     # loads the real extension in Chrome and captures a page with Ctrl + Shift (needs port 4173 free)
+npm run test:extension     # loads the real extension in Chrome and captures a page with a double backslash (needs port 4173 free)
 npm run test:firefox       # the same with the Firefox package in headless Firefox (skips if Firefox is not installed)
 ```
 

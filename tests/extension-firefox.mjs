@@ -1,5 +1,5 @@
 // End-to-end test of the Firefox package: installs sparrow-extension-firefox.zip into headless Firefox over
-// WebDriver BiDi, connects it through Sparrow's page, presses Ctrl + Shift on an opportunity page and checks the capture.
+// WebDriver BiDi, connects it through Sparrow's page, double-taps backslash on an opportunity page and checks the capture.
 // Needs `npm run build` first and port 4173 free. Run with: npm run test:firefox
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -92,10 +92,10 @@ try {
 
   await go(pageUrl);
   await sleep(600);
-  const CTRL = "\uE009", SHIFT = "\uE008";
+  const BACKSLASH = "\\";
   await send("input.performActions", {
     context,
-    actions: [{ type: "key", id: "keyboard", actions: [{ type: "keyDown", value: CTRL }, { type: "keyDown", value: SHIFT }, { type: "keyUp", value: SHIFT }, { type: "keyUp", value: CTRL }] }],
+    actions: [{ type: "key", id: "keyboard", actions: [{ type: "keyDown", value: BACKSLASH }, { type: "keyUp", value: BACKSLASH }, { type: "pause", duration: 120 }, { type: "keyDown", value: BACKSLASH }, { type: "keyUp", value: BACKSLASH }] }],
   });
   let row;
   for (let i = 0; i < 80 && row?.ai_status !== "done"; i++) {
@@ -109,7 +109,7 @@ try {
   assert.equal(questions[0], "Why do you want to study the ocean? (250 words)");
   assert.ok(!questions.includes("Full name"));
   assert.equal(await ev("!!document.getElementById('sparrow-capture-root')"), true, "the sparrow appears on the page");
-  console.log("PASS Firefox: the add-on installs, connects through Sparrow's page, and Ctrl + Shift captures the page with its questions");
+  console.log("PASS Firefox: the add-on installs, connects through Sparrow's page, and a double backslash captures the page with its questions");
 } finally {
   clearTimeout(guard);
   ws?.close();

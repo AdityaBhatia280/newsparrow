@@ -116,20 +116,19 @@ try {
   );
   assert.equal(connected, true, "the extension accepted the token from Sparrow's page");
 
-  // On an opportunity page: Ctrl + Shift together (the default shortcut).
+  // On an opportunity page: two taps of backslash (the default shortcut).
   await S("Page.navigate", { url: pageUrl });
   for (let i = 0; i < 50 && (await ev("document.readyState")) !== "complete"; i++) await sleep(100);
   await sleep(500);
   // CDP modifiers: 2 = Ctrl, 8 = Shift.
-  const key = (type, name, code, vk, modifiers) => S("Input.dispatchKeyEvent", { type, key: name, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
-  const ctrlShift = async (between = async () => {}) => {
-    await key("keyDown", "Control", "ControlLeft", 17, 2);
-    await key("keyDown", "Shift", "ShiftLeft", 16, 10);
-    await between();
-    await key("keyUp", "Shift", "ShiftLeft", 16, 2);
-    await key("keyUp", "Control", "ControlLeft", 17, 0);
+  const key = (type, name, code, vk, modifiers = 0) => S("Input.dispatchKeyEvent", { type, key: name, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  const backslash = async () => {
+    await key("keyDown", "\\", "Backslash", 220);
+    await key("keyUp", "\\", "Backslash", 220);
   };
-  await ctrlShift();
+  await backslash();
+  await sleep(120);
+  await backslash();
   for (let i = 0; i < 50 && !(await ev("!!document.getElementById('sparrow-capture-root')")); i++) await sleep(100);
   assert.equal(await ev("!!document.getElementById('sparrow-capture-root')"), true, "the sparrow appears on the page");
 
@@ -151,23 +150,24 @@ try {
   const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1);
   assert.match(sent.user.pageText, /Applications are due April 2, 2027/, "the page's own text was read");
 
-  // Shortcuts like Ctrl+Shift+T or Ctrl+C don't capture, and neither does Ctrl or Shift alone.
+  // A single backslash, two far apart, Ctrl+\, and two backslashes typed into a text field don't capture.
   const before = (await h.db.query("select count(*)::int as n from captures")).at(0).n;
-  await ctrlShift(async () => {
-    await key("keyDown", "T", "KeyT", 84, 10);
-    await key("keyUp", "T", "KeyT", 84, 10);
-  });
+  await backslash();
+  await sleep(700);
+  await backslash();
   await key("keyDown", "Control", "ControlLeft", 17, 2);
-  await key("keyDown", "c", "KeyC", 67, 2);
-  await key("keyUp", "c", "KeyC", 67, 2);
+  await key("keyDown", "\\", "Backslash", 220, 2);
+  await key("keyUp", "\\", "Backslash", 220, 2);
   await key("keyUp", "Control", "ControlLeft", 17, 0);
-  await key("keyDown", "Shift", "ShiftLeft", 16, 8);
-  await key("keyUp", "Shift", "ShiftLeft", 16, 0);
+  await ev("(() => { const i = document.createElement('input'); i.id = 'typing-test'; document.body.append(i); i.focus(); })()");
+  await backslash();
+  await sleep(100);
+  await backslash();
   await sleep(1500);
-  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for Ctrl+Shift+T, Ctrl+C or a lone key");
+  assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for a lone or slow backslash, Ctrl+backslash, or backslashes typed in a field");
 
-  console.log("PASS The real extension loads, announces itself on Sparrow's site, and Ctrl + Shift captures the page with its questions");
-  console.log("PASS Contact fields are skipped; shortcuts like Ctrl+Shift+T and Ctrl+C don't trigger a capture");
+  console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double backslash captures the page with its questions");
+  console.log("PASS Contact fields are skipped; a slow or single backslash, Ctrl+backslash and typing in a field don't trigger a capture");
 } finally {
   clearTimeout(guard);
   ws?.close();
