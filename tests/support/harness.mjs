@@ -120,6 +120,8 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
     SPARROW_ADMIN_EMAILS: "admin@example.test",
   });
   delete process.env.SPARROW_AUTH_ORIGIN;
+  // Tests run as if Sparrow has launched; the pre-launch test moves the date itself.
+  process.env.SPARROW_LAUNCH_AT ??= "2020-01-01T00:00:00Z";
   const { PGlite } = await import("@electric-sql/pglite");
   const { createPgliteDriver, migrate } = await import("../../server/db/index.mjs");
   const { readSeed, seedColleges: loadColleges } = await import("../../server/db/seed.mjs");

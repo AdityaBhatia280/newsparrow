@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-launch="2026-12-06T01:00:00Z">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -37,8 +37,9 @@
       <div class="site-nav__actions">
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode"><svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
         <a class="site-nav__signin" href="/app?demo=1">Demo</a>
-        <a class="site-nav__signin" href="/app">Sign in</a>
-        <a class="btn btn--primary btn--sm" href="/app">Get started</a>
+        <a class="site-nav__signin" href="/app" data-postlaunch>Sign in</a>
+        <a class="btn btn--primary btn--sm" href="/app" data-postlaunch>Get started</a>
+        <a class="btn btn--primary btn--sm" href="/app?demo=1" data-prelaunch>Try the demo</a>
       </div>
     </header>
 
@@ -53,11 +54,14 @@
         </svg>
         <div class="hero__glow" aria-hidden="true"></div>
         <div class="hero__sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="launch-pill" data-prelaunch><span class="launch-pill__dot" aria-hidden="true"></span>Sparrow is coming soon · Saturday, Dec 5 · 7 PM CST</p>
         <h1 id="hero-title"><span class="hero__words"><span class="w">Find</span> <span class="w">it</span> <span class="w">once.</span></span><br /><span class="grad-text">Sparrow keeps it.</span></h1>
         <p class="hero__lead">Sparrow saves programs, competitions and scholarships from any page, finds the deadline and every question, and drafts your answers from your own words.</p>
+        <div class="countdown countdown--hero" data-prelaunch data-countdown role="timer" aria-label="Time until Sparrow opens"></div>
         <div class="hero__actions">
-          <a class="btn btn--secondary btn--lg" href="/app?demo=1">Try the demo</a>
-          <a class="btn btn--primary btn--lg" href="/app">Get started free <span aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary btn--lg" href="/app?demo=1" data-postlaunch>Try the demo</a>
+          <a class="btn btn--primary btn--lg" href="/app?demo=1" data-prelaunch>Try the demo <span aria-hidden="true">→</span></a>
+          <a class="btn btn--primary btn--lg" href="/app" data-postlaunch>Get started free <span aria-hidden="true">→</span></a>
           <a class="btn btn--ghost btn--lg" href="https://chromewebstore.google.com/detail/sparrow-save-opportunitie/fdhjpgchmlaimbkpgaihmfilbidhfgkl" target="_blank" rel="noopener noreferrer">Add to Chrome</a>
         </div>
         <p class="hero__fine">Free · Chrome, Edge, Brave, Opera, Firefox and Chromebooks</p>
@@ -146,7 +150,8 @@
       <section class="final night" aria-labelledby="final-title">
         <h2 id="final-title">Your next opportunity is one <span class="final__accent">shortcut</span> away.</h2>
         <div class="hero__actions">
-          <a class="btn btn--haze btn--lg" href="/app">Get started free</a>
+          <a class="btn btn--haze btn--lg" href="/app" data-postlaunch>Get started free</a>
+          <a class="btn btn--haze btn--lg" href="/app?demo=1" data-prelaunch>Try the demo · opens Saturday</a>
         </div>
       </section>
     </main>

@@ -113,3 +113,24 @@ if (nav) {
   addEventListener("scroll", onScrollNav, { passive: true });
   onScrollNav();
 }
+
+// ---------- before launch: "coming soon", a live countdown, and the demo instead of sign-up ----------
+const launchAt = Date.parse(document.documentElement.dataset.launch || "");
+if (Number.isFinite(launchAt) && Date.now() < launchAt) {
+  document.documentElement.classList.add("prelaunch");
+  const boxes = document.querySelectorAll("[data-countdown]");
+  const pad = (n) => String(n).padStart(2, "0");
+  const tick = () => {
+    const left = Math.max(0, launchAt - Date.now());
+    if (!left) {
+      document.documentElement.classList.remove("prelaunch");
+      clearInterval(timer);
+      return;
+    }
+    const parts = [["days", Math.floor(left / 86_400_000)], ["hours", Math.floor(left / 3_600_000) % 24], ["min", Math.floor(left / 60_000) % 60], ["sec", Math.floor(left / 1000) % 60]];
+    for (const box of boxes)
+      box.innerHTML = parts.map(([label, n]) => `<div class="countdown__cell"><span class="countdown__n">${pad(n)}</span><span class="countdown__label">${label}</span></div>`).join("");
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+}

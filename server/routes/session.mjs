@@ -1,5 +1,6 @@
 // Session bootstrap, the publik gate status, the money-free AI allowance view and the own-key path.
 import { z } from "zod";
+import { launchAt, launched } from "../../shared/launch.mjs";
 import { adminEmails } from "../config.mjs";
 import { clearCookies, readAccount } from "../auth/session.mjs";
 import { encryptSecret } from "../crypto.mjs";
@@ -23,18 +24,20 @@ export function publikState(state) {
 
 async function session(ctx) {
   const configured = !!ctx.services.authConfig(ctx.req) && !!ctx.db;
-  if (!ctx.db || !ctx.key) return { authenticated: false, configured };
+  if (!ctx.db || !ctx.key) return { authenticated: false, configured, launchAt: launchAt() };
   const account = readAccount(ctx.req, ctx.key);
   if (!account) {
     if (/sparrow_(account|session)=/.test(ctx.req.headers.cookie || "")) ctx.cookies.push(...clearCookies(ctx.secure));
-    return { authenticated: false, configured };
+    return { authenticated: false, configured, launchAt: launchAt() };
   }
   const rows = await ctx.db.query("select id, email, display_name, session_version from app_users where id = $1", [account.uid]);
   const row = rows[0];
   if (!row || row.session_version !== account.ver) {
     ctx.cookies.push(...clearCookies(ctx.secure));
-    return { authenticated: false, configured };
+    return { authenticated: false, configured, launchAt: launchAt() };
   }
+  // Before launch, only admins get in; everyone else sees the countdown.
+  if (!launched() && !adminEmails().includes(row.email)) return { authenticated: false, configured, launchAt: launchAt() };
   const profile = profileJson(await loadProfile(ctx.db, row.id));
   // Someone who skipped publik isn't asked about on every visit; "Connect publik" brings the check back.
   const state = profile.settings?.publikSkipped === true ? { state: "sign_in", claimUrl: null } : await ensureUser(row.id);

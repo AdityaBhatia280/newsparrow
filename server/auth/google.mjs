@@ -1,6 +1,7 @@
 // Sparrow's own sign-in: Google, directly (OpenID Connect, authorization code with PKCE, state and nonce).
 // After sign-in the visitor still has to pass "Sign in with publik" before any app page (see routes/session.mjs).
 import { createHash, randomBytes } from "node:crypto";
+import { launched } from "../../shared/launch.mjs";
 import { adminEmails, googleAuth } from "../config.mjs";
 import { HttpError, cookie, fail, readJson, sendJson } from "../http.mjs";
 import { FLOW_COOKIE, LEGACY_COOKIE, accountCookie, clearCookies, readSealedCookie, sealSession, sessionKey } from "./session.mjs";
@@ -93,6 +94,8 @@ export function createAuthHandler({ db, configuration = googleAuth, request = fe
           if (!response.ok) throw new Error("AUTH_PROVIDER");
           const claims = readIdToken((await response.json())?.id_token, { clientId, nonce: flow.nonce });
           if (!claims) throw new Error("AUTH_PROVIDER");
+          // Before launch, only Sparrow's admins can make an account or sign in.
+          if (!launched() && !adminEmails().includes(String(claims.email).toLowerCase())) return redirect("/app?prelaunch=1", [endFlow]);
           const row = await upsertUser(db, { id: userIdFor(claims.sub), email: claims.email, givenName: claims.given_name }, flow.consent);
           return redirect("/app", [
             accountCookie({ uid: row.id, ver: row.session_version }, key, secure),

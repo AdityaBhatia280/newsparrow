@@ -238,3 +238,77 @@ h2,
   background: #ffe5e2;
   color: #8f1c13;
 }
+
+/* ---------- launch countdown (landing page and the app's coming-soon screen) ---------- */
+:root.prelaunch [data-postlaunch] {
+  display: none !important;
+}
+:root:not(.prelaunch) [data-prelaunch] {
+  display: none !important;
+}
+.countdown {
+  display: flex;
+  gap: 10px;
+}
+.countdown--hero {
+  justify-content: center;
+  animation: rise-in 0.8s var(--ease) 0.7s both;
+}
+.countdown__cell {
+  display: grid;
+  justify-items: center;
+  min-width: 74px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--r-md);
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.countdown__n {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--glow-text);
+}
+.countdown__label {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.launch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: rise-in 0.7s var(--ease) both;
+}
+.launch-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8df2c6;
+  box-shadow: 0 0 10px #8df2c6;
+  animation: blink 1.6s ease-in-out infinite;
+}
+@media (max-width: 520px) {
+  .countdown__cell {
+    min-width: 62px;
+  }
+  .countdown__n {
+    font-size: 26px;
+  }
+}

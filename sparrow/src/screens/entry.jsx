@@ -27,11 +27,80 @@ function EntryFrame({ children, aside }) {
   );
 }
 
+/** Days, hours, minutes and seconds until `target`, ticking every second; reloads the page when it reaches zero. */
+export function Countdown({ target }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= target) {
+        clearInterval(id);
+        setTimeout(() => location.reload(), 800);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [target]);
+  const left = Math.max(0, target - now);
+  const parts = [
+    ["days", Math.floor(left / 86_400_000)],
+    ["hours", Math.floor(left / 3_600_000) % 24],
+    ["min", Math.floor(left / 60_000) % 60],
+    ["sec", Math.floor(left / 1000) % 60],
+  ];
+  return (
+    <div class="countdown" role="timer" aria-label={`${parts[0][1]} days, ${parts[1][1]} hours and ${parts[2][1]} minutes until Sparrow opens`}>
+      {parts.map(([label, n]) => (
+        <div class="countdown__cell" key={label}>
+          <span class="countdown__n">{String(n).padStart(2, "0")}</span>
+          <span class="countdown__label">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Before launch: the countdown and the demo. Team sign-in stays one click away for Sparrow's admins. */
+function ComingSoon({ launchAt, onTeam }) {
+  useTitle("Sparrow opens Saturday");
+  return (
+    <EntryFrame aside={<VideoSlot name="hero" label="Sparrow saving an opportunity from a web page" class="entry__video" />}>
+      <div class="stack stack--lg">
+        <div class="stack">
+          <p class="kicker">Coming soon</p>
+          <h1 tabIndex={-1}>
+            Sparrow opens <span class="hl">Saturday</span>
+          </h1>
+          <p class="lead">December 5 at 7:00 PM Central. Until then, try the demo: it's the whole app with sample opportunities.</p>
+        </div>
+        <Countdown target={launchAt} />
+        <a class="btn btn--primary btn--lg btn--block" href="/app?demo=1" data-native>
+          Try the demo
+        </a>
+        <button type="button" class="link-btn" onClick={onTeam}>
+          Sparrow team? Sign in
+        </button>
+      </div>
+    </EntryFrame>
+  );
+}
+
 export function SignIn() {
+  const launchAt = session.value?.launchAt || 0;
+  const [team, setTeam] = useState(false);
+  if (launchAt > Date.now() && !team) return <ComingSoon launchAt={launchAt} onTeam={() => setTeam(true)} />;
+  return <SignInForm prelaunch={launchAt > Date.now()} />;
+}
+
+function SignInForm({ prelaunch }) {
   useTitle("Sign in");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(() => (new URLSearchParams(location.search).has("auth") ? "Sign-in didn't finish. Please try again." : ""));
+  const [error, setError] = useState(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has("prelaunch")) return "Sparrow opens Saturday, December 5 at 7 PM Central. Until then, only the Sparrow team can sign in.";
+    return q.has("auth") ? "Sign-in didn't finish. Please try again." : "";
+  });
   const google = async () => {
     if (!consent) return setError("Check the box to confirm you're 13 or older and agree to the Terms and Privacy Policy.");
     if (busy) return;
