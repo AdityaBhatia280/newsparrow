@@ -1,6 +1,8 @@
-// Reading a short video's words: YouTube's title and description, TikTok's caption (its public oEmbed service), and
-// Instagram's caption (the public page's preview tags). Videos themselves are never downloaded. Every request goes
-// through the SSRF-safe reader.
+// Reading a short video's words. YouTube: title, description and captions (what is said, automatic captions
+// included). TikTok: caption (its public oEmbed service), automatic subtitles and the text stickers shown on screen.
+// Instagram: caption (the public page's preview tags). Videos themselves are never downloaded. Every request goes
+// through the SSRF-safe reader. Captions and subtitles are best effort: when a platform doesn't share them, the caption
+// still counts, and the student can type the names they see.
 import { decodeEntities, safeRead } from "./safe-fetch.mjs";
 
 const clean = (s, max = 6000) => decodeEntities(String(s ?? "")).replace(/\r/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max);
@@ -33,22 +35,81 @@ const meta = (html, prop) => {
   return m ? clean(m[1]) : "";
 };
 
+const joined = (...parts) => parts.filter(Boolean).join("\n\n");
+
+/** What is said in a YouTube video, from its captions (English first, people-made before automatic). "" when unavailable. */
+async function youtubeCaptions(tracks, read) {
+  const usable = (Array.isArray(tracks) ? tracks : []).filter(
+    (t) => typeof t?.baseUrl === "string" && /^https:\/\/(www\.)?youtube\.com\/api\/timedtext/.test(t.baseUrl),
+  );
+  const english = (t) => /^en/i.test(String(t.languageCode || ""));
+  const track = usable.find((t) => english(t) && t.kind !== "asr") || usable.find(english) || usable[0];
+  if (!track) return "";
+  const res = await read(`${track.baseUrl}&fmt=json3`, { json: true, maxBytes: 1_500_000 }).catch(() => null);
+  if (!res?.ok) return "";
+  try {
+    const events = JSON.parse(res.text).events || [];
+    const words = events.map((e) => (e.segs || []).map((s) => s.utf8 || "").join("")).join(" ");
+    return clean(words.replace(/\s+/g, " "), 8000);
+  } catch {
+    return "";
+  }
+}
+
 async function youtube(link, read) {
   const page = await read(link.url, { maxBytes: 4_000_000 });
   if (!page.ok) return { ok: false, reason: page.reason };
-  let title = "", description = "", author = "";
+  let title = "", description = "", author = "", tracks = [];
   const player = /var ytInitialPlayerResponse\s*=\s*(\{.+?\})\s*;\s*(?:var |<\/script>)/s.exec(page.text);
   if (player) {
     try {
-      const d = JSON.parse(player[1]).videoDetails || {};
+      const data = JSON.parse(player[1]);
+      const d = data.videoDetails || {};
       title = clean(d.title, 300);
       description = clean(d.shortDescription);
       author = clean(d.author, 120);
+      tracks = data.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
     } catch {}
   }
   title ||= meta(page.text, "og:title");
   description ||= meta(page.text, "og:description");
-  return { ok: true, title, author, text: description };
+  const spoken = await youtubeCaptions(tracks, read);
+  return { ok: true, title, author, text: joined(description, spoken && `Said in the video: ${spoken}`) };
+}
+
+/** Text from a WebVTT subtitle file, without the cue numbers and timings. */
+export function vttText(vtt) {
+  return String(vtt)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^WEBVTT\b|-->|^\d+$|^NOTE\b|^(Kind|Language):/.test(l))
+    .join(" ")
+    .replace(/<[^>]+>/g, "");
+}
+
+/** TikTok's on-screen text stickers and automatic subtitles, from the video page's data. Best effort. */
+export async function tiktokExtras(html, read) {
+  const stickers = [];
+  for (const m of html.matchAll(/"stickerText":\[((?:"(?:[^"\\]|\\.)*",?)+)\]/g)) {
+    try {
+      stickers.push(...JSON.parse(`[${m[1].replace(/,$/, "")}]`));
+    } catch {}
+  }
+  let spoken = "";
+  const subtitles = [];
+  for (const m of html.matchAll(/\{[^{}]*"Format":"webvtt"[^{}]*\}/g)) {
+    try {
+      const s = JSON.parse(m[0]);
+      if (typeof s.Url === "string" && s.Url.startsWith("https://")) subtitles.push(s);
+    } catch {}
+  }
+  const sub = subtitles.find((s) => /^en/i.test(String(s.LanguageCodeName || s.LanguageCode || ""))) || subtitles[0];
+  if (sub) {
+    const res = await read(sub.Url, { accept: /^(text\/vtt|text\/plain|application\/octet-stream)\b/i, maxBytes: 500_000 }).catch(() => null);
+    if (res?.ok) spoken = clean(vttText(res.text), 8000);
+  }
+  const onScreen = clean([...new Set(stickers.map((s) => String(s).trim()).filter(Boolean))].join(" · "), 2000);
+  return joined(onScreen && `On screen: ${onScreen}`, spoken && `Said in the video: ${spoken}`);
 }
 
 async function tiktok(link, read) {
@@ -62,9 +123,11 @@ async function tiktok(link, read) {
       author = clean(j.author_name, 120);
     } catch {}
   }
-  if (!title) {
-    const page = await read(link.url, { maxBytes: 4_000_000 });
-    if (page.ok) {
+  // The video page has the subtitles and on-screen text (and the caption, when oEmbed had none).
+  let extras = "";
+  const page = await read(link.url, { maxBytes: 4_000_000 });
+  if (page.ok) {
+    if (!title) {
       const desc = /"desc":"((?:[^"\\]|\\.){1,2200})"/.exec(page.text)?.[1];
       try {
         title = desc ? clean(JSON.parse(`"${desc}"`)) : meta(page.text, "og:description");
@@ -72,8 +135,10 @@ async function tiktok(link, read) {
         title = meta(page.text, "og:description");
       }
     }
+    extras = await tiktokExtras(page.text, read).catch(() => "");
   }
-  return title ? { ok: true, title: "", author, text: title } : { ok: false, reason: "TikTok didn't share this video's caption." };
+  const text = joined(title, extras);
+  return text ? { ok: true, title: "", author, text } : { ok: false, reason: "TikTok didn't share this video's caption." };
 }
 
 async function instagram(link, read) {
@@ -93,7 +158,7 @@ export function createVideoReader(read = safeRead) {
     if (!link) return { ok: false, reason: "Paste a YouTube, TikTok or Instagram video link." };
     const reader = { youtube, tiktok, instagram }[link.platform];
     const result = await reader(link, read);
-    return result.ok ? { ...result, platform: link.platform, url: link.url } : { ...result, platform: link.platform, url: link.url };
+    return { ...result, platform: link.platform, url: link.url };
   };
 }
 

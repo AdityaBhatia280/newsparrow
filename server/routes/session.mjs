@@ -13,7 +13,11 @@ const FALLBACK_CLAIM = "https://publikhq.com/wallet";
 
 export function publikState(state) {
   if (state.state === "claimed") return { state: "claimed", hasPlan: !!state.hasPlan, topUpUrl: publikLink(state.topUpUrl) };
-  if (state.state === "sign_in") return { state: "sign_in", claimUrl: publikLink(state.claimUrl) || FALLBACK_CLAIM };
+  if (state.state === "sign_in") {
+    // The sign-in shown in a frame over Sparrow's page (publikhq.com/embed.js). Not a secret; only publik's own /embed/ pages.
+    const embed = publikLink(state.embedUrl);
+    return { state: "sign_in", claimUrl: publikLink(state.claimUrl) || FALLBACK_CLAIM, embedUrl: embed && new URL(embed).pathname.startsWith("/embed/") ? embed : null };
+  }
   return { state: "unreachable", message: redact(state.message, 300) };
 }
 

@@ -1,6 +1,7 @@
 // Before the workspace: Google sign-in, the required "Sign in with publik" gate, and the unavailable state.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
+import { openPublikFrame } from "../lib/publik.js";
 import { useTitle } from "../lib/hooks.js";
 import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { GoogleG, Icon, Mark } from "../ui/icons.jsx";
@@ -93,6 +94,29 @@ export function PublikGate() {
   }, []);
 
   const href = claimUrl ? claimUrl + (claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(location.origin + "/app") : null;
+  const embedUrl = session.value?.publik?.embedUrl || null;
+
+  // Sign in inside a frame over this page: no tab opens, and nobody lands on publik's own site.
+  // When the frame closes, Sparrow asks publik once and continues. Without the frame, the link (with return_to) is used.
+  const signInHere = async (e) => {
+    if (!embedUrl) return start();
+    e.preventDefault();
+    clearTimeout(timer.current);
+    setWaiting(true);
+    setNote("Sign in with publik in the window over this page.");
+    const opened = await openPublikFrame(embedUrl);
+    if (!opened) {
+      location.assign(href);
+      return;
+    }
+    const r = await api.get("/api/publik/status").catch(() => null);
+    if (r?.state === "claimed") {
+      await refreshSession();
+      return;
+    }
+    setWaiting(false);
+    setNote("You're not signed in with publik yet. Click Sign in with publik to try again.");
+  };
 
   const start = () => {
     setWaiting(true);
@@ -171,9 +195,9 @@ export function PublikGate() {
           </>
         ) : (
           <>
-            <p class="lead">This app uses your publik account. Click Sign in with publik, then sign in on the publik page. This page continues when you are signed in.</p>
+            <p class="lead">This app uses your publik account. Click Sign in with publik and sign in right here. Sparrow continues as soon as you're signed in.</p>
             {href ? (
-              <Button href={href} size="lg" block iconRight="arrow-up-right" onClick={start}>
+              <Button href={href} size="lg" block iconRight={embedUrl ? undefined : "arrow-up-right"} onClick={signInHere} disabled={waiting && !!embedUrl}>
                 Sign in with publik
               </Button>
             ) : (

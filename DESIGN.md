@@ -56,6 +56,15 @@ Tokens live in `sparrow/src/styles/tokens.css`. The glass, white-box and selecte
 - Visible focus ring (white, `--ring`), skip link, focus moves to each page's `h1`, dialogs close with Escape and return focus.
 - No horizontal scrolling from 320px up (checked by the smoke test).
 
+## Landing motion (`sparrow/src/styles/motion.css`, `sparrow/src/site.js`)
+
+- Hero entrance: the headline words rise in, the white box wipes open and then breathes, the lead and buttons follow, and the sparrow flies in while its dotted trail draws itself (an SVG mask), then bobs.
+- Ambient: a soft glow follows the pointer across the hero; a few sparkles twinkle.
+- The ribbon: opportunity types slide by in a glass band (pauses on hover).
+- Scroll: sections slide, fade or zoom in as they arrive (`data-reveal`, set by site.js); the statement lights up word by word; the top bar firms up once the page scrolls.
+- Hover: buttons lift and glow; cards rise; the video frames carry a slow light sweep.
+- All of it stops under `prefers-reduced-motion`.
+
 ## Light mode
 
 - Students can switch to light mode: the sun button on the site's top bar, "Light mode" in the account menu, or Settings → Appearance. Dark blue stays the default.

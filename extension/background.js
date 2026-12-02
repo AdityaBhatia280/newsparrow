@@ -43,6 +43,24 @@ async function capture(payload) {
   return { ...result, apiOrigin };
 }
 
+/**
+ * Opens a Sparrow page. When Sparrow is already open in a tab (this window first), that tab shows the page and comes to
+ * the front: inside the app without a reload when it can, else by loading the address. Otherwise a new tab opens.
+ */
+async function openInSparrow(target) {
+  const [current] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []);
+  const tabs = await chrome.tabs.query({ url: `${target.origin}/app*` }).catch(() => []);
+  const tab = tabs.find((t) => t.windowId === current?.windowId) || tabs[0];
+  if (!tab) {
+    await chrome.tabs.create({ url: target.href, ...(current ? { index: current.index + 1 } : {}) });
+    return { ok: true, reused: false };
+  }
+  const moved = await chrome.tabs.sendMessage(tab.id, { type: "sparrow:navigate", path: target.pathname }).catch(() => null);
+  await chrome.tabs.update(tab.id, { active: true, ...(moved?.ok ? {} : { url: target.href }) });
+  await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+  return { ok: true, reused: true };
+}
+
 /** Asks the page's content script to capture; injects it first on pages opened before Sparrow was installed. */
 async function captureTab(tab) {
   if (!tab?.id || !/^https?:/.test(tab.url || "")) {
@@ -87,6 +105,12 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         if (!token) return { connected: false, apiOrigin, doubleTap, tapKey };
         const me = await call("/api/extension/me");
         return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleTap, tapKey, error: me.ok ? null : me.error };
+      }
+      case "sparrow:open": {
+        // "Open in Sparrow": use a Sparrow tab that's already open (same account address) when there is one.
+        const { apiOrigin } = await store.get();
+        if (typeof message.path !== "string" || !/^\/app(\/[\w-]*)*$/.test(message.path)) return { ok: false };
+        return openInSparrow(new URL(message.path, apiOrigin));
       }
       case "sparrow:capture-active": {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

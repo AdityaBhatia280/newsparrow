@@ -1,6 +1,7 @@
 // Consent before every AI request (providers named from a fresh wallet read), and publik's error rules:
 // a 402 shows the provider's message plus exactly one link.
 import { useEffect, useState } from "preact/hooks";
+import { openPublikFrame } from "../lib/publik.js";
 import { api } from "../lib/api.js";
 import { Icon } from "./icons.jsx";
 import { Check, Notice } from "./kit.jsx";
@@ -49,10 +50,20 @@ export function AiError({ error }) {
   return (
     <Notice tone={error.status === 402 ? "warn" : "bad"}>
       <span>{error.message}</span>
-      {error.status === 402 && error.topUpUrl && (
+      {error.status === 402 && (error.insideUrl || error.topUpUrl) && (
         <>
           {" "}
-          <a href={error.topUpUrl} target="_blank" rel="noopener noreferrer">
+          <a
+            href={error.topUpUrl || error.insideUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={async (e) => {
+              // publik's plans in a frame over this page; the plain link only when the frame can't open.
+              if (!error.insideUrl) return;
+              e.preventDefault();
+              if (!(await openPublikFrame(error.insideUrl)) && error.topUpUrl) window.open(error.topUpUrl, "_blank", "noopener");
+            }}
+          >
             Open publik
           </a>
         </>

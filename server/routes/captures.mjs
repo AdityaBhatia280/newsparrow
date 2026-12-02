@@ -177,7 +177,7 @@ async function readWithAi(ctx, id, { url, title, text, questions, requestId }) {
       system: CAPTURE_SYSTEM(ctx.services.now().toISOString().slice(0, 10)),
       user: { pageUrl: url, pageTitle: title, pageText: source, formFields: questions.map((q) => q.prompt) },
       schema: captureOutput(source, questions),
-      maxTokens: 2600,
+      maxTokens: 5000,
       temperature: 0.1,
     });
     await ctx.db.tx(async (t) => {
@@ -291,7 +291,7 @@ async function fromVideo(ctx) {
     system: VIDEO_SYSTEM,
     user: { videoText: source },
     schema: videoOutput(source),
-    maxTokens: 1500,
+    maxTokens: 4000,
     temperature: 0.1,
   });
   const seen = new Set();
@@ -327,7 +327,7 @@ async function fromVideo(ctx) {
         })),
       },
       schema: pickOutput(candidates),
-      maxTokens: 1200,
+      maxTokens: 3000,
       temperature: 0,
     });
     picks = result.data.picks;

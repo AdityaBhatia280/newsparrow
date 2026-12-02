@@ -43,6 +43,11 @@ export function createServer(deps = {}) {
     }
     if (pathname === "/api" || pathname.startsWith("/api/")) return app(req, res);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+    // Signed in: the home page goes straight to the dashboard (vercel.json has the same redirect).
+    if (pathname === "/" && /(?:^|;\s*)sparrow_account=/.test(req.headers.cookie || "")) {
+      res.writeHead(307, { location: "/app", "cache-control": "no-store" }).end();
+      return;
+    }
     const file = path.resolve(DIST, staticFile(pathname));
     if (!file.startsWith(DIST + path.sep)) {
       res.writeHead(404).end("Not found");

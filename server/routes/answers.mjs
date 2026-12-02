@@ -69,7 +69,7 @@ async function fromResume(ctx) {
     "Confirm the AI request before sending it.",
   );
   const text = redactContact(body.text).replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[removed]");
-  const { data } = await callModel(ctx, { kind: "resume", requestId: body.requestId, tier: "balanced", system: RESUME_SYSTEM, user: { resumeText: text }, schema: resumeOutput(text), maxTokens: 2500, temperature: 0.2 });
+  const { data } = await callModel(ctx, { kind: "resume", requestId: body.requestId, tier: "fast", system: RESUME_SYSTEM, user: { resumeText: text }, schema: resumeOutput(text), maxTokens: 6000, temperature: 0.2 });
   const [{ n }] = await ctx.db.query("select count(*)::int as n from answers where user_id = $1", [ctx.user.id]);
   const room = Math.max(0, MAX_ANSWERS - n);
   const added = [];

@@ -5,6 +5,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body?.code ?? null;
     this.topUpUrl = body?.topUpUrl ?? null;
+    this.insideUrl = body?.insideUrl ?? null;
     this.providerRequestId = body?.providerRequestId ?? null;
     this.retryAfter = body?.retryAfter ?? null;
     this.slug = body?.slug ?? null;

@@ -1,0 +1,374 @@
+/* Landing page motion: the hero's entrance and the sparrow's flight, ambient light, the ribbon, scroll reveals and
+   hover lift. Everything here stops under prefers-reduced-motion (see the end of the file). */
+
+/* ---------- hero entrance ---------- */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(2deg);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes box-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero__words .w {
+  display: inline-block;
+  animation: word-in 0.8s var(--ease) both;
+}
+.hero__words .w:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hero__words .w:nth-child(3) {
+  animation-delay: 0.16s;
+}
+:root .hero h1 .grad-text {
+  animation: box-wipe 0.9s cubic-bezier(0.7, 0, 0.2, 1) 0.35s both, box-breathe 5s ease-in-out 1.6s infinite;
+}
+@keyframes box-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 46px rgba(255, 255, 255, 0.32);
+  }
+}
+:root[data-theme="light"] .hero h1 .grad-text {
+  animation-name: box-wipe, box-breathe-light;
+}
+@keyframes box-breathe-light {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(27, 58, 163, 0);
+  }
+  50% {
+    box-shadow: 0 0 46px rgba(27, 58, 163, 0.3);
+  }
+}
+.hero__lead {
+  animation: rise-in 0.8s var(--ease) 0.6s both;
+}
+.hero__actions .btn {
+  animation: pop-in 0.7s var(--ease) both;
+}
+.hero .hero__actions .btn:nth-child(1) {
+  animation-delay: 0.78s;
+}
+.hero .hero__actions .btn:nth-child(2) {
+  animation-delay: 0.86s;
+}
+.hero .hero__actions .btn:nth-child(3) {
+  animation-delay: 0.94s;
+}
+.hero__fine {
+  animation: rise-in 0.8s var(--ease) 1.05s both;
+}
+
+/* ---------- the flight: the trail draws itself and the sparrow flies in along it ---------- */
+.hero__trail-draw {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 14;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trail-draw 1.7s cubic-bezier(0.45, 0, 0.2, 1) 0.4s forwards;
+}
+@keyframes trail-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hero__bird-fly {
+  animation: bird-arrive 1.6s cubic-bezier(0.2, 0.75, 0.2, 1) 0.55s both;
+}
+@keyframes bird-arrive {
+  0% {
+    opacity: 0;
+    transform: translate(-560px, 330px) rotate(-10deg) scale(0.55);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero__bird {
+  animation-delay: 2.2s;
+}
+
+/* ---------- ambient light: a glow that follows the pointer, and a few sparkles ---------- */
+.hero__glow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(420px 320px at var(--mx, 50%) var(--my, 40%), rgba(150, 190, 255, 0.28), transparent 70%);
+  transition: background 0.2s linear;
+}
+:root[data-theme="light"] .hero__glow {
+  background: radial-gradient(420px 320px at var(--mx, 50%) var(--my, 40%), rgba(80, 130, 240, 0.16), transparent 70%);
+}
+.hero__sparks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero__sparks i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 12px 2px rgba(255, 255, 255, 0.7);
+  opacity: 0;
+  animation: twinkle 4.8s ease-in-out infinite;
+}
+:root[data-theme="light"] .hero__sparks i {
+  background: #3f6ee0;
+  box-shadow: 0 0 12px 2px rgba(63, 110, 224, 0.45);
+}
+.hero__sparks i:nth-child(1) { left: 12%; top: 22%; animation-delay: 0.2s; }
+.hero__sparks i:nth-child(2) { left: 86%; top: 62%; animation-delay: 1.4s; }
+.hero__sparks i:nth-child(3) { left: 22%; top: 70%; animation-delay: 2.6s; width: 4px; height: 4px; }
+.hero__sparks i:nth-child(4) { left: 70%; top: 14%; animation-delay: 3.3s; }
+.hero__sparks i:nth-child(5) { left: 40%; top: 8%; animation-delay: 0.9s; width: 3px; height: 3px; }
+.hero__sparks i:nth-child(6) { left: 6%; top: 48%; animation-delay: 2.1s; width: 3px; height: 3px; }
+.hero__sparks i:nth-child(7) { left: 58%; top: 84%; animation-delay: 3.9s; width: 4px; height: 4px; }
+.hero__sparks i:nth-child(8) { left: 94%; top: 30%; animation-delay: 1.8s; width: 3px; height: 3px; }
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+  45% {
+    opacity: 0.9;
+    transform: none;
+  }
+  70% {
+    opacity: 0.2;
+    transform: translateY(-8px) scale(0.8);
+  }
+}
+
+/* ---------- the ribbon: what students save, sliding by ---------- */
+.ribbon {
+  overflow: hidden;
+  margin: clamp(24px, 4vw, 48px) 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--glass-rim);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.ribbon__track {
+  display: flex;
+  width: max-content;
+  animation: ribbon 38s linear infinite;
+}
+.ribbon:hover .ribbon__track {
+  animation-play-state: paused;
+}
+.ribbon__list {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.ribbon__list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 18px;
+  font-family: var(--display);
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ribbon__list li::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  opacity: 0.75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 22 31 31 52 13 41 37 24 48 28 35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 22 31 31 52 13 41 37 24 48 28 35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@keyframes ribbon {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- scroll reveals (site.js adds .motion to <html> and .is-in as things come into view) ---------- */
+.motion [data-reveal] {
+  transition:
+    opacity 0.9s var(--ease) var(--d, 0s),
+    transform 0.9s var(--ease) var(--d, 0s),
+    filter 0.9s var(--ease) var(--d, 0s);
+}
+.motion [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(36px);
+}
+.motion [data-reveal="left"]:not(.is-in) {
+  transform: translateX(-48px);
+}
+.motion [data-reveal="right"]:not(.is-in) {
+  transform: translateX(48px);
+}
+.motion [data-reveal="zoom"]:not(.is-in) {
+  transform: translateY(30px) scale(0.94);
+  filter: blur(6px);
+}
+.motion [data-reveal="pop"]:not(.is-in) {
+  transform: translateY(16px) scale(0.85);
+}
+
+/* The statement lights up word by word as it scrolls through the screen. */
+.statement .sw {
+  transition: opacity 0.25s linear, text-shadow 0.4s ease;
+}
+.motion .statement .sw {
+  opacity: 0.22;
+}
+.motion .statement .sw.lit {
+  opacity: 1;
+}
+
+/* ---------- hover: buttons lift and glow, cards rise ---------- */
+:root .site .btn,
+:root .site .audience__grid li,
+:root .site .stage__chips li {
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s var(--ease);
+}
+:root .site .btn:hover {
+  transform: translateY(-2px);
+}
+:root .site .btn--primary:hover:not(:disabled) {
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.45), 0 16px 30px -14px rgba(2, 10, 50, 0.8);
+}
+:root[data-theme="light"] .site .btn--primary:hover:not(:disabled) {
+  box-shadow: 0 0 30px rgba(27, 58, 163, 0.35), 0 16px 30px -14px rgba(27, 58, 163, 0.6);
+}
+:root .site .audience__grid li:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lift);
+}
+:root .site .stage__chips li:hover {
+  transform: translateY(-3px);
+}
+
+/* The video frames: a slow light sweep across the glass. */
+.video-slot.night::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.1) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: sweep 7s ease-in-out infinite;
+}
+@keyframes sweep {
+  0% {
+    background-position: 130% 0;
+  }
+  60%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+/* The top bar firms up once the page scrolls. */
+.site-nav {
+  transition: box-shadow 0.3s var(--ease), background 0.3s var(--ease);
+}
+:root .site-nav.is-scrolled {
+  box-shadow: 0 14px 30px -20px rgba(2, 10, 50, 0.7), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+}
+:root[data-theme="light"] .site-nav.is-scrolled {
+  box-shadow: 0 14px 30px -20px rgba(27, 58, 163, 0.35), inset 0 -1px 0 rgba(15, 36, 102, 0.1);
+}
+
+/* The closing call to action breathes. */
+.final.night {
+  animation: final-glow 6s ease-in-out infinite;
+}
+@keyframes final-glow {
+  0%,
+  100% {
+    box-shadow: var(--glass-shine), 0 30px 60px -34px rgba(2, 10, 50, 0.85);
+  }
+  50% {
+    box-shadow: var(--glass-shine), 0 30px 80px -24px rgba(120, 160, 255, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__words .w,
+  :root .hero h1 .grad-text,
+  .hero__lead,
+  .hero__actions .btn,
+  .hero__fine,
+  .hero__bird-fly,
+  .hero__sparks i,
+  .ribbon__track,
+  .video-slot.night::after,
+  .final.night {
+    animation: none !important;
+  }
+  .hero__trail-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .motion [data-reveal]:not(.is-in) {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .motion .statement .sw {
+    opacity: 1;
+  }
+}

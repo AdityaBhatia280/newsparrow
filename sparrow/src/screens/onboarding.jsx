@@ -1,4 +1,4 @@
-// Getting started: three short steps. About you, letting Sparrow read pages with AI, and the extension.
+// Getting started: four short steps. About you, your resume (optional), letting Sparrow read pages with AI, and the extension.
 import { useEffect, useState } from "preact/hooks";
 import { INTERESTS, STATES } from "../../../shared/taxonomy.mjs";
 import { api } from "../lib/api.js";
@@ -6,11 +6,12 @@ import { useTitle } from "../lib/hooks.js";
 import { refreshSession, session } from "../lib/store.js";
 import { useWallet } from "../ui/ai.jsx";
 import { Icon, Mark } from "../ui/icons.jsx";
-import { Button, ChipGroup, Field, SelectField, Switch, TextField } from "../ui/kit.jsx";
+import { Button, ChipGroup, Field, InterestsPicker, SelectField, Switch, TextField } from "../ui/kit.jsx";
 import { Splash } from "./entry.jsx";
 import { ConnectExtension, InstallSteps, useExtension } from "./extension.jsx";
+import { ResumeSheet } from "./resume.jsx";
 
-const STEPS = ["you", "ai", "extension"];
+const STEPS = ["you", "resume", "ai", "extension"];
 
 export function Onboarding() {
   useTitle("Get started");
@@ -19,6 +20,7 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [imported, setImported] = useState(0);
 
   useEffect(() => {
     api.get("/api/profile").then((p) => {
@@ -33,7 +35,7 @@ export function Onboarding() {
   }, [step]);
 
   if (!profile) return <Splash />;
-  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch) => (setError(""), setDraft((d) => ({ ...d, ...patch })));
 
   const save = async (patch) => {
     setBusy(true);
@@ -53,9 +55,10 @@ export function Onboarding() {
   const next = async () => {
     if (STEPS[step] === "you") {
       if (!draft.firstName?.trim()) return setError("Add the name you'd like Sparrow to use.");
-      if (!(await save({ firstName: draft.firstName, grade: draft.grade ?? null, region: draft.region ?? null, interests: draft.interests || [], onboardingStep: 1 }))) return;
+      if (!(await save({ firstName: draft.firstName, grade: draft.grade ?? null, region: draft.region ?? null, interests: draft.interests || [], customInterest: draft.customInterest?.trim() || null, onboardingStep: 1 }))) return;
     }
-    if (STEPS[step] === "ai" && !(await save({ settings: { aiCapture: !!draft.aiCapture }, onboardingStep: 2 }))) return;
+    if (STEPS[step] === "resume" && !(await save({ onboardingStep: 2 }))) return;
+    if (STEPS[step] === "ai" && !(await save({ settings: { aiCapture: !!draft.aiCapture }, onboardingStep: 3 }))) return;
     if (step === STEPS.length - 1) {
       if (!(await save({ onboarded: true }))) return;
       await refreshSession();
@@ -89,6 +92,7 @@ export function Onboarding() {
       <main id="main" class="wizard__main" tabIndex={-1}>
         <div class="wizard__body reveal" key={step}>
           {STEPS[step] === "you" && <AboutYou draft={draft} set={set} />}
+          {STEPS[step] === "resume" && <ResumeStep imported={imported} onImported={setImported} onSkip={next} busy={busy} />}
           {STEPS[step] === "ai" && <AiStep draft={draft} set={set} />}
           {STEPS[step] === "extension" && <ExtensionStep />}
           {error && (
@@ -106,7 +110,7 @@ export function Onboarding() {
             <span />
           )}
           <Button size="lg" iconRight="arrow-right" loading={busy} onClick={next}>
-            {step === STEPS.length - 1 ? "Start using Sparrow" : "Continue"}
+            {step === STEPS.length - 1 ? "Start using Sparrow" : STEPS[step] === "resume" && !imported ? "Skip for now" : "Continue"}
           </Button>
         </footer>
       </main>
@@ -135,9 +139,46 @@ function AboutYou({ draft, set }) {
           options={[...STATES.map(([id, name]) => ({ id, label: name })), { id: "INTL", label: "Outside the U.S." }]}
         />
         <Field label="What are you into? (optional)">
-          <ChipGroup label="Interests" size="sm" options={INTERESTS} value={draft.interests || []} onChange={(v) => set({ interests: v })} />
+          <InterestsPicker options={INTERESTS} value={draft.interests || []} custom={draft.customInterest} onChange={(v) => set({ interests: v })} onCustom={(v) => set({ customInterest: v })} />
         </Field>
       </div>
+    </div>
+  );
+}
+
+/** Optional: a resume (or a list of activities) becomes the first answers in the answer bank. */
+function ResumeStep({ imported, onImported, onSkip, busy }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div class="stack stack--lg">
+      <div class="stack">
+        <p class="kicker">Step 2 · About what you do</p>
+        <h1 tabIndex={-1}>Have a resume? Start with it</h1>
+        <p class="lead">
+          Upload your resume, or a list of your activities, clubs, awards and projects. Sparrow turns it into answers in your own words, so your first drafts are ready
+          sooner.
+        </p>
+      </div>
+      <div class="glass glass--lg stack stack--lg">
+        {imported ? (
+          <p class="row">
+            <Icon name="circle-check" /> Added {imported === 1 ? "1 answer" : `${imported} answers`} to your answer bank. You can edit them any time.
+          </p>
+        ) : (
+          <p class="muted">PDF, Word or plain text. It's read on your device, contact details are removed, and you check the text before anything is sent.</p>
+        )}
+        <div class="row">
+          <Button icon="upload" variant={imported ? "secondary" : "primary"} onClick={() => setOpen(true)}>
+            {imported ? "Add another" : "Upload resume"}
+          </Button>
+          {!imported && (
+            <Button variant="quiet" onClick={onSkip} disabled={busy}>
+              I don't have one yet
+            </Button>
+          )}
+        </div>
+      </div>
+      <ResumeSheet open={open} onClose={() => setOpen(false)} onAdded={(n) => onImported((c) => c + (typeof n === "number" ? n : 1))} />
     </div>
   );
 }
@@ -148,7 +189,7 @@ function AiStep({ draft, set }) {
   return (
     <div class="stack stack--lg">
       <div class="stack">
-        <p class="kicker">Step 2 · Reading pages</p>
+        <p class="kicker">Step 3 · Reading pages</p>
         <h1 tabIndex={-1}>Let Sparrow read what you save?</h1>
         <p class="lead">When you capture a page, AI can pull out the deadline, the steps to apply and every essay question, so you don't have to copy them by hand.</p>
       </div>
@@ -180,7 +221,7 @@ function ExtensionStep() {
   return (
     <div class="stack stack--lg">
       <div class="stack">
-        <p class="kicker">Step 3 · The extension</p>
+        <p class="kicker">Step 4 · The extension</p>
         <h1 tabIndex={-1}>Press Ctrl + Shift to capture</h1>
         <p class="lead">Add Sparrow to your browser. Then, on any opportunity page, press Ctrl + Shift and it's saved. You can also skip this and paste links instead.</p>
       </div>

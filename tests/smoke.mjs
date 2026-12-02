@@ -209,8 +209,16 @@ try {
   await clickText(".chip", "Grade 11");
   await type("select.select", "TX");
   await clickText(".chip", "Computer science");
+  // "Other" opens a box for an interest that isn't on the list.
+  await clickText(".chip", "Other");
+  await type('input[aria-label="Other interests"]', "Astronomy");
   await shot("05-onboarding-you");
   await clickText("button", "Continue");
+  // Step 2: a resume is optional, and skipping is one click.
+  await wait(`document.body.innerText.includes("Have a resume?")`, "resume step");
+  assert.ok(await ev(`[...document.querySelectorAll("button")].some((b) => b.textContent.includes("Upload resume"))`), "the resume step offers an upload");
+  await shot("05b-onboarding-resume");
+  await clickText("button", "I don't have one yet");
   await wait(`document.body.innerText.includes("Read captured pages with AI")`, "AI step");
   assert.equal(await ev(`document.querySelector(".switch input").checked`), true, "AI reading is suggested on");
   await shot("06-onboarding-ai");
@@ -219,8 +227,9 @@ try {
   await shot("07-onboarding-extension");
   await clickText("button", "Start using Sparrow");
   await wait(`document.querySelector("#main h1")?.textContent.includes("saved")`, "opportunities");
-  const [profile] = await h.db.query("select first_name, grade, region, settings, onboarded_at from profiles p join app_users u on u.id = p.user_id where u.email = 'student@example.test'");
+  const [profile] = await h.db.query("select first_name, grade, region, custom_interest, settings, onboarded_at from profiles p join app_users u on u.id = p.user_id where u.email = 'student@example.test'");
   assert.equal(profile.first_name, "Maya");
+  assert.equal(profile.custom_interest, "Astronomy", "the Other interest is saved");
   assert.equal(profile.grade, 11);
   assert.equal(profile.settings.aiCapture, true);
   assert.ok(profile.onboarded_at);
@@ -325,7 +334,7 @@ try {
   await wait(`document.querySelectorAll(".opp-row").length === 3`, "three opportunities");
   await shot("14-list");
   await clickText(".add-row button", "From a video");
-  await wait(`!!document.querySelector("dialog[open] #video-url")`, "video sheet");
+  await wait(`!!document.querySelector("dialog[open] #video-url") && !!document.querySelector("dialog[open] #video-text")`, "video sheet with a box for names on screen");
   await shot("14b-video-sheet");
   await S("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await wait(`!document.querySelector("dialog[open]")`, "video sheet closed");

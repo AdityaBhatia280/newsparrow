@@ -6,7 +6,7 @@ import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
 import { useWallet } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { INTERESTS, STATES } from "../../../shared/taxonomy.mjs";
-import { Button, ChipGroup, Field, Glass, Notice, PageHead, Ring, Segmented, SelectField, Switch, TextField } from "../ui/kit.jsx";
+import { Button, ChipGroup, Field, Glass, InterestsPicker, Notice, PageHead, Ring, Segmented, SelectField, Switch, TextField } from "../ui/kit.jsx";
 import { setTheme, theme } from "../lib/theme.js";
 
 export function Settings() {
@@ -259,7 +259,7 @@ function AboutYou() {
     e.preventDefault();
     setBusy(true);
     try {
-      setP(await api.patch("/api/profile", { firstName: p.firstName, grade: p.grade, region: p.region, interests: p.interests }));
+      setP(await api.patch("/api/profile", { firstName: p.firstName, grade: p.grade, region: p.region, interests: p.interests, customInterest: p.customInterest?.trim() || null }));
       await refreshSession();
       toast("Saved.", "ok");
     } catch (err) {
@@ -278,7 +278,7 @@ function AboutYou() {
       </Field>
       <SelectField label="State" value={p.region} onChange={(v) => set({ region: v })} placeholder="Choose your state" options={[...STATES.map(([id, name]) => ({ id, label: name })), { id: "INTL", label: "Outside the U.S." }]} />
       <Field label="Interests">
-        <ChipGroup label="Interests" size="sm" options={INTERESTS} value={p.interests || []} onChange={(v) => set({ interests: v })} />
+        <InterestsPicker options={INTERESTS} value={p.interests || []} custom={p.customInterest} onChange={(v) => set({ interests: v })} onCustom={(v) => set({ customInterest: v })} />
       </Field>
       <div>
         <Button type="submit" loading={busy}>

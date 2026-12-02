@@ -45,10 +45,15 @@
     <main id="top" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
         <svg class="hero__flight" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-          <path class="hero__trail" d="M-40 505 C 300 508 760 500 965 438 S 1076 236 1052 104" />
-          <g class="hero__bird"><g transform="translate(1036 6) scale(2.6)"><path d="M10 22 31 31 52 13 41 37 24 48 28 35Z" /><path d="M31 31 41 37 52 13Z" opacity=".6" /></g></g>
+          <defs>
+            <mask id="trail-draw" maskUnits="userSpaceOnUse" x="-60" y="0" width="1320" height="560"><path class="hero__trail-draw" d="M-40 505 C 300 508 760 500 965 438 S 1076 236 1052 104" pathLength="1" /></mask>
+          </defs>
+          <path class="hero__trail" d="M-40 505 C 300 508 760 500 965 438 S 1076 236 1052 104" mask="url(#trail-draw)" />
+          <g class="hero__bird"><g class="hero__bird-fly"><g transform="translate(1036 6) scale(2.6)"><path d="M10 22 31 31 52 13 41 37 24 48 28 35Z" /><path d="M31 31 41 37 52 13Z" opacity=".6" /></g></g></g>
         </svg>
-        <h1 id="hero-title">Find it once.<br /><span class="grad-text">Sparrow keeps it.</span></h1>
+        <div class="hero__glow" aria-hidden="true"></div>
+        <div class="hero__sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <h1 id="hero-title"><span class="hero__words"><span class="w">Find</span> <span class="w">it</span> <span class="w">once.</span></span><br /><span class="grad-text">Sparrow keeps it.</span></h1>
         <p class="hero__lead">Sparrow saves programs, competitions and scholarships from any page, finds the deadline and every question, and drafts your answers from your own words.</p>
         <div class="hero__actions">
           <a class="btn btn--secondary btn--lg" href="/app?demo=1">Try the demo</a>
@@ -69,6 +74,10 @@
           <li>Essay questions</li>
           <li>Eligibility &amp; cost</li>
         </ul>
+      </section>
+
+      <section class="ribbon" aria-label="What students save with Sparrow">
+        <div class="ribbon__track"><ul class="list-reset ribbon__list"><li>Research programs</li><li>Summer programs</li><li>Competitions</li><li>Scholarships</li><li>Internships</li><li>Olympiads</li><li>Hackathons</li><li>Pre-college</li><li>Volunteering</li><li>Awards</li><li>Science fairs</li><li>Fellowships</li></ul><ul class="list-reset ribbon__list" aria-hidden="true"><li>Research programs</li><li>Summer programs</li><li>Competitions</li><li>Scholarships</li><li>Internships</li><li>Olympiads</li><li>Hackathons</li><li>Pre-college</li><li>Volunteering</li><li>Awards</li><li>Science fairs</li><li>Fellowships</li></ul></div>
       </section>
 
       <section class="statement">

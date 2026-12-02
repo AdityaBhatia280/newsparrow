@@ -20,7 +20,39 @@ export function looseJson(content) {
       return JSON.parse(text.slice(a, b + 1));
     } catch {}
   }
-  return null;
+  return a >= 0 ? salvageTruncated(text.slice(a)) : null;
+}
+
+/** A reply cut off mid-way (it ran out of tokens): keep every list item that finished, close the rest.
+ *  Only whole items survive, so nothing half-written reaches the student; the output schema still checks each one. */
+function salvageTruncated(text) {
+  const stack = [];
+  let inString = false, escaped = false, safeAt = -1, safeStack = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{" || c === "[") stack.push(c);
+    else if (c === "}" || c === "]") {
+      stack.pop();
+      if (stack[stack.length - 1] === "[") {
+        safeAt = i + 1;
+        safeStack = stack.slice();
+      }
+    }
+  }
+  if (safeAt < 0) return null;
+  const close = safeStack.reverse().map((c) => (c === "{" ? "}" : "]")).join("");
+  try {
+    return JSON.parse(text.slice(0, safeAt) + close);
+  } catch {
+    return null;
+  }
 }
 
 async function provider(ctx) {
@@ -75,7 +107,7 @@ async function send(ctx, kind, requestId, path, body) {
     await finish(ctx, id, "failed", upstream.status, providerRequestId);
     if (upstream.status === 402) {
       const top = topUpUrlFrom402(data);
-      fail(402, redact(top.message), { topUpUrl: publikLink(top.url), providerRequestId, code: "insufficient_credit" });
+      fail(402, redact(top.message), { topUpUrl: publikLink(top.url), insideUrl: publikLink(top.insideUrl), providerRequestId, code: "insufficient_credit" });
     }
     if (upstream.status === 429)
       fail(429, redact(data?.error?.message || "publik is busy right now. Wait a moment, then try again."), {

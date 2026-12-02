@@ -75,6 +75,47 @@ export function ChipGroup({ options, value = [], onChange, multiple = true, labe
   );
 }
 
+/** Interests: the usual chips, plus "Other" with a box for anything not on the list (saved as customInterest). */
+export function InterestsPicker({ options, value = [], custom, onChange, onCustom }) {
+  const [other, setOther] = useState(!!custom);
+  const box = useRef(null);
+  const toggleOther = () => {
+    if (other) {
+      setOther(false);
+      onCustom(null);
+    } else {
+      setOther(true);
+      setTimeout(() => box.current?.focus(), 0);
+    }
+  };
+  return (
+    <div class="stack stack--sm">
+      <div class="chips" role="group" aria-label="Interests">
+        {options.map((o) => (
+          <Chip key={o.id} icon={o.icon} size="sm" selected={value.includes(o.id)} onClick={() => onChange(value.includes(o.id) ? value.filter((v) => v !== o.id) : [...value, o.id])}>
+            {o.label}
+          </Chip>
+        ))}
+        <Chip icon="plus" size="sm" selected={other} onClick={toggleOther}>
+          Other
+        </Chip>
+      </div>
+      {other && (
+        <input
+          ref={box}
+          class="input"
+          type="text"
+          maxLength={100}
+          aria-label="Other interests"
+          placeholder="What else? For example: astronomy, fashion design, debate"
+          value={custom || ""}
+          onInput={(e) => onCustom(e.currentTarget.value || null)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function Segmented({ options, value, onChange, label }) {
   return (
     <div class="segmented" role="group" aria-label={label}>

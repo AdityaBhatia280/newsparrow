@@ -49,7 +49,7 @@ export function ResumeSheet({ open, onClose, onAdded }) {
     try {
       const r = await api.post("/api/answers/from-resume", { text: redactContact(text), requestId: uuid(), confirmed: true });
       setAdded(r.added);
-      onAdded?.();
+      onAdded?.(r.added.length);
       toast(r.added.length ? `Added ${plural(r.added.length, "answer")} from your resume.` : "Nothing new to add from that resume.", "ok");
     } catch (err) {
       setError(err);

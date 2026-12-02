@@ -1,12 +1,13 @@
 // Security headers for every page. vercel.json carries the same values (a test keeps them in sync).
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://publikhq.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self' blob:",
+  "frame-src https://publikhq.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

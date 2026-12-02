@@ -5,6 +5,7 @@
 @import "./demo.css";
 @import "./sky.css";
 @import "./light.css";
+@import "./motion.css";
 
 .site {
   overflow-x: clip;

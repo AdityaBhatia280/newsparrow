@@ -2,6 +2,7 @@ import { render } from "preact";
 import "./styles/app.css";
 import { App } from "./app.jsx";
 import { prefetch, setTransport } from "./lib/api.js";
+import { navigate } from "./lib/router.js";
 import { refreshSession } from "./lib/store.js";
 import { keepClip } from "./screens/clip.jsx";
 
@@ -32,6 +33,12 @@ refreshSession();
 const FIRST = { "/app": ["/api/captures", "/api/extension/connections"], "/app/answers": ["/api/answers"], "/app/settings": ["/api/wallet", "/api/profile"] };
 if (!demo) for (const path of FIRST[location.pathname.replace(/\/+$/, "")] || []) prefetch(path);
 render(<App />, document.getElementById("root"));
+
+// "Open in Sparrow" from the extension in another tab: it reuses this tab and asks for the page here.
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.source !== "sparrow-extension" || e.data.type !== "navigate") return;
+  if (typeof e.data.path === "string" && /^\/app(\/[\w-]*)*$/.test(e.data.path)) navigate(e.data.path);
+});
 
 // Keep counting an open visit (publik's active_session) while the tab is visible, without any content.
 setInterval(() => {

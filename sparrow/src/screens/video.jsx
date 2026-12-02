@@ -23,7 +23,7 @@ const PLATFORM = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram" 
 export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
   const [url, setUrl] = useState(initialUrl);
   const [text, setText] = useState("");
-  const [showText, setShowText] = useState(false);
+  const [hint, setHint] = useState(null);
   const [consent, setConsent] = useState(false);
   const [phase, setPhase] = useState("idle"); // idle | finding | reading | done
   const [error, setError] = useState(null);
@@ -35,7 +35,7 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
     if (!open) return;
     setUrl(initialUrl || "");
     setText("");
-    setShowText(false);
+    setHint(null);
     setConsent(false);
     setPhase("idle");
     setError(null);
@@ -51,8 +51,18 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
       r = await api.post("/api/captures/video", { ...(url.trim() ? { url: url.trim() } : {}), ...(text.trim() ? { text: text.trim() } : {}), requestId: uuid(), confirmed: true });
     } catch (e) {
       setError(e);
-      if (e.code === "video_unreadable") setShowText(true);
       setPhase("idle");
+      return;
+    }
+    // Nothing named in what the platform shares: back to the form, with the link kept, to type the names on screen.
+    if (!r.found) {
+      setHint(
+        text.trim()
+          ? "Sparrow couldn't find specific program names in the video or in what you typed. Check the spelling, or paste each program's official link instead."
+          : "Sparrow couldn't find program names in what this video shares (its caption and, when there are any, its captions). Type the names you see in the video below, then try again.",
+      );
+      setPhase("idle");
+      document.getElementById("video-text")?.focus();
       return;
     }
     setResult(r);
@@ -123,20 +133,15 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
             </label>
             <input id="video-url" class="input" type="url" inputMode="url" autoComplete="off" placeholder="https://www.tiktok.com/@…/video/…" value={url} onInput={(e) => setUrl(e.currentTarget.value)} disabled={busy} />
           </div>
-          {showText ? (
-            <div class="field">
-              <label class="field__label" for="video-text">
-                The caption, or the program names
-              </label>
-              <textarea id="video-text" class="textarea" rows={5} maxLength={8000} value={text} onInput={(e) => setText(e.currentTarget.value)} disabled={busy} placeholder="For example: RSI, MIT PRIMES, Garcia Summer Program, SSP…" />
-              <span class="field__hint">For videos that only say the names out loud, type them here.</span>
-            </div>
-          ) : (
-            <button type="button" class="link-btn" onClick={() => setShowText(true)}>
-              The video only says them out loud? Type the program names instead
-            </button>
-          )}
-          <AiConsent checked={consent} onChange={setConsent} what="the video's caption or description" />
+          <div class="field">
+            <label class="field__label" for="video-text">
+              Program names you see or hear <span class="muted">(optional)</span>
+            </label>
+            <textarea id="video-text" class="textarea" rows={4} maxLength={8000} value={text} onInput={(e) => setText(e.currentTarget.value)} disabled={busy} placeholder="For example: RSI, MIT PRIMES, Garcia Summer Program, SSP…" />
+            <span class="field__hint">Sparrow reads the caption, and the captions on YouTube and TikTok. Names only shown on screen or said in a Reel: type them here.</span>
+          </div>
+          {hint && <Notice tone="warn">{hint}</Notice>}
+          <AiConsent checked={consent} onChange={setConsent} what="the video's caption, its captions and the names you typed" />
           <AiError error={error} />
           {phase === "finding" && (
             <div class="row" role="status">
@@ -149,7 +154,7 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
         <div class="stack" aria-live="polite">
           <p class="muted">
             {result.video?.platform ? `${PLATFORM[result.video.platform]} video · ` : ""}
-            {result.found ? `${plural(result.found, "program")} named` : "No specific programs were named in this video."}
+            {`${plural(result.found, "program")} named`}
             {result.added.length ? ` · ${result.added.length} added to your list` : ""}
           </p>
           {result.added.length > 0 && (

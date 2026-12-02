@@ -22,6 +22,13 @@
       }
     });
     window.postMessage({ source: "sparrow-extension", type: "hello", version: VERSION }, location.origin);
+    // "Open in Sparrow" from another tab: show that page here, inside the app (no reload).
+    chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+      if (message?.type !== "sparrow:navigate" || !/^\/app(\/[\w-]*)*$/.test(message.path || "")) return;
+      if (!location.pathname.startsWith("/app") || !document.getElementById("root")) return reply({ ok: false });
+      window.postMessage({ source: "sparrow-extension", type: "navigate", path: message.path }, location.origin);
+      reply({ ok: true });
+    });
   }
 
   // ---------- the keyboard shortcut: Ctrl + Shift together by default; or a double-tap of Ctrl, Shift, Alt or Command ----------
@@ -213,8 +220,15 @@
     };
     const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey, { once: true });
-    root.addEventListener("click", (e) => {
+    root.addEventListener("click", async (e) => {
       if (e.target.closest("[data-close]")) close();
+      // "Open in Sparrow": switch to a Sparrow tab that's already open; a new tab only when there's none.
+      const open = e.target.closest("a[data-open]");
+      if (!open) return;
+      e.preventDefault();
+      const r = await chrome.runtime.sendMessage({ type: "sparrow:open", path: open.dataset.open }).catch(() => null);
+      if (!r?.ok) window.open(open.href, "_blank", "noopener");
+      close();
     });
     return {
       saving() {
@@ -240,7 +254,7 @@
           <p class="title">${esc(c.title)}</p>
           <div class="facts">${facts}</div>
           ${note}
-          <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a></div>`;
+          <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" data-open="/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a></div>`;
         autoClose(data.ai?.status === "failed" ? 14000 : 7000);
       },
       failed(result, origin) {

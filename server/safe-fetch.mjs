@@ -103,7 +103,7 @@ export function guardedLookup(resolve = dns.lookup) {
   };
 }
 
-function httpsGet(url, { lookup, maxBytes = MAX_BYTES, json = false }) {
+function httpsGet(url, { lookup, maxBytes = MAX_BYTES, json = false, accept = null }) {
   return new Promise((resolve, reject) => {
     const req = https.request(
       url,
@@ -125,7 +125,7 @@ function httpsGet(url, { lookup, maxBytes = MAX_BYTES, json = false }) {
           return resolve({ status, location: res.headers.location || null });
         }
         const type = String(res.headers["content-type"] || "");
-        const readable = json ? /^application\/json\b/i : /^(text\/html|application\/xhtml\+xml|text\/plain)\b/i;
+        const readable = accept || json ? accept ||/^application\/json\b/i : /^(text\/html|application\/xhtml\+xml|text\/plain)\b/i;
         if (status !== 200 || !readable.test(type)) {
           res.resume();
           return resolve({ status, type, body: null });
@@ -229,13 +229,13 @@ export const safeFetchPage = createSafeFetch();
  */
 export function createSafeRead({ resolve, get = httpsGet } = {}) {
   const lookup = guardedLookup(resolve);
-  return async function read(raw, { json = false, maxBytes = 4_000_000 } = {}) {
+  return async function read(raw, { json = false, maxBytes = 4_000_000, accept = null } = {}) {
     let checked = checkUrl(raw);
     if (!checked.ok) return { ok: false, reason: checked.reason };
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       let result;
       try {
-        result = await get(checked.url, { lookup, json, maxBytes });
+        result = await get(checked.url, { lookup, json, maxBytes, accept });
       } catch (error) {
         return { ok: false, reason: error?.code === "EBLOCKED" ? "That link points to a private network." : "Sparrow couldn't reach that page." };
       }

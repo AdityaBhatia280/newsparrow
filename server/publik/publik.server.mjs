@@ -3,9 +3,11 @@
 // The server holds the app token and one publik key per person. The browser gets neither, ever.
 // For each person the app has signed in its own way (its user ID):
 //   1. ensureUser(userId) mints one publik install for that person (POST /api/v1/installs, os "web");
-//   2. until GET /api/v1/wallet says "claimed", it answers "sign_in" with the claim URL: show gatePage() (no other way past it);
+//   2. until GET /api/v1/wallet says "claimed", it answers "sign_in" with the embed URL: show gatePage() (no other way past it).
+//      The page shows the sign-in in a frame over itself (publikhq.com/embed.js); no tab and no window opens;
 //   3. then keyFor(userId) and resolveProvider(userId) give that person's key for AI calls;
 //   4. trackActive(userId) on each request counts the person: app_opened, then active_session every 30 minutes (POST /api/v1/telemetry).
+// Get a plan (on a 402, or with hasPlan false): the page calls Publik.signIn({ embedUrl: planEmbedUrl }) with planFor(userId).insideUrl.
 import { createHmac } from "node:crypto";
 
 export const APP_SLUG = "newsparrow";
@@ -16,7 +18,6 @@ const ORIGIN = process.env.PUBLIK_ORIGIN || "https://publikhq.com"; // PUBLIK_OR
 export const DEFAULT_BASE_URL = `${ORIGIN}/api/v1`;
 /** Ask for a tier, never a vendor model name. */
 export const MODELS = { fast: "publik-fast", balanced: "publik-balanced", smart: "publik-smart" };
-export const POLL_MS = 3_000, POLL_LIMIT_MS = 10 * 60_000;
 const CLAIMED_RECHECK_MS = 10 * 60_000;
 const UNREACHABLE = "publik is not reachable. Check your connection.";
 
@@ -106,7 +107,9 @@ export async function ensureUser(userId) {
       const w = r.wallet;
       u = { ...u, claimed: w.claim_state === "claimed", checkedAt: Date.now(), hasPlan: (w.plan?.kind ?? "none") !== "none" || (w.balance_micros ?? 0) > 0, topUpUrl: w.top_up_url ?? null };
       await store.set(userId, u);
-      return u.claimed ? claimedState(u) : { state: "sign_in", claimUrl: w.claim_url ?? `${ORIGIN}/wallet` };
+      if (u.claimed) return claimedState(u);
+      const embedUrl = w.embed_url ?? (w.claim_url ? String(w.claim_url).replace("/claim/", "/embed/claim/") : null); // not a secret: the page gets it
+      return { state: "sign_in", claimUrl: w.claim_url ?? `${ORIGIN}/wallet`, embedUrl };
     }
   } catch (e) {
     // A person who signed in before passes while publik is not reachable; nobody else does.
@@ -134,34 +137,63 @@ export async function resolveProvider(userId, ownKey) {
 /** OpenAI-compatible client config: new OpenAI(clientConfig(p)). */
 export function clientConfig(p) { return { baseURL: p.baseURL, apiKey: p.apiKey }; }
 
-/** A 402 renders its message plus exactly ONE link: this one. */
+/** A publik page whose path starts with `path`, else null: never a page off publik. */
+function publikPage(url, path) {
+  try { const u = new URL(String(url)); return u.origin === new URL(ORIGIN).origin && u.pathname.startsWith(path) ? u.href : null; } catch { return null; }
+}
+/**
+ * The page to show in a frame over the app's page, from a 402's `error` or GET /wallet: `plan_embed_url` (the plans, once
+ * signed in; its ticket lasts 30 minutes, so read it fresh, never from the store), else `embed_url` (the sign-in, which offers the plans too).
+ */
+export function insideUrlOf(e) {
+  return publikPage(e?.plan_embed_url, "/embed/plan/") ?? publikPage(e?.embed_url, "/embed/claim/");
+}
+
+/** A 402 renders its message plus exactly ONE link: `insideUrl` in a frame over the page (Publik.signIn) when there is one, else `url`. */
 export function topUpUrlFrom402(body) {
   const e = body?.error;
-  return { message: e?.message ?? "Not enough publik API balance.", url: e?.top_up_url ?? null };
+  return { message: e?.message ?? "Not enough publik API balance.", url: e?.top_up_url ?? null, insideUrl: insideUrlOf(e) };
+}
+
+/**
+ * Get a plan for one person, read now from GET /wallet (call it when the person presses the button; never keep the answer).
+ * The page shows `insideUrl` with Publik.signIn({ embedUrl: insideUrl }). Only with no insideUrl (an old server) does it open `url`.
+ */
+export async function planFor(userId) {
+  const u = await store.get(userId);
+  if (!u) return { insideUrl: null, url: null };
+  const w = (await readWallet(u.key).catch(() => null))?.wallet ?? null;
+  return { insideUrl: insideUrlOf(w), url: w?.top_up_url ?? u.topUpUrl };
 }
 
 // ---------- the gate page: no key and no token in it ----------
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-/** The page for a person who is not signed in with publik. It polls `statusUrl` (your route that answers {"state": ...} from ensureUser) every 3 s for at most 10 minutes, then opens `nextUrl` (default: this page). */
+const js = (v) => JSON.stringify(v).replace(/</g, "\\u003c"); // a value inside <script>
+/**
+ * The page for a person who is not signed in with publik. Its button shows the sign-in in a frame over the page
+ * (publikhq.com/embed.js): no tab and no window opens. When the frame closes, the page asks `statusUrl` (your route
+ * that answers {"state": ...} from ensureUser) and opens `nextUrl` (default: this page) once the state is "claimed".
+ * With scripts off, the page shows a plain link to publik's claim page instead.
+ */
 export function gatePage(s, statusUrl, nextUrl) {
   const body = s.state === "unreachable"
     ? `<p>${esc(s.message)}</p><button onclick="location.reload()">Retry</button>`
-    : `<p>This app uses your publik account. Click Sign in with publik, then sign in on the publik page. This page continues when you are signed in.</p>
-<a id="go" href="${esc(s.claimUrl)}" target="_blank" rel="noopener">Sign in with publik</a><p id="note"></p>
+    : `<p>This app uses your publik account. Click Sign in with publik and sign in here. No new tab opens.</p>
+<button id="go" type="button">Sign in with publik</button><p id="note"></p>
+<noscript><p><a href="${esc(s.claimUrl)}">Sign in with publik</a></p></noscript>
+<script src="${esc(ORIGIN)}/embed.js"></script>
 <script>
 const go = document.getElementById("go"), note = document.getElementById("note");
-const next = new URL(${JSON.stringify(nextUrl ?? "")} || location.href, location.href).href;
-go.href += (go.href.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(next);
-go.addEventListener("click", () => {
-  note.textContent = "Waiting for you to sign in on the publik page.";
-  const end = Date.now() + ${POLL_LIMIT_MS};
-  const tick = async () => {
-    const r = await fetch(${JSON.stringify(statusUrl)}, { credentials: "same-origin" }).then((x) => x.json()).catch(() => null);
-    if (r && r.state === "claimed") return location.assign(next);
-    if (Date.now() < end) return setTimeout(tick, ${POLL_MS});
-    note.textContent = "No sign-in after 10 minutes. Click Sign in with publik to try again.";
-  };
-  setTimeout(tick, ${POLL_MS});
+const next = new URL(${js(nextUrl ?? "")} || location.href, location.href).href;
+go.addEventListener("click", async () => {
+  const embedUrl = ${js(s.embedUrl)};
+  if (!embedUrl || !window.Publik) return location.assign(${js(s.claimUrl)} + (${js(s.claimUrl)}.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(next));
+  go.disabled = true;
+  await window.Publik.signIn({ embedUrl }).catch(() => null);
+  const r = await fetch(${js(statusUrl)}, { credentials: "same-origin" }).then((x) => x.json()).catch(() => null);
+  if (r && r.state === "claimed") return location.assign(next);
+  go.disabled = false;
+  note.textContent = "You are not signed in yet. Click Sign in with publik to try again.";
 });
 </script>`;
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sign in with publik</title><h1>Sign in with publik</h1>${body}`;
