@@ -141,11 +141,9 @@ export function createApp(deps = {}) {
     const account = bearer ? await tokenAccount(bearer) : readAccount(ctx.req, ctx.key);
     if (!account) fail(401, bearer ? ended[0] : "Sign in to Sparrow to continue.", ended[1]);
     ctx.viaExtension = !!bearer;
-    // One round trip for the account and the "skipped publik" choice.
     const rows = await db.query(
-      `select u.id, u.email, u.display_name, u.session_version, (u.last_seen_at < now() - interval '1 hour') as stale,
-              coalesce((p.settings->>'publikSkipped') = 'true', false) as skipped
-         from app_users u left join profiles p on p.user_id = u.id where u.id = $1`,
+      `select u.id, u.email, u.display_name, u.session_version, (u.last_seen_at < now() - interval '1 hour') as stale
+         from app_users u where u.id = $1`,
       [account.uid],
     );
     const row = rows[0];
@@ -159,16 +157,11 @@ export function createApp(deps = {}) {
     if (row.stale) await db.query("update app_users set last_seen_at = now() where id = $1", [row.id]);
     if (!allow("user:" + row.id, 240, 60_000)) fail(429, "Too many requests. Wait a minute and try again.");
     if (access === "app" || access === "admin") {
-      if (row.skipped) {
-        // The free path: a person who chose "Skip for now" uses everything except AI, without asking publik on every
-        // request (AI calls answer 428 on their own). "Connect publik" in Settings turns the gate back on.
-        ctx.publik = null;
-      } else {
-        const state = await ensureUser(row.id);
-        if (state.state !== "claimed") fail(428, "Sign in with publik to continue.", { code: "publik_sign_in", state: state.state });
-        ctx.publik = state;
-        afterResponse(trackActive(row.id));
-      }
+      // Sign in with publik: no way past it.
+      const state = await ensureUser(row.id);
+      if (state.state !== "claimed") fail(428, "Sign in with publik to continue.", { code: "publik_sign_in", state: state.state });
+      ctx.publik = state;
+      afterResponse(trackActive(row.id));
     }
     if (access === "admin" && !ctx.user.isAdmin) fail(403, "This area is only for Sparrow reviewers.");
   }

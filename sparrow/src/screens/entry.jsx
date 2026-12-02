@@ -212,22 +212,6 @@ export function PublikGate() {
     await refreshSession();
   };
 
-  const skip = async () => {
-    const ok = await confirmAction({
-      title: "Skip publik for now?",
-      body: "Without publik, Sparrow's AI features are off: it won't read pages for deadlines and questions, or draft answers. Saving opportunities, checklists and your answer bank all still work. You can connect publik any time from Settings.",
-      confirmLabel: "Skip for now",
-    });
-    if (!ok) return;
-    try {
-      clearTimeout(timer.current);
-      await api.post("/api/publik/skip", { skip: true });
-      await refreshSession();
-    } catch (e) {
-      toast(e.message, "bad");
-    }
-  };
-
   return (
     <EntryFrame
       aside={
@@ -286,11 +270,6 @@ export function PublikGate() {
               </p>
             )}
           </>
-        )}
-        {(
-          <button type="button" class="link-btn" onClick={skip}>
-            Skip for now and use Sparrow without AI
-          </button>
         )}
         <p class="small muted">
           Signed in to Sparrow as {session.value?.user?.email}.{" "}

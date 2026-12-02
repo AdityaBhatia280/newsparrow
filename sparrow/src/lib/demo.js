@@ -38,7 +38,7 @@ const state = {
   profile: {
     firstName: "Maya", grade: 11, region: "TX", persona: null, interests: ["computing", "engineering"], customInterest: null,
     goals: [], weeklyHours: null, budget: null, format: null, studyLocation: null, experience: null, skills: [], summary: null,
-    strengths: [], onboardingStep: 3, onboarded: true, tourDone: true, settings: { aiCapture: false, publikSkipped: true },
+    strengths: [], onboardingStep: 3, onboarded: true, tourDone: true, settings: { aiCapture: false },
   },
   answers: [
     { id: uuid(), category: "about", title: "Tell us about yourself", body: "I'm a junior in Austin who likes building things that help people. I run our school's robotics outreach, where we teach middle schoolers to code, and on weekends I tinker with a weather station I built for our community garden.", updatedAt: now() },
@@ -134,7 +134,7 @@ async function answer(method, path, body) {
     return {
       authenticated: true, configured: true, demo: true,
       user: { name: state.profile.firstName, email: "demo@sparrow.college", isAdmin: false },
-      publik: { state: "sign_in", claimUrl: null }, publikSkipped: true,
+      publik: { state: "sign_in", claimUrl: null },
       profile: { onboarded: true, onboardingStep: 3, tourDone: true, firstName: state.profile.firstName, grade: state.profile.grade, settings: state.profile.settings },
     };
   if (p === "/api/auth") return leaveDemo("/"), {};
@@ -143,7 +143,7 @@ async function answer(method, path, body) {
   if (p === "/api/profile") {
     if (method === "PATCH") {
       const { settings, ...rest } = body;
-      Object.assign(state.profile, rest, { settings: { ...state.profile.settings, ...(settings || {}), publikSkipped: true } });
+      Object.assign(state.profile, rest, { settings: { ...state.profile.settings, ...(settings || {}) } });
     }
     return state.profile;
   }

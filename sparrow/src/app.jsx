@@ -78,7 +78,7 @@ export function App() {
   else if (s.offline) body = <Unavailable offline />;
   else if (!s.configured) body = <Unavailable />;
   else if (!s.authenticated) body = <SignIn />;
-  else if (s.publik?.state !== "claimed" && !s.publikSkipped) body = <PublikGate key={s.publik?.state} />;
+  else if (s.publik?.state !== "claimed" && !s.demo) body = <PublikGate key={s.publik?.state} />;
   else if (!s.profile?.onboarded) body = <Onboarding />;
   else body = <Workspace />;
   return (

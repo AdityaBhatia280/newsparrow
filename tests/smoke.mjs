@@ -194,7 +194,7 @@ try {
 
   // ---------- publik gate ----------
   await wait(`!!document.querySelector('a[href*="fixture-claim"]')`, "claim link");
-  assert.ok((await text()).includes("Skip for now and use Sparrow without AI"), "the free path is offered");
+  assert.ok(!/skip/i.test(await text()), "there is no way past Sign in with publik");
   assert.match(await ev(`document.querySelector('a[href*="fixture-claim"]').href`), /return_to=/);
   await ev(`(() => { const a = document.querySelector('a[href*="fixture-claim"]'); a.addEventListener("click", (e) => e.preventDefault()); a.click(); })()`);
   h.provider.claimAll();
