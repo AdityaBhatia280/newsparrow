@@ -20,21 +20,35 @@ const MARK = `<svg viewBox="0 0 64 64" class="mark"><defs><linearGradient id="g"
 
 /** A promo tile: Sparrow's navy panel with the mark, the name, the line and the keys. `s` scales it. */
 function tileHtml(width, height, s) {
+  const grain =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
   return `<style>
+    @font-face { font-family: "Inter Tight"; src: url("/fonts/inter-tight-variable.woff2") format("woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-variable.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono-variable.woff2") format("woff2"); font-weight: 100 900; }
     html, body { margin: 0; }
-    .tile { width: ${width}px; height: ${height}px; box-sizing: border-box; display: flex; align-items: center; gap: ${22 * s}px;
-      padding: 0 ${34 * s}px; overflow: hidden; color: #fff; font-family: Geist, system-ui, sans-serif;
-      background: radial-gradient(60% 90% at 20% 110%, rgba(91, 140, 255, 0.55), transparent 70%),
-        radial-gradient(50% 80% at 90% 100%, rgba(56, 189, 248, 0.35), transparent 70%), linear-gradient(160deg, #0a1433, #0f1d4a 55%, #142a66); }
-    .mark { width: ${72 * s}px; height: ${72 * s}px; flex: none; }
-    .name { font-size: ${40 * s}px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
-    .line { margin-top: ${10 * s}px; font-size: ${17 * s}px; line-height: 1.25; color: rgba(242, 240, 234, 0.85); }
-    .keys { margin-top: ${14 * s}px; display: flex; gap: ${8 * s}px; }
-    .keys span { font: 600 ${13 * s}px "Geist Mono", monospace; padding: ${4 * s}px ${9 * s}px; border-radius: ${7 * s}px;
-      background: #fff; color: #13214d; border-bottom: ${3 * s}px solid #cbd5f5; }
+    .tile { position: relative; width: ${width}px; height: ${height}px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+      padding: 0 ${36 * s}px; overflow: hidden; color: #fff; font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background: radial-gradient(26% 70% at 22% -10%, rgba(176,160,255,.4), transparent 70%), radial-gradient(45% 55% at 100% 105%, rgba(156,195,238,.55), transparent 70%),
+        linear-gradient(180deg, #08205f 0%, #0d32a0 45%, #1f57d8 100%); }
+    .tile::after { content: ""; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay; background-image: url("${grain}"); }
+    .brand { display: flex; align-items: center; gap: ${10 * s}px; font: 700 ${17 * s}px "Plus Jakarta Sans"; letter-spacing: -.01em; }
+    .mark { width: ${26 * s}px; height: ${26 * s}px; }
+    h1 { margin: ${12 * s}px 0 0; font: 800 ${38 * s}px/1 "Inter Tight", sans-serif; letter-spacing: -.045em; text-shadow: 0 0 ${22 * s}px rgba(255,255,255,.3); }
+    .hl { display: inline-block; margin-top: ${6 * s}px; padding: 0 ${8 * s}px ${4 * s}px; background: #fff; color: #1f45b8; text-shadow: none; }
+    .keys { margin-top: ${16 * s}px; display: flex; align-items: center; gap: ${7 * s}px; font-size: ${13 * s}px; color: rgba(232,240,255,.88); }
+    .keys span { font: 600 ${14 * s}px "Geist Mono", monospace; padding: ${3 * s}px ${9 * s}px; border-radius: ${7 * s}px; background: #fff; color: #1a3aa3; border-bottom: ${3 * s}px solid #b9ccf5; }
+    .flight { position: absolute; right: 0; top: 0; width: ${230 * s}px; height: 100%; }
   </style>
-  <div class="tile">${MARK}<div><div class="name">Sparrow</div><div class="line">Save any opportunity<br>in one keystroke</div>
-  <div class="keys"><span>Ctrl</span><span>Ctrl</span></div></div></div>`;
+  <div class="tile">
+    <svg class="flight" viewBox="0 0 230 280" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+      <path d="M-20 260 C 80 250 150 210 175 150 S 190 80 172 70" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 12"/>
+      <g transform="translate(150 22) scale(1.25)" style="filter: drop-shadow(0 0 10px rgba(255,255,255,.7))"><path d="M10 22 31 31 52 13 41 37 24 48 28 35Z" fill="#fff"/><path d="M31 31 41 37 52 13Z" fill="#fff" opacity=".6"/></g>
+    </svg>
+    <div class="brand">${MARK}Sparrow</div>
+    <h1>Find it once.<br><span class="hl">Sparrow keeps it.</span></h1>
+    <div class="keys"><span>\\</span><span>\\</span> double-tap to save any opportunity</div>
+  </div>`;
 }
 
 const server = createServer({ db: null });
@@ -76,8 +90,12 @@ try {
   };
   const size = (width, height) => S("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
 
-  // Screenshots of the demo.
+  // Screenshots: the landing page, then the demo.
   await size(1280, 800);
+  await S("Page.navigate", { url: origin + "/" });
+  await until(`!!document.querySelector("#hero-title")`);
+  await sleep(2600); // the hero's entrance and the sparrow's flight
+  await shot("store-0-landing.jpg");
   await S("Page.navigate", { url: origin + "/app?demo=1" });
   await until(`document.querySelectorAll(".opp-row").length > 0`);
   await ev(`document.querySelector(".demo-bar")?.remove()`);
@@ -90,9 +108,17 @@ try {
   await until(`document.querySelectorAll(".answer").length > 0`);
   await ev(`document.querySelector(".demo-bar")?.remove()`);
   await shot("store-3-answers.jpg");
+  // Light mode, on an opportunity.
+  await ev(`history.pushState(null, "", "/app"); dispatchEvent(new PopStateEvent("popstate"))`);
+  await until(`document.querySelectorAll(".opp-row").length > 0`);
+  await ev(`document.querySelector(".topbar .theme-toggle").click()`);
+  await ev(`document.querySelector(".opp-row a").click()`);
+  await until(`document.querySelectorAll(".question").length > 0`);
+  await ev(`document.querySelector(".demo-bar")?.remove()`);
+  await shot("store-4-light-mode.jpg");
 
   // Promo tiles, drawn on a Sparrow page so the self-hosted fonts load.
-  for (const [w, h, scale, name] of [[440, 280, 1, "store-promo-small-440x280.jpg"], [1400, 560, 2.3, "store-promo-marquee-1400x560.jpg"]]) {
+  for (const [w, h, scale, name] of [[440, 280, 1, "store-promo-small-440x280.jpg"], [1400, 560, 1.9, "store-promo-marquee-1400x560.jpg"]]) {
     await size(w, h);
     await S("Page.navigate", { url: origin + "/privacy" });
     await sleep(500);

@@ -26,16 +26,34 @@ They contain the same code as the site's downloads, without the local test addre
 - **Language:** English
 - **Description:**
 
-> Found a summer program, competition or scholarship? Tap backslash twice and Sparrow saves it.
+> Found a summer program, competition or scholarship? Tap backslash (  ) twice and Sparrow saves it.
 >
-> Sparrow reads the page you're on and pulls out what you need: the deadline (quoted from the page), the steps to apply, and every essay or short-answer question in the application. It all lands in your Sparrow list at sparrow.college, with a checklist and an "Add to Google Calendar" button.
+> Sparrow is a free planner for high school opportunities. It reads the page you're on and pulls out what you need, so nothing gets lost in a pile of tabs and screenshots:
 >
-> Then answer the questions applications keep asking once, in your answer bank. Sparrow drafts each new application's answers from your own words, never invented ones. You edit, copy and submit; Sparrow never fills in or submits anything for you.
+> • The deadline, quoted word for word from the page. Sparrow never guesses a date.
+> • The steps to apply, as a checklist you can tick off.
+> • Every essay and short-answer question, with its word limit.
+> • Eligibility, cost and location, when the page says them.
 >
-> • Double-tap backslash (or pick Ctrl + Shift, or a double-tap of Ctrl, Shift, Alt or Command), press Alt+Shift+S, or click the toolbar button
-> • Reads a page only when you capture it
-> • Contact details are removed before AI sees anything, and AI is optional
-> • Works with a free Sparrow account at sparrow.college
+> Everything lands in your list at sparrow.college, with a countdown, one-click "Add to Google Calendar", and a calendar export of every deadline.
+>
+> ANSWER ONCE, REUSE EVERYWHERE
+> Applications keep asking the same things: tell us about yourself, why this field, a challenge you faced. Answer them once in your answer bank, or import your resume. Sparrow drafts each new application's answers from your own words, never invented ones. You edit, copy and submit; Sparrow never fills in or submits anything for you.
+>
+> FROM A VIDEO
+> Saw a "top 10 programs" TikTok, Reel or Short? Paste the link. Sparrow finds the programs it names, looks up each official site and adds them all.
+>
+> HOW TO CAPTURE
+> • Double-tap backslash on any page (or pick Ctrl + Shift, or a double-tap of Ctrl, Shift, Alt or Command, in the menu)
+> • Or press Alt+Shift+S, or click the toolbar button
+> • "Open in Sparrow" jumps to your Sparrow tab if it's already open
+>
+> PRIVATE BY DESIGN
+> • Sparrow reads a page only when you capture it. Typing a backslash in a text box never triggers it.
+> • Contact details are removed before AI sees anything, and AI is optional.
+> • Export or delete your data any time.
+>
+> Free with a Sparrow account at sparrow.college. Dark blue or light mode, on any device.
 
 ### Privacy tab answers
 
