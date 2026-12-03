@@ -131,6 +131,24 @@ try {
   await shot("01b-landing-light");
   await click("[data-theme-toggle]");
   assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "and back to dark blue");
+  for (const [width, height] of [[320, 568], [768, 1024], [1024, 768], [1366, 768], [1896, 1022]]) {
+    await viewport(width, height);
+    assert.equal(await ev("innerWidth"), width, `landing fits the viewport at ${width}px`);
+    const fits = await ev(`(() => {
+      const selectors = [".site-nav__actions", "#hero-title .grad-text", ".hero__actions"];
+      const countdown = document.querySelector(".countdown--hero");
+      if (countdown.offsetWidth) selectors.push(".countdown--hero");
+      return selectors.every((selector) => {
+        const { left, right } = document.querySelector(selector).getBoundingClientRect();
+        return left >= -1 && right <= innerWidth + 1;
+      });
+    })()`);
+    assert.ok(fits, `landing controls and headline fit at ${width}×${height}`);
+    if (width >= 1024) {
+      assert.ok(await ev(`document.querySelector("#capture").getBoundingClientRect().top < innerHeight`),
+        `product preview starts within the first screen at ${width}×${height}`);
+    }
+  }
   await viewport(390);
   await sleep(300);
   await shot("01-landing-phone");

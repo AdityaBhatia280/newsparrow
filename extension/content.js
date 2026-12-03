@@ -200,6 +200,29 @@
   }
 
   const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 30 33 58 10 44 40 22 52 27 37Z" fill="currentColor"/><path d="M30 33 44 40 58 10Z" fill="currentColor" opacity=".55"/></svg>';
+
+  function lightBackdrop(x, y, host) {
+    let remaining = 1;
+    const rgb = [0, 0, 0];
+    for (const element of document.elementsFromPoint(x, y)) {
+      if (element === host) continue;
+      const color = getComputedStyle(element).backgroundColor;
+      if (!/^rgba?\(/.test(color)) continue;
+      const channels = color.match(/[\d.]+/g);
+      const alpha = Number(channels[3] ?? 1);
+      for (let i = 0; i < rgb.length; i++) rgb[i] += Number(channels[i]) * alpha * remaining;
+      remaining *= 1 - alpha;
+      if (remaining === 0) break;
+    }
+    const canvas = getComputedStyle(document.documentElement).colorScheme.split(" ");
+    const darkCanvas = canvas.includes("dark") && (!canvas.includes("light") || matchMedia("(prefers-color-scheme: dark)").matches);
+    const luminance = rgb.map((channel) => {
+      const value = (channel + (darkCanvas ? 18 : 255) * remaining) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return luminance[0] * 0.2126 + luminance[1] * 0.7152 + luminance[2] * 0.0722 > 0.24;
+  }
+
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const dayLabel = (iso) => {
     const [y, m, d] = String(iso).split("-").map(Number);
@@ -216,6 +239,17 @@
     document.documentElement.append(host);
     const card = root.querySelector(".card");
     const bird = root.querySelector(".bird");
+    // Follow the bird across page sections with different backgrounds.
+    const updateBirdColor = () => {
+      if (!host.isConnected || !bird.getAnimations().some((animation) => animation.playState === "running")) return;
+      const { left, top, width, height } = bird.getBoundingClientRect();
+      const x = left + width / 2;
+      const y = top + height / 2;
+      if (x >= 0 && x < innerWidth && y >= 0 && y < innerHeight) {
+        bird.classList.toggle("on-light", lightBackdrop(x, y, host));
+      }
+      setTimeout(updateBirdColor, 80);
+    };
     let timer = null;
     const close = () => {
       card.classList.add("out");
@@ -242,6 +276,7 @@
     return {
       saving() {
         bird.classList.add("fly");
+        updateBirdColor();
         card.innerHTML = `<div class="row"><span class="spin"></span><strong>Saving to Sparrow…</strong></div><p class="muted">Reading the deadline and questions.</p>`;
       },
       done(data, origin) {
@@ -319,6 +354,7 @@
     .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.95); border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
     .bird { position: fixed; right: 0; bottom: 0; width: 40px; color: #fff; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 6px 12px rgba(2,10,50,.45)); }
     .bird svg { width: 100%; height: auto; display: block; }
+    .bird.on-light { color: #08205f; filter: drop-shadow(0 0 5px rgba(255,255,255,.85)) drop-shadow(0 4px 8px rgba(2,10,50,.28)); }
     .bird.fly { animation: fly 1.1s cubic-bezier(.165,.84,.44,1) both; }
     .bird.land { animation: land .5s ease both; }
     .bird.away { animation: away .5s ease both; }
