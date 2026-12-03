@@ -79,3 +79,11 @@ No test touches a real service or makes a billable call. Set `SPARROW_SHOTS=<fol
 |---|---|
 | `npm run colleges:fetch -- --csv <file>` | Rebuilds the college snapshot from the Scorecard bulk file (or uses the API with `DATA_GOV_API_KEY`) |
 | `node scripts/render-og.mjs` | Re-renders the social preview image |
+
+## License
+
+Sparrow's original software, including the web app, server, and browser extension, is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+
+Rights in the Sparrow name, bird logo, and original brand artwork are reserved. The software license does not grant permission to use Sparrow's branding.
+
+Third-party materials remain under their respective terms. This includes the [publik hosted-web reference module](server/publik/publik.server.mjs), the [bundled fonts and their license notices](sparrow/public/fonts/), dependencies, and the [College Scorecard data snapshot](db/seed/colleges.json). The Sparrow license grants rights only to material Sparrow's copyright holders have the authority to license.

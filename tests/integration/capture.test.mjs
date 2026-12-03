@@ -136,6 +136,29 @@ test("pasting a link reads the page safely; an unreachable link is still saved",
   assert.equal((await c.post("/api/captures/link", { url: "javascript:alert(1)" })).status, 400);
 });
 
+test("capture saves a cleaned private link without keeping or sending page contents", async () => {
+  const c = await h.client("private-link@example.test").ready(h.provider);
+  await c.patch("/api/profile", { settings: { aiCapture: true } });
+  const clean = "https://example.org/application?id=27";
+  const url = clean + "&access_token=fixture-private-value#section";
+  const before = chats().length;
+  const options = { useAi: true, ...confirm() };
+  const pasted = await c.post("/api/captures/link", { url, ...options });
+  const captured = await c.post("/api/captures", {
+    ...capturePage({ url, title: "Private student portal" }), useAi: true, ...confirm(),
+  });
+  for (const response of [pasted, captured]) {
+    assert.equal(response.status, 200, response.text);
+    assert.equal(response.body.capture.url, clean);
+    assert.equal(response.body.capture.questions.length, 0);
+    assert.match(response.body.ai.reason, /private access parameter/);
+  }
+  assert.equal(captured.body.capture.id, pasted.body.capture.id);
+  const [record] = await h.db.query("select url, title from captures where id = $1", [pasted.body.capture.id]);
+  assert.deepEqual(record, { url: clean, title: "example.org" });
+  assert.equal(chats().length, before);
+});
+
 test("drafts come only from the answer bank: unknown questions and answers are dropped, filled answers are kept", async () => {
   const c = await h.client("drafter@example.test").ready(h.provider);
   const first = (await aiCapture(c)).body.capture;
@@ -145,7 +168,8 @@ test("drafts come only from the answer bank: unknown questions and answers are d
   const empty = await c.post(`/api/captures/${cap.id}/draft`, confirm());
   assert.equal(empty.status, 400);
   assert.match(empty.body.error, /answer bank/);
-  const a = await c.post("/api/answers", { category: "activity", title: "A project I'm proud of", body: "I built a weather station for our school garden." });
+  const a = await c.post("/api/answers", { category: "activity", title: "A project I'm proud of", body: "This summer I built a weather station. Contact: fixture@example.test." });
+  const unrelated = await c.post("/api/answers", { category: "activity", title: "Instrument practice", body: "I play piano." });
   const mine = cap.questions[0];
   await c.patch(`/api/questions/${mine.id}`, { draft: "My own words." });
   const r = await c.post(`/api/captures/${cap.id}/draft`, confirm());
@@ -153,6 +177,8 @@ test("drafts come only from the answer bank: unknown questions and answers are d
   const sent = lastChat();
   assert.deepEqual(sent.user.questions.map((q) => q.questionId), cap.questions.slice(1).map((q) => q.id), "questions with text are left alone");
   assert.equal(sent.user.savedAnswers[0].id, a.body.id);
+  assert.ok(!sent.user.savedAnswers.some((answer) => answer.id === unrelated.body.id));
+  assert.ok(!JSON.stringify(sent.user).includes("fixture@example.test"));
   assert.ok(!JSON.stringify(sent.user).includes("drafter@example.test"));
   const byId = Object.fromEntries(r.body.questions.map((q) => [q.id, q]));
   assert.equal(byId[mine.id].draft, "My own words.");
@@ -208,11 +234,13 @@ test("rate limits: a minute's worth of AI requests per person", async () => {
   const c = await h.client("ratelimit@example.test").ready(h.provider);
   await c.patch("/api/profile", { settings: { aiCapture: true } });
   const results = [];
-  for (let i = 0; i <= LIMIT_PER_MINUTE; i++) {
+  const sendCapture = async (i) => {
     const r = await c.post("/api/captures", { ...capturePage({ url: `https://example.org/page-${i}` }), useAi: true, ...confirm() });
-    results.push(r.body.ai.status === "failed" ? r.body.ai.error.status : 200);
-  }
-  assert.deepEqual(results, [...Array(LIMIT_PER_MINUTE).fill(200), 429]);
+    return r.body.ai.status === "failed" ? r.body.ai.error.status : 200;
+  };
+  for (let i = 0; i < LIMIT_PER_MINUTE - 1; i++) results.push(await sendCapture(i));
+  results.push(...await Promise.all([sendCapture(LIMIT_PER_MINUTE - 1), sendCapture(LIMIT_PER_MINUTE)]));
+  assert.deepEqual(results.sort(), [...Array(LIMIT_PER_MINUTE).fill(200), 429]);
 });
 
 test("checklist, questions, status and the answer bank round-trip", async () => {

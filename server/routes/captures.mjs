@@ -1,17 +1,19 @@
 // Captured opportunities: saved from the extension (the page as the student sees it) or from a pasted link,
 // read by AI when the student has allowed it, then planned with a checklist and answered from the answer bank.
 import { z } from "zod";
-import { cleanUrl, normalizeForMatch, redactContact } from "../../shared/text.mjs";
+import { cleanUrl, inspectCaptureUrl, normalizeForMatch, redactAiText } from "../../shared/text.mjs";
 import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
 import { callModel, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
 import { buildCalendar } from "../ics.mjs";
+import { videoLink } from "../video.mjs";
 
 const STATUSES = ["saved", "working", "submitted", "accepted", "closed"];
 const MAX_CAPTURES = 500;
 const MAX_QUESTIONS = 40;
 const AI_TEXT = 24_000;
+const PRIVATE_LINK_REASON = "This link contained a private access parameter. Sparrow saved the cleaned link without reading the page.";
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
 
 // Form fields that are about the applicant's contact details, not questions to answer.
@@ -28,8 +30,7 @@ const httpUrl = z
     } catch {
       return false;
     }
-  }, "That doesn't look like a web page address.")
-  .transform((v) => cleanUrl(v));
+  }, "That doesn't look like a web page address.");
 
 // Page text is data: anything shaped like an API key is dropped before it is stored or sent to AI.
 const pageText = (max) => z.string().max(max).transform((s) => s.replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[removed]"));
@@ -55,7 +56,7 @@ const captureBody = z
 function captureJson(row) {
   return {
     id: row.id,
-    url: row.url,
+    url: cleanUrl(row.url),
     site: row.site,
     title: row.title,
     organization: row.organization,
@@ -167,16 +168,17 @@ async function aiAllowed(ctx) {
 }
 
 /** Reads the page with AI and fills in the opportunity. Errors are returned, not thrown: the capture is already saved. */
-async function readWithAi(ctx, id, { url, title, text, questions, requestId }) {
-  const source = redactContact(text).slice(0, AI_TEXT);
+async function readWithAi(ctx, id, { title, text, questions, requestId }) {
+  const source = redactAiText(text).slice(0, AI_TEXT);
+  const form = questions.map((q) => ({ ...q, prompt: redactAiText(q.prompt) }));
   try {
     const { data } = await callModel(ctx, {
       kind: "capture",
       requestId,
       tier: "balanced",
       system: CAPTURE_SYSTEM(ctx.services.now().toISOString().slice(0, 10)),
-      user: { pageUrl: url, pageTitle: title, pageText: source, formFields: questions.map((q) => q.prompt) },
-      schema: captureOutput(source, questions),
+      user: { pageTitle: redactAiText(title), pageText: source, formFields: form.map((q) => q.prompt) },
+      schema: captureOutput(source, form),
       maxTokens: 5000,
       temperature: 0.1,
     });
@@ -213,11 +215,12 @@ async function readWithAi(ctx, id, { url, title, text, questions, requestId }) {
   }
 }
 
-async function finishCapture(ctx, body, { text, questions, source }) {
+async function finishCapture(ctx, body, { text = "", questions = [], source, skipReason }) {
   const saved = await saveRaw(ctx, { url: body.url, title: body.title, questions, source });
   let ai = { status: "skipped" };
-  if (body.useAi && text.trim().length >= 80) {
-    if (await aiAllowed(ctx)) ai = await readWithAi(ctx, saved.id, { url: body.url, title: body.title, text, questions, requestId: body.requestId });
+  if (skipReason) ai.reason = skipReason;
+  else if (body.useAi && text.trim().length >= 80) {
+    if (await aiAllowed(ctx)) ai = await readWithAi(ctx, saved.id, { title: body.title, text, questions, requestId: body.requestId });
     else ai = { status: "skipped", reason: "Turn on AI reading in Sparrow's Settings to fill in details automatically." };
   }
   const row = await ownCapture(ctx, saved.id);
@@ -226,19 +229,24 @@ async function finishCapture(ctx, body, { text, questions, source }) {
 
 async function capture(ctx) {
   const body = parseWith(captureBody, await ctx.body(200_000));
+  const { url, privateLink } = inspectCaptureUrl(body.url);
+  const source = ctx.viaExtension ? "extension" : "manual";
+  if (privateLink) return finishCapture(ctx, { url, title: "" }, { source, skipReason: PRIVATE_LINK_REASON });
   const text = [body.selection && `Selected on the page:\n${body.selection}`, body.text].filter(Boolean).join("\n\n");
-  return finishCapture(ctx, body, { text, questions: formQuestions(body.questions), source: ctx.viaExtension ? "extension" : "manual" });
+  return finishCapture(ctx, { ...body, url }, { text, questions: formQuestions(body.questions), source });
 }
 
 async function captureLink(ctx) {
   const body = parseWith(z.object({ url: httpUrl, ...aiFields }).refine((b) => !b.useAi || (b.requestId && b.confirmed), "Confirm the AI request before sending it."), await ctx.body(4000));
-  const page = await ctx.services.fetchPage(body.url);
+  const { url, privateLink } = inspectCaptureUrl(body.url);
+  if (privateLink) return finishCapture(ctx, { url, title: "" }, { source: "link", skipReason: PRIVATE_LINK_REASON });
+  const page = await ctx.services.fetchPage(url);
   if (!page.ok) {
     // Still save the link, so it isn't lost.
-    const saved = await saveRaw(ctx, { url: body.url, title: "", questions: [], source: "link" });
+    const saved = await saveRaw(ctx, { url, title: "", questions: [], source: "link" });
     return { created: saved.created, ai: { status: "skipped", reason: page.reason }, capture: await detailJson(ctx, await ownCapture(ctx, saved.id)) };
   }
-  return finishCapture(ctx, { ...body, title: page.title || "" }, { text: [page.description, page.text].filter(Boolean).join("\n"), questions: [], source: "link" });
+  return finishCapture(ctx, { ...body, url, title: page.title || "" }, { text: [page.description, page.text].filter(Boolean).join("\n"), source: "link" });
 }
 
 // Reading a saved page again is asked for explicitly (with confirmation each time), so it doesn't need the
@@ -246,9 +254,9 @@ async function captureLink(ctx) {
 async function reread(ctx) {
   const body = parseWith(z.object({ requestId: z.uuid(), confirmed: z.literal(true) }), await ctx.body(1000), "Confirm the AI request before sending it.");
   const row = await ownCapture(ctx, ctx.params.id);
-  const page = await ctx.services.fetchPage(row.url);
+  const page = await ctx.services.fetchPage(cleanUrl(row.url));
   if (!page.ok) fail(422, page.reason + " Capture it again from the page with the Sparrow extension instead.");
-  const ai = await readWithAi(ctx, row.id, { url: row.url, title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
+  const ai = await readWithAi(ctx, row.id, { title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
   return { ai, capture: await detailJson(ctx, await ownCapture(ctx, row.id)) };
 }
 
@@ -281,9 +289,10 @@ async function fromVideo(ctx) {
   if (body.text?.trim()) words = [words, body.text.trim()].filter(Boolean).join("\n\n");
   if (!words.trim())
     fail(422, `${video?.reason || "Sparrow couldn't read that video."} Paste its caption or the program names instead.`, { code: "video_unreadable" });
-  const info = video?.ok ? { platform: video.platform, url: video.url, title: video.title || null } : body.url ? { platform: video?.platform ?? null, url: body.url, title: null } : null;
+  const link = body.url ? videoLink(body.url) : null;
+  const info = video?.ok ? { platform: video.platform, url: cleanUrl(video.url), title: video.title || null } : link && { ...link, title: null };
 
-  const source = redactContact(words).slice(0, 12_000);
+  const source = redactAiText(words).slice(0, 12_000);
   const { data } = await callModel(ctx, {
     kind: "video",
     requestId: body.requestId,
@@ -511,24 +520,26 @@ async function draft(ctx) {
   if (!chosen.length) fail(400, body.questionIds ? "Choose a question to draft." : "Every question already has a draft.");
   const answers = await ctx.db.query("select id, category, title, body from answers where user_id = $1 and body <> '' order by updated_at desc limit 40", [ctx.user.id]);
   if (!answers.length) fail(400, "Add a few answers to your answer bank first. Sparrow drafts only from your own words.");
-  let budget = 30_000;
-  const material = [];
-  for (const a of answers) {
-    const piece = a.body.slice(0, 3000);
-    if (budget - piece.length < 0) break;
-    budget -= piece.length;
-    material.push({ id: a.id, topic: a.title, text: piece });
-  }
-  const [p] = await ctx.db.query("select grade, interests, custom_interest from profiles where user_id = $1", [ctx.user.id]);
+  const keywords = new Set(normalizeForMatch(chosen.map((q) => q.prompt).join(" ")).split(" ").filter((word) => word.length >= 4));
+  const ranked = answers.map((answer) => {
+    const words = new Set(normalizeForMatch(`${answer.category} ${answer.title} ${answer.body}`).split(" "));
+    const score = [...keywords].filter((word) => words.has(word)).length;
+    return { answer, score };
+  }).sort((a, b) => b.score - a.score);
+  const matches = ranked.filter(({ score }) => score > 0);
+  const material = (matches.length ? matches.slice(0, 5) : ranked.slice(0, 2)).map(({ answer }) => ({
+    id: answer.id,
+    topic: redactAiText(answer.title),
+    text: redactAiText(answer.body).slice(0, 3000),
+  }));
   const { data } = await callModel(ctx, {
     kind: "draft",
     requestId: body.requestId,
     tier: "balanced",
     system: DRAFT_SYSTEM,
     user: {
-      opportunity: { title: row.title, organization: row.organization, summary: row.summary },
-      student: { grade: p?.grade ?? null, interests: [...(p?.interests || []), p?.custom_interest].filter(Boolean) },
-      questions: chosen.map((q) => ({ questionId: q.id, prompt: q.prompt, limit: q.limit_text })),
+      opportunity: { title: redactAiText(row.title), organization: redactAiText(row.organization), summary: redactAiText(row.summary) },
+      questions: chosen.map((q) => ({ questionId: q.id, prompt: redactAiText(q.prompt), limit: redactAiText(q.limit_text) })),
       savedAnswers: material,
     },
     schema: draftOutput(chosen.map((q) => q.id), material.map((m) => m.id)),

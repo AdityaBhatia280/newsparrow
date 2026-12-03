@@ -64,21 +64,25 @@ async function provider(ctx) {
 }
 
 async function begin(ctx, kind, requestId) {
-  const [usage] = await ctx.db.query(
-    `select count(*) filter (where created_at > now() - interval '1 minute')::int as minute,
-            count(*) filter (where created_at > now() - interval '1 day')::int as day
-       from provider_requests where user_id = $1`,
-    [ctx.user.id],
-  );
-  if (usage.minute >= LIMIT_PER_MINUTE) fail(429, "Wait a minute before sending another AI request.");
-  if (usage.day >= LIMIT_PER_DAY) fail(429, "You've reached today's AI limit in Sparrow. Try again tomorrow.");
-  const rows = await ctx.db.query(
-    `insert into provider_requests (user_id, request_id, kind) values ($1, $2, $3)
-     on conflict (user_id, request_id) do nothing returning id`,
-    [ctx.user.id, requestId, kind],
-  );
-  if (!rows.length) fail(409, "This request was already sent. Check its result or your publik usage before sending a new one.");
-  return rows[0].id;
+  return ctx.db.tx(async (t) => {
+    // Serialize quota reservations for one account, then release the lock before calling publik.
+    await t.query("select id from app_users where id = $1 for no key update", [ctx.user.id]);
+    const [usage] = await t.query(
+      `select count(*) filter (where created_at > statement_timestamp() - interval '1 minute')::int as minute,
+              count(*)::int as day
+         from provider_requests where user_id = $1 and created_at > statement_timestamp() - interval '1 day'`,
+      [ctx.user.id],
+    );
+    if (usage.minute >= LIMIT_PER_MINUTE) fail(429, "Wait a minute before sending another AI request.");
+    if (usage.day >= LIMIT_PER_DAY) fail(429, "You've reached today's AI limit in Sparrow. Try again tomorrow.");
+    const rows = await t.query(
+      `insert into provider_requests (user_id, request_id, kind, created_at) values ($1, $2, $3, statement_timestamp())
+       on conflict (user_id, request_id) do nothing returning id`,
+      [ctx.user.id, requestId, kind],
+    );
+    if (!rows.length) fail(409, "This request was already sent. Check its result or your publik usage before sending a new one.");
+    return rows[0].id;
+  });
 }
 
 const finish = (ctx, id, status, httpStatus = null, providerRequestId = null) =>

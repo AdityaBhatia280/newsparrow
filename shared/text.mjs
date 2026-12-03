@@ -15,6 +15,10 @@ export function redactContact(input) {
     .replace(/\b[A-Z]{2}\s+\d{5}(?:-\d{4})?\b/g, "[address removed]");
 }
 
+export function redactAiText(input) {
+  return redactContact(input).replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[credential removed]");
+}
+
 /** Lowercase words only, for checking that an AI-quoted excerpt really appears in a source text. */
 export function normalizeForMatch(s) {
   return String(s ?? "")
@@ -85,12 +89,26 @@ export function heuristicResume(text, max = 15) {
   return { activities: items, skills: [...skills].slice(0, 20) };
 }
 
-/** The link as the student gave it, minus the fragment and tracking parameters. */
-export function cleanUrl(raw) {
+const PRIVATE_QUERY = /^(?:access[-_]?token|refresh[-_]?token|id[-_]?token|auth(?:orization|[-_]?token|[-_]?code)?|api[-_]?key|key|token|jwt|session(?:[-_]?id)?|sid|password|passcode|secret|sig(?:nature)?|code|invite(?:[-_]?token|[-_]?code)?|ticket|credential|x[-_]amz[-_].+|x[-_]goog[-_].+)$/i;
+
+/** Preserve public page identifiers while removing commonly used access parameters. */
+export function inspectCaptureUrl(raw) {
   const u = new URL(raw);
+  let privateLink = [...new URLSearchParams(u.hash.slice(1)).keys()].some((key) => PRIVATE_QUERY.test(key));
   u.hash = "";
-  for (const p of [...u.searchParams.keys()]) if (/^(utm_|fbclid|gclid|mc_)/i.test(p)) u.searchParams.delete(p);
-  return u.href;
+  for (const key of [...u.searchParams.keys()]) {
+    if (PRIVATE_QUERY.test(key)) {
+      privateLink = true;
+      u.searchParams.delete(key);
+    } else if (/^(utm_|fbclid|gclid|mc_)/i.test(key)) {
+      u.searchParams.delete(key);
+    }
+  }
+  return { url: u.href, privateLink };
+}
+
+export function cleanUrl(raw) {
+  return inspectCaptureUrl(raw).url;
 }
 
 /** Normalizes a public URL for duplicate checks: lowercase host, no hash, no trailing slash, no tracking parameters. */
