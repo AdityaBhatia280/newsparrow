@@ -1,7 +1,7 @@
 // The answer bank: the student's own answers to the questions applications keep asking.
 import { z } from "zod";
 import { CATEGORY_IDS } from "../../shared/answers.mjs";
-import { redactContact } from "../../shared/text.mjs";
+import { redactAiText } from "../../shared/text.mjs";
 import { RESUME_SYSTEM, resumeOutput } from "../ai/capture.mjs";
 import { callModel } from "../ai/client.mjs";
 import { fail, parseWith } from "../http.mjs";
@@ -68,7 +68,7 @@ async function fromResume(ctx) {
     await ctx.body(30_000),
     "Confirm the AI request before sending it.",
   );
-  const text = redactContact(body.text).replace(/(?:pat_|pk_|pbt_|sb_secret_|spx_)[A-Za-z0-9_-]{8,}/g, "[removed]");
+  const text = redactAiText(body.text);
   const { data } = await callModel(ctx, { kind: "resume", requestId: body.requestId, tier: "fast", system: RESUME_SYSTEM, user: { resumeText: text }, schema: resumeOutput(text), maxTokens: 6000, temperature: 0.2 });
   const [{ n }] = await ctx.db.query("select count(*)::int as n from answers where user_id = $1", [ctx.user.id]);
   const room = Math.max(0, MAX_ANSWERS - n);

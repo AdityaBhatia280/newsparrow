@@ -719,6 +719,9 @@
   --max: 980px;
   --gutter: clamp(16px, 4vw, 44px);
 }
+.landing main {
+  overflow-x: clip;
+}
 .landing .site-nav {
   background: color-mix(in srgb, var(--page) 70%, transparent);
 }
