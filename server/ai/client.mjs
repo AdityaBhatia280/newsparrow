@@ -129,7 +129,7 @@ export async function callModel(ctx, { kind, requestId, tier = "balanced", syste
     model: MODELS[tier] || MODELS.balanced,
     messages: [
       { role: "system", content: system },
-      { role: "user", content: typeof user === "string" ? user : JSON.stringify(user) },
+      { role: "user", content: typeof user === "string" || Array.isArray(user) ? user : JSON.stringify(user) },
     ],
     response_format: { type: "json_object" },
     max_tokens: maxTokens,

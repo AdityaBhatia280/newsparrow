@@ -3,6 +3,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { api, uuid } from "../lib/api.js";
 import { plural } from "../lib/format.js";
+import { videoFrames } from "../lib/frames.js";
 import { session } from "../lib/store.js";
 import { AiConsent, AiError } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
@@ -24,6 +25,9 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
   const [url, setUrl] = useState(initialUrl);
   const [text, setText] = useState("");
   const [hint, setHint] = useState(null);
+  const [frames, setFrames] = useState(null); // { frames, name } from an uploaded video
+  const [framing, setFraming] = useState(false);
+  const [frameError, setFrameError] = useState("");
   const [consent, setConsent] = useState(false);
   const [phase, setPhase] = useState("idle"); // idle | finding | reading | done
   const [error, setError] = useState(null);
@@ -36,6 +40,8 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
     setUrl(initialUrl || "");
     setText("");
     setHint(null);
+    setFrames(null);
+    setFrameError("");
     setConsent(false);
     setPhase("idle");
     setError(null);
@@ -48,7 +54,7 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
     setPhase("finding");
     let r;
     try {
-      r = await api.post("/api/captures/video", { ...(url.trim() ? { url: url.trim() } : {}), ...(text.trim() ? { text: text.trim() } : {}), requestId: uuid(), confirmed: true });
+      r = await api.post("/api/captures/video", { ...(url.trim() ? { url: url.trim() } : {}), ...(text.trim() ? { text: text.trim() } : {}), ...(frames?.frames.length ? { frames: frames.frames } : {}), requestId: uuid(), confirmed: true });
     } catch (e) {
       setError(e);
       setPhase("idle");
@@ -91,7 +97,22 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
   };
 
   const busy = phase === "finding" || phase === "reading";
-  const canRun = consent && connected && (url.trim() || text.trim().length >= 3);
+  const canRun = consent && connected && !framing && (url.trim() || text.trim().length >= 3 || frames?.frames.length);
+  // A video file from the device: frames are taken here, in the browser; the video itself is never uploaded.
+  const pickVideo = async (file) => {
+    setFrameError("");
+    setFrames(null);
+    if (!file) return;
+    setFraming(true);
+    try {
+      const r = await videoFrames(file);
+      setFrames({ frames: r.frames, name: file.name });
+    } catch (e) {
+      setFrameError(e.message || "Sparrow couldn't read that video.");
+    } finally {
+      setFraming(false);
+    }
+  };
 
   return (
     <Sheet
@@ -134,6 +155,26 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
             <input id="video-url" class="input" type="url" inputMode="url" autoComplete="off" placeholder="https://www.tiktok.com/@…/video/…" value={url} onInput={(e) => setUrl(e.currentTarget.value)} disabled={busy} />
           </div>
           <div class="field">
+            <label class="field__label" for="video-file">
+              Or upload the video <span class="muted">(reads names shown on screen)</span>
+            </label>
+            <input id="video-file" class="input" type="file" accept="video/*" disabled={busy || framing} onChange={(e) => pickVideo(e.currentTarget.files?.[0])} />
+            {framing && (
+              <span class="field__hint row">
+                <span class="spinner" aria-hidden="true" /> Taking frames from the video on your device…
+              </span>
+            )}
+            {frames && (
+              <div class="video-frames" aria-label={`${frames.frames.length} frames from ${frames.name}`}>
+                {frames.frames.map((src, i) => (
+                  <img key={i} src={src} alt="" />
+                ))}
+              </div>
+            )}
+            {frameError && <span class="error-text">{frameError}</span>}
+            <span class="field__hint">Save a TikTok, Reel or Short to your device, then choose it here. Only {frames ? frames.frames.length : "about 12"} small still frames are sent; the video stays on your device.</span>
+          </div>
+          <div class="field">
             <label class="field__label" for="video-text">
               Program names you see or hear <span class="muted">(optional)</span>
             </label>
@@ -141,7 +182,7 @@ export function VideoSheet({ open, initialUrl = "", onClose, onAdded }) {
             <span class="field__hint">Sparrow reads the caption, and the captions on YouTube and TikTok. Names only shown on screen or said in a Reel: type them here.</span>
           </div>
           {hint && <Notice tone="warn">{hint}</Notice>}
-          <AiConsent checked={consent} onChange={setConsent} what="the video's caption, its captions and the names you typed" />
+          <AiConsent checked={consent} onChange={setConsent} what={frames ? `${frames.frames.length} still frames from your video, the caption and the names you typed` : "the video's caption, its captions and the names you typed"} />
           <AiError error={error} />
           {phase === "finding" && (
             <div class="row" role="status">

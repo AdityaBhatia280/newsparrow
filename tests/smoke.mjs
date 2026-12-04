@@ -353,6 +353,16 @@ try {
   await shot("14-list");
   await clickText(".add-row button", "From a video");
   await wait(`!!document.querySelector("dialog[open] #video-url") && !!document.querySelector("dialog[open] #video-text")`, "video sheet with a box for names on screen");
+  // Uploading a video: frames are taken in the browser (the recorded hero clip stands in for a TikTok).
+  {
+    const { root } = await S("DOM.getDocument", { depth: 1 });
+    const { nodeId } = await S("DOM.querySelector", { nodeId: root.nodeId, selector: "dialog[open] #video-file" });
+    await S("DOM.setFileInputFiles", { nodeId, files: [path.resolve("sparrow/public/videos/hero.mp4")] });
+    await wait(`document.querySelectorAll("dialog[open] .video-frames img").length >= 4`, "frames taken from the uploaded video", 300);
+    const total = await ev(`[...document.querySelectorAll("dialog[open] .video-frames img")].reduce((n, i) => n + i.src.length, 0)`);
+    assert.ok(total < 3_300_000, "frames stay well under publik's 4.5 MB request limit");
+  }
+  await shot("14c-video-frames");
   await shot("14b-video-sheet");
   await S("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await wait(`!document.querySelector("dialog[open]")`, "video sheet closed");

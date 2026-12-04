@@ -40,6 +40,9 @@ export async function startMockPublik() {
         ],
       };
     }
+    if (system.includes("frames taken in order from a short social-media video")) {
+      return { names: [{ name: "MIT PRIMES", organization: "MIT" }, { name: "x", organization: null }] };
+    }
     if (system.includes("words of a short social-media video")) {
       const t = user.videoText || "";
       return {
@@ -123,7 +126,7 @@ export async function startMockPublik() {
       try {
         user = JSON.parse(data.messages?.[1]?.content || "{}");
       } catch {}
-      calls.push({ type: "chat", installId: person.installId, key, model: data.model, system, user });
+      calls.push({ type: "chat", installId: person.installId, key, model: data.model, system, user, content: data.messages?.[1]?.content });
       const headers = { "x-publik-request-id": "fixture-request" };
       if (state.chatMode === "402") return json(402, { error: { type: "insufficient_credit", message: "Fixture allowance used up.", top_up_url: "https://publikhq.com/wallet" } }, headers);
       if (state.chatMode === "429") return json(429, { error: { type: "rate_limit_exceeded", message: "Fixture is busy." } }, { ...headers, "retry-after": "7" });

@@ -338,3 +338,20 @@ test("a resume becomes answer-bank entries, only from what it says", async () =>
   assert.equal((await c.get("/api/answers")).body.items.length, 1);
   assert.equal((await c.post("/api/answers/from-resume", { text: "too short", requestId: crypto.randomUUID(), confirmed: true })).status, 400);
 });
+
+test("from an uploaded video: frames go to AI as images, the names it reads are searched like any other", async () => {
+  const c = await h.client("frames@example.test").ready(h.provider);
+  const frame = "data:image/jpeg;base64," + Buffer.from("fixture frame").toString("base64");
+  const bad = await c.post("/api/captures/video", { frames: ["data:text/html;base64,PGI+"], requestId: crypto.randomUUID(), confirmed: true });
+  assert.equal(bad.status, 400, "only images are accepted as frames");
+  const r = await c.post("/api/captures/video", { frames: [frame, frame, frame], requestId: crypto.randomUUID(), confirmed: true });
+  assert.equal(r.status, 200, r.text);
+  const sent = h.provider.calls.find((x) => x.type === "chat" && x.system.includes("frames taken in order"));
+  assert.ok(Array.isArray(sent.content), "frames are sent as content parts");
+  assert.equal(sent.content.filter((p) => p.type === "image_url").length, 3);
+  assert.equal(sent.content.find((p) => p.type === "image_url").image_url.url, frame);
+  const named = h.provider.calls.filter((x) => x.type === "chat" && x.system.includes("words of a short social-media video")).at(-1);
+  assert.match(named.user.videoText, /On screen in the uploaded video: MIT PRIMES \(MIT\)/, "names read on screen join the words");
+  assert.doesNotMatch(named.user.videoText, /; x\b/, "unreadable one-letter names are dropped");
+  assert.ok(r.body.found >= 1);
+});

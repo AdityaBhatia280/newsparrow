@@ -4,6 +4,7 @@ export const CONTENT_SECURITY_POLICY = [
   "script-src 'self' https://publikhq.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self' blob:",

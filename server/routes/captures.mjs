@@ -2,7 +2,7 @@
 // read by AI when the student has allowed it, then planned with a checklist and answered from the answer bank.
 import { z } from "zod";
 import { cleanUrl, inspectCaptureUrl, normalizeForMatch, redactAiText } from "../../shared/text.mjs";
-import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
+import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_FRAMES_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, framesOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
 import { callModel, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
@@ -269,17 +269,22 @@ const videoBody = z
   .object({
     url: z.string().trim().max(2000).optional(),
     text: pageText(8000).optional(),
+    // Frames the student's browser took from a video file they uploaded: small JPEGs, read by AI for names on screen.
+    frames: z
+      .array(z.string().max(600_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Each frame must be an image."))
+      .max(16)
+      .optional(),
     requestId: z.uuid(),
     confirmed: z.literal(true),
   })
-  .refine((b) => b.url || (b.text && b.text.trim().length >= 3), "Paste a video link, or the caption or program names.");
+  .refine((b) => b.url || (b.text && b.text.trim().length >= 3) || b.frames?.length, "Paste a video link, upload the video, or type the program names.");
 
 /**
  * A YouTube, TikTok or Instagram video (or its pasted caption): AI lists the opportunities it names, publik search finds
  * each one's official page, and each is saved like a pasted link. The page reading that follows is the usual "read".
  */
 async function fromVideo(ctx) {
-  const body = parseWith(videoBody, await ctx.body(20_000), "Confirm the AI request before sending it.");
+  const body = parseWith(videoBody, await ctx.body(4_200_000), "Confirm the AI request before sending it.");
   let video = null;
   let words = "";
   if (body.url) {
@@ -287,8 +292,32 @@ async function fromVideo(ctx) {
     if (video.ok) words = [video.title && `Title: ${video.title}`, video.author && `By: ${video.author}`, video.text].filter(Boolean).join("\n");
   }
   if (body.text?.trim()) words = [words, body.text.trim()].filter(Boolean).join("\n\n");
+  // An uploaded video: AI reads the program names shown on screen in its frames.
+  if (body.frames?.length) {
+    const { data: seen } = await callModel(ctx, {
+      kind: "video-frames",
+      requestId: crypto.randomUUID(), // its own record; the request's id goes to the name reading below
+      tier: "balanced",
+      system: VIDEO_FRAMES_SYSTEM,
+      user: [
+        { type: "text", text: `${body.frames.length} frames from the video, in order.` },
+        ...body.frames.map((url) => ({ type: "image_url", image_url: { url } })),
+      ],
+      schema: framesOutput,
+      maxTokens: 2000,
+      temperature: 0,
+    });
+    const onScreen = seen.names.map((n) => (n.organization ? `${n.name} (${n.organization})` : n.name));
+    if (onScreen.length) words = [words, `On screen in the uploaded video: ${onScreen.join("; ")}`].filter(Boolean).join("\n\n");
+  }
   if (!words.trim())
-    fail(422, `${video?.reason || "Sparrow couldn't read that video."} Paste its caption or the program names instead.`, { code: "video_unreadable" });
+    fail(
+      422,
+      body.frames?.length
+        ? "Sparrow couldn't read any program names on screen in that video. Type the names you see instead."
+        : `${video?.reason || "Sparrow couldn't read that video."} Paste its caption or the program names instead.`,
+      { code: "video_unreadable" },
+    );
   const link = body.url ? videoLink(body.url) : null;
   const info = video?.ok ? { platform: video.platform, url: cleanUrl(video.url), title: video.title || null } : link && { ...link, title: null };
 
@@ -577,7 +606,7 @@ async function calendar(ctx) {
 export default [
   { method: "POST", path: "/api/captures", access: "app", token: true, handler: capture, limit: 200_000 },
   { method: "POST", path: "/api/captures/link", access: "app", handler: captureLink },
-  { method: "POST", path: "/api/captures/video", access: "app", handler: fromVideo, limit: 20_000 },
+  { method: "POST", path: "/api/captures/video", access: "app", handler: fromVideo, limit: 4_200_000 },
   { method: "GET", path: "/api/captures", access: "app", handler: list },
   { method: "GET", path: "/api/captures/:id", access: "app", handler: detail },
   { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },

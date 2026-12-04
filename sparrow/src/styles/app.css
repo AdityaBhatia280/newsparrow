@@ -1367,3 +1367,18 @@
   color: #c7dcff;
 }
 .resume-pick { justify-self: start; cursor: pointer; }
+
+/* Frames taken from an uploaded video, before they're sent. */
+.video-frames {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.video-frames img {
+  flex: none;
+  height: 72px;
+  width: auto;
+  border-radius: 8px;
+  border: 1px solid var(--outline);
+}
