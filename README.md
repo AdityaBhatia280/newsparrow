@@ -2,7 +2,7 @@
 
 Save any opportunity in one keystroke. Double-tap backslash on a program, competition or scholarship page, and Sparrow saves it, finds the deadline, the steps and every application question, and drafts answers from the student's own words.
 
-- Live site: https://www.sparrow.college/ (`newsparrow.vercel.app` redirects there)
+- Live site: https://www.sparrow.college/
 - publik listing: https://publikhq.com/newsparrow
 
 ## What's in it
