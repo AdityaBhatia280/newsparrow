@@ -62,14 +62,14 @@ export function Countdown({ target }) {
 
 /** Before launch: the countdown and the demo. Team sign-in stays one click away for Sparrow's admins. */
 function ComingSoon({ launchAt, onTeam }) {
-  useTitle("Sparrow opens Saturday");
+  useTitle("Sparrow opens Sunday");
   return (
     <EntryFrame aside={<VideoSlot name="hero" label="Sparrow saving an opportunity from a web page" class="entry__video" />}>
       <div class="stack stack--lg">
         <div class="stack">
           <p class="kicker">Coming soon</p>
           <h1 tabIndex={-1}>
-            Sparrow opens <span class="hl">Saturday</span>
+            Sparrow opens <span class="hl">Sunday</span>
           </h1>
           <p class="lead">December 5 at 7:00 PM Central. Until then, try the demo: it's the whole app with sample opportunities.</p>
         </div>
@@ -98,7 +98,7 @@ function SignInForm({ prelaunch }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => {
     const q = new URLSearchParams(location.search);
-    if (q.has("prelaunch")) return "Sparrow opens Saturday, December 5 at 7 PM Central. Until then, only the Sparrow team can sign in.";
+    if (q.has("prelaunch")) return "Sparrow opens Sunday, December 6 at noon Central. Until then, only the Sparrow team can sign in.";
     return q.has("auth") ? "Sign-in didn't finish. Please try again." : "";
   });
   const google = async () => {

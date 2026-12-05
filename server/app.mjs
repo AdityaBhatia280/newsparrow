@@ -152,7 +152,7 @@ export function createApp(deps = {}) {
       fail(401, ...ended);
     }
     ctx.user = { id: row.id, email: row.email, name: row.display_name, isAdmin: adminEmails().includes(row.email) };
-    if (!launched() && !ctx.user.isAdmin) fail(403, "Sparrow opens Saturday, December 5 at 7 PM Central. Try the demo until then.", { code: "prelaunch" });
+    if (!launched() && !ctx.user.isAdmin) fail(403, "Sparrow opens Sunday, December 6 at noon Central. Try the demo until then.", { code: "prelaunch" });
     if (!bearer && account.expires - Date.now() < 5 * 86_400_000) ctx.cookies.push(accountCookie({ uid: row.id, ver: row.session_version }, ctx.key, ctx.secure));
     if (row.stale) await db.query("update app_users set last_seen_at = now() where id = $1", [row.id]);
     if (!allow("user:" + row.id, 240, 60_000)) fail(429, "Too many requests. Wait a minute and try again.");
