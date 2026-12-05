@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sparrow: save opportunities",
   "short_name": "Sparrow",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Double-tap backslash on any program, competition or scholarship page to save it to Sparrow with its deadline and questions.",
   "homepage_url": "https://www.sparrow.college/",
   "icons": {

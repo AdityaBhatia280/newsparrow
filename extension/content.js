@@ -56,9 +56,12 @@
   // Ctrl + Shift: pressed together, then released, with no other key in between. It fires on release,
   // so shortcuts like Ctrl+Shift+T keep working.
   let armed = false;
-  // Double-tap: the same key twice within 400 ms, nothing else in between.
+  // Double-tap: the same key pressed and released twice within 400 ms, nothing else in between. A tap counts only
+  // when its key goes up quickly with no other key pressed, so Ctrl+F, Ctrl+C and the like never count as taps,
+  // even when the browser's find bar takes the focus before the key is released.
   let lastTap = 0;
-  let clean = false;
+  let downAt = 0; // when the tap key went down, 0 if this press is spoiled
+  const reset = () => ((lastTap = 0), (downAt = 0), (armed = false));
   window.addEventListener(
     "keydown",
     (e) => {
@@ -68,36 +71,38 @@
         else if (!e.repeat && e.ctrlKey && e.shiftKey) armed = true;
         return;
       }
-      if (keyOf(e) !== tapKey || (tapKey === DEFAULT_KEY && (e.ctrlKey || e.altKey || e.metaKey))) {
-        clean = false;
-        lastTap = 0;
-        return;
-      }
-      if (e.repeat) return;
-      if (tapKey === DEFAULT_KEY && typing(e)) return;
-      const now = performance.now();
-      if (clean && now - lastTap < 400) {
-        lastTap = 0;
-        clean = false;
-        fire();
-        return;
-      }
-      lastTap = now;
-      clean = true;
+      if (e.repeat) return void (downAt = 0);
+      const other = keyOf(e) !== tapKey || (tapKey === DEFAULT_KEY && (e.ctrlKey || e.altKey || e.metaKey));
+      const modifierHeld = tapKey !== DEFAULT_KEY && ["Control", "Shift", "Alt", "Meta"].some((k) => k !== tapKey && e.getModifierState(k));
+      if (other || modifierHeld || (tapKey === DEFAULT_KEY && typing(e))) return void reset();
+      downAt = performance.now();
     },
     true,
   );
   window.addEventListener(
     "keyup",
     (e) => {
-      if (tapKey !== CHORD || !armed || (e.key !== "Control" && e.key !== "Shift")) return;
-      armed = false;
-      fire();
+      if (tapKey === CHORD) {
+        if (!armed || (e.key !== "Control" && e.key !== "Shift")) return;
+        armed = false;
+        return void fire();
+      }
+      if (keyOf(e) !== tapKey || !downAt) return;
+      const now = performance.now();
+      const quick = now - downAt < 350;
+      downAt = 0;
+      if (!quick) return void (lastTap = 0);
+      if (lastTap && now - lastTap < 400) {
+        lastTap = 0;
+        return void fire();
+      }
+      lastTap = now;
     },
     true,
   );
-  window.addEventListener("mousedown", () => ((clean = false), (armed = false)), true);
-  window.addEventListener("blur", () => ((clean = false), (armed = false))); // the window itself losing focus
+  window.addEventListener("mousedown", reset, true);
+  window.addEventListener("blur", reset);
+  document.addEventListener("visibilitychange", reset); // the window itself losing focus
 
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     if (message?.type === "sparrow:run-capture") {
