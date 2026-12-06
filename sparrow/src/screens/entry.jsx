@@ -62,18 +62,18 @@ export function Countdown({ target }) {
 
 /** Before launch: the countdown and the demo. Team sign-in stays one click away for Sparrow's admins. */
 function ComingSoon({ launchAt, onTeam }) {
-  useTitle("Sparrow opens Sunday");
+  useTitle("Sparrow is coming soon");
   return (
     <EntryFrame aside={<VideoSlot name="hero" label="Sparrow saving an opportunity from a web page" class="entry__video" />}>
       <div class="stack stack--lg">
         <div class="stack">
           <p class="kicker">Coming soon</p>
           <h1 tabIndex={-1}>
-            Sparrow opens <span class="hl">Sunday</span>
+            Sparrow is <span class="hl">coming soon</span>
           </h1>
-          <p class="lead">December 5 at 7:00 PM Central. Until then, try the demo: it's the whole app with sample opportunities.</p>
+          <p class="lead">We're putting the finishing touches on it. Until it opens, try the demo: it's the whole app with sample opportunities.</p>
         </div>
-        <Countdown target={launchAt} />
+        {launchAt ? <Countdown target={launchAt} /> : null}
         <a class="btn btn--primary btn--lg btn--block" href="/app?demo=1" data-native>
           Try the demo
         </a>
@@ -87,9 +87,10 @@ function ComingSoon({ launchAt, onTeam }) {
 
 export function SignIn() {
   const launchAt = session.value?.launchAt || 0;
+  const prelaunch = session.value?.prelaunch ?? launchAt > Date.now();
   const [team, setTeam] = useState(false);
-  if (launchAt > Date.now() && !team) return <ComingSoon launchAt={launchAt} onTeam={() => setTeam(true)} />;
-  return <SignInForm prelaunch={launchAt > Date.now()} />;
+  if (prelaunch && !team) return <ComingSoon launchAt={launchAt > Date.now() ? launchAt : 0} onTeam={() => setTeam(true)} />;
+  return <SignInForm prelaunch={prelaunch} />;
 }
 
 function SignInForm({ prelaunch }) {
@@ -98,7 +99,7 @@ function SignInForm({ prelaunch }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => {
     const q = new URLSearchParams(location.search);
-    if (q.has("prelaunch")) return "Sparrow opens Sunday, December 6 at 5 PM Central. Until then, only the Sparrow team can sign in.";
+    if (q.has("prelaunch")) return "Sparrow is coming soon. Until it opens, only the Sparrow team can sign in.";
     return q.has("auth") ? "Sign-in didn't finish. Please try again." : "";
   });
   const google = async () => {

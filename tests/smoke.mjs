@@ -137,7 +137,7 @@ try {
     const fits = await ev(`(() => {
       const selectors = [".site-nav__actions", "#hero-title .grad-text", ".hero__actions"];
       const countdown = document.querySelector(".countdown--hero");
-      if (countdown.offsetWidth) selectors.push(".countdown--hero");
+      if (countdown?.offsetWidth) selectors.push(".countdown--hero");
       return selectors.every((selector) => {
         const { left, right } = document.querySelector(selector).getBoundingClientRect();
         return left >= -1 && right <= innerWidth + 1;

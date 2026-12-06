@@ -115,7 +115,10 @@ if (nav) {
 }
 
 // ---------- before launch: "coming soon", a live countdown, and the demo instead of sign-up ----------
-const launchAt = Date.parse(document.documentElement.dataset.launch || "");
+// data-launch="soon" means no date yet: coming soon, with no countdown.
+const launchWhen = document.documentElement.dataset.launch || "";
+if (launchWhen === "soon") document.documentElement.classList.add("prelaunch");
+const launchAt = Date.parse(launchWhen);
 if (Number.isFinite(launchAt) && Date.now() < launchAt) {
   document.documentElement.classList.add("prelaunch");
   const boxes = document.querySelectorAll("[data-countdown]");

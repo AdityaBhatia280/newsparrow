@@ -36,3 +36,15 @@ test("before launch: someone already signed in can't use the app", async () => {
   assert.equal(list.status, 403);
   assert.equal(list.body.code, "prelaunch");
 });
+
+test("no launch date set: coming soon with no countdown, and visitors still can't get in", async () => {
+  process.env.SPARROW_LAUNCH_AT = "";
+  try {
+    const session = await h.client("someone@example.test").get("/api/session");
+    assert.equal(session.body.authenticated, false);
+    assert.equal(session.body.launchAt, null);
+    assert.equal(session.body.prelaunch, true);
+  } finally {
+    process.env.SPARROW_LAUNCH_AT = "2099-01-01T00:00:00Z";
+  }
+});
