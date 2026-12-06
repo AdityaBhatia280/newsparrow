@@ -98,7 +98,7 @@ function SignInForm({ prelaunch }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(() => {
     const q = new URLSearchParams(location.search);
-    if (q.has("prelaunch")) return "Sparrow opens Sunday, December 6 at noon Central. Until then, only the Sparrow team can sign in.";
+    if (q.has("prelaunch")) return "Sparrow opens Sunday, December 6 at 5 PM Central. Until then, only the Sparrow team can sign in.";
     return q.has("auth") ? "Sign-in didn't finish. Please try again." : "";
   });
   const google = async () => {
