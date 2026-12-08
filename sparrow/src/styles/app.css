@@ -1559,3 +1559,26 @@
     display: none;
   }
 }
+.assistant__locked {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 6vh;
+  padding: 32px;
+  border-radius: 20px;
+}
+.assistant__lock {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--white);
+  border: 1px solid var(--outline);
+}
+.assistant__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}

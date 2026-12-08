@@ -6,7 +6,7 @@ import { api, uuid } from "../lib/api.js";
 import { useTitle } from "../lib/hooks.js";
 import { readResume } from "../lib/resume.js";
 import { session } from "../lib/store.js";
-import { AiConsent, AiError } from "../ui/ai.jsx";
+import { AiConsent, AiError, useWallet } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button } from "../ui/kit.jsx";
 
@@ -40,8 +40,56 @@ async function readFile(file) {
   return readResume(file); // PDF or Word, read in this browser
 }
 
+/** Ask Sparrow is only open with a publik plan (or the person's own publik key); everyone else sees why, and how to get one. */
 export function Assistant() {
   useTitle("Ask Sparrow");
+  const demo = !!session.value?.demo;
+  const wallet = useWallet(!demo);
+  const [needsPlan, setNeedsPlan] = useState(null); // a refusal from the server: { topUpUrl }
+  if (demo) return <Chat />;
+  if (!wallet)
+    return (
+      <section class="assistant">
+        <p class="bubble bubble--assistant bubble--busy" role="status">
+          <Icon name="loader" class="spin" size={16} /> Checking your publik plan…
+        </p>
+      </section>
+    );
+  if (needsPlan || (wallet.reachable && !wallet.hasPlan && !wallet.usingOwnKey)) return <NeedsPlan topUpUrl={needsPlan?.topUpUrl || wallet.topUpUrl} />;
+  return <Chat onNeedsPlan={setNeedsPlan} />;
+}
+
+function NeedsPlan({ topUpUrl }) {
+  return (
+    <section class="assistant">
+      <div class="assistant__locked glass">
+        <span class="assistant__lock" aria-hidden="true">
+          <Icon name="lock" />
+        </span>
+        <p class="kicker">Ask Sparrow</p>
+        <h1 tabIndex={-1}>
+          Ask Sparrow needs a <span class="hl">publik plan</span>
+        </h1>
+        <p class="lead">
+          Ask Sparrow's AI runs on your publik account, and your publik account doesn't have a plan yet. Get a plan on publik, or add your own publik key, and this page opens.
+        </p>
+        <p class="small">Everything else in Sparrow works without a plan: saving opportunities, planning them and your answer bank.</p>
+        <div class="assistant__actions">
+          {topUpUrl && (
+            <Button href={topUpUrl} icon="external">
+              Get a plan on publik
+            </Button>
+          )}
+          <Button href="/app/settings#ai" variant="secondary" icon="key">
+            Use my own key
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Chat({ onNeedsPlan }) {
   const [items, setItems] = useState(load); // { role, content, files?, result? }
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState([]); // { name, text }
@@ -130,6 +178,7 @@ export function Assistant() {
       setItems((list) => [...list, { role: "assistant", content: r.reply, result: r }]);
       say(r.reply);
     } catch (e) {
+      if (e.code === "needs_plan" && onNeedsPlan) return onNeedsPlan({ topUpUrl: e.topUpUrl });
       // Keep the message and files, so nothing is lost.
       setItems(items);
       setDraft(text);

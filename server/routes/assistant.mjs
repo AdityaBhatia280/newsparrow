@@ -7,7 +7,10 @@ import { z } from "zod";
 import { CATEGORY_IDS } from "../../shared/answers.mjs";
 
 import { callModel, webSearch } from "../ai/client.mjs";
-import { parseWith } from "../http.mjs";
+import { fail, parseWith } from "../http.mjs";
+import { keyFor } from "../publik/publik.server.mjs";
+import { ownKeyFor } from "../publik/store.mjs";
+import { walletSummary } from "../publik/wallet.mjs";
 import { loadProfile, profileJson } from "../models.mjs";
 
 const MAX_PAGES = 3;
@@ -114,8 +117,19 @@ async function context(ctx) {
   };
 }
 
+/** Ask Sparrow is only for people whose publik account can pay for AI: a plan, credit, or their own key. */
+async function requirePlan(ctx) {
+  if (await ownKeyFor(ctx.db, ctx.user.id)) return;
+  const key = await keyFor(ctx.user.id);
+  const wallet = key ? await walletSummary(key).catch(() => ({ reachable: false })) : { reachable: false };
+  // If publik can't be reached, the AI call itself answers (a 402 shows publik's message and one link).
+  if (wallet.reachable && !wallet.hasPlan)
+    fail(403, "Ask Sparrow needs a publik plan. Get one on publik, or add your own publik key in Settings.", { code: "needs_plan", topUpUrl: wallet.topUpUrl || null });
+}
+
 async function chat(ctx) {
   const input = parseWith(body, await ctx.body(200_000), "Confirm the AI request before sending it.");
+  await requirePlan(ctx);
   const messages = input.messages.map((m) => ({ role: m.role, content: noKeys(m.content) }));
   const files = input.files.map((f) => ({ name: f.name, text: noContact(f.text) }));
   const last = messages[messages.length - 1].content;

@@ -409,6 +409,18 @@ try {
   assert.match(await ev(`document.querySelector(".question__draft").value`), /^Fixture draft/, "the draft is kept after a 402");
   passed.push("Drafts from the answer bank, copy, ready, checklist; 402 shows one link and keeps the draft; Escape closes sheets");
 
+  // ---------- Ask Sparrow: open with a publik plan, locked without one ----------
+  await go("/app/ask");
+  await wait(`!!document.querySelector("#assistant-input")`, "Ask Sparrow with a plan");
+  h.provider.setPlan("none");
+  await go("/app/answers");
+  await go("/app/ask");
+  await wait(`!!document.querySelector(".assistant__locked") && !document.querySelector("#assistant-input")`, "Ask Sparrow locked without a plan");
+  assert.ok(await ev(`!!document.querySelector('.assistant__locked a[href="/app/settings#ai"]')`), "the locked page offers the own-key path");
+  await shot("19-ask-locked");
+  h.provider.setPlan("plan");
+  passed.push("Ask Sparrow is locked without a publik plan, with a way to get one");
+
   // ---------- settings ----------
   await go("/app/settings");
   await wait(`!!document.querySelector(".settings__grid")`, "settings");

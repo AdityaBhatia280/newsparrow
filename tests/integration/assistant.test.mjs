@@ -50,3 +50,17 @@ test("Google Sheets links are read as CSV; LinkedIn is explained, not fetched", 
   assert.match(r.body.pages[1].note, /LinkedIn/);
   assert.ok(r.body.opportunities.some((o) => o.url === "https://www.example.org/fixture-program"), "links inside the sheet can be suggested");
 });
+
+test("without a publik plan, Ask Sparrow refuses before any AI call", async () => {
+  const c = await h.client("noplan@example.test").ready(h.provider);
+  h.provider.setPlan("none");
+  try {
+    const before = h.provider.calls.filter((x) => x.type === "chat").length;
+    const r = await c.post("/api/assistant", say("Hello"));
+    assert.equal(r.status, 403);
+    assert.equal(r.body.code, "needs_plan");
+    assert.equal(h.provider.calls.filter((x) => x.type === "chat").length, before, "no AI call was made");
+  } finally {
+    h.provider.setPlan("plan");
+  }
+});
