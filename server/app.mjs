@@ -11,7 +11,6 @@ import { createPublikStore } from "./publik/store.mjs";
 import { safeFetchPage } from "./safe-fetch.mjs";
 import { readVideo } from "./video.mjs";
 import { hashToken } from "./routes/extension.mjs";
-import { earlyCodeMatches, earlyCookie } from "./auth/early.mjs";
 import routes from "./routes/index.mjs";
 
 function compile(list) {
@@ -64,20 +63,6 @@ export function createApp(deps = {}) {
       const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
       if (!allow("auth:" + ip, 40, 60_000)) return sendJson(res, 429, { error: "Too many sign-in attempts. Wait a minute and try again." });
       return auth(req, res);
-    }
-    // The early-access link: remember this browser for 30 days, then go to sign-in.
-    if (req.method === "GET" && path.startsWith("/api/early/")) {
-      const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
-      let ok = false;
-      if (allow("early:" + ip, 10, 60_000)) {
-        try {
-          ok = earlyCodeMatches(decodeURIComponent(path.slice("/api/early/".length)));
-        } catch {}
-      }
-      const headers = { Location: ok ? "/app?early=1" : "/", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
-      if (ok) headers["Set-Cookie"] = [earlyCookie(sessionKey(), secureCookies(req))];
-      res.writeHead(303, headers);
-      return res.end();
     }
     const candidates = table.filter((r) => r.pattern.test(path));
     const route = candidates.find((r) => r.method === req.method);
@@ -157,7 +142,7 @@ export function createApp(deps = {}) {
     if (!account) fail(401, bearer ? ended[0] : "Sign in to Sparrow to continue.", ended[1]);
     ctx.viaExtension = !!bearer;
     const rows = await db.query(
-      `select u.id, u.email, u.display_name, u.session_version, u.early_access, (u.last_seen_at < now() - interval '1 hour') as stale
+      `select u.id, u.email, u.display_name, u.session_version, (u.last_seen_at < now() - interval '1 hour') as stale
          from app_users u where u.id = $1`,
       [account.uid],
     );
@@ -167,7 +152,7 @@ export function createApp(deps = {}) {
       fail(401, ...ended);
     }
     ctx.user = { id: row.id, email: row.email, name: row.display_name, isAdmin: adminEmails().includes(row.email) };
-    if (!launched() && !ctx.user.isAdmin && !row.early_access) fail(403, "Sparrow is coming soon. Try the demo until then.", { code: "prelaunch" });
+    if (!launched() && !ctx.user.isAdmin) fail(403, "Sparrow is coming soon. Try the demo until then.", { code: "prelaunch" });
     if (!bearer && account.expires - Date.now() < 5 * 86_400_000) ctx.cookies.push(accountCookie({ uid: row.id, ver: row.session_version }, ctx.key, ctx.secure));
     if (row.stale) await db.query("update app_users set last_seen_at = now() where id = $1", [row.id]);
     if (!allow("user:" + row.id, 240, 60_000)) fail(429, "Too many requests. Wait a minute and try again.");

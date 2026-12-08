@@ -2,7 +2,6 @@
 import { z } from "zod";
 import { launchAt, launched } from "../../shared/launch.mjs";
 import { adminEmails } from "../config.mjs";
-import { hasEarlyCookie } from "../auth/early.mjs";
 import { clearCookies, readAccount } from "../auth/session.mjs";
 import { encryptSecret } from "../crypto.mjs";
 import { afterResponse, fail, parseWith, publikLink, redact } from "../http.mjs";
@@ -25,22 +24,20 @@ export function publikState(state) {
 
 async function session(ctx) {
   const configured = !!ctx.services.authConfig(ctx.req) && !!ctx.db;
-  // A browser that opened the early-access link sees sign-in, not "coming soon".
-  const early = !!ctx.key && hasEarlyCookie(ctx.req, ctx.key);
-  if (!ctx.db || !ctx.key) return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() && !early };
+  if (!ctx.db || !ctx.key) return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() };
   const account = readAccount(ctx.req, ctx.key);
   if (!account) {
     if (/sparrow_(account|session)=/.test(ctx.req.headers.cookie || "")) ctx.cookies.push(...clearCookies(ctx.secure));
-    return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() && !early };
+    return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() };
   }
-  const rows = await ctx.db.query("select id, email, display_name, session_version, early_access from app_users where id = $1", [account.uid]);
+  const rows = await ctx.db.query("select id, email, display_name, session_version from app_users where id = $1", [account.uid]);
   const row = rows[0];
   if (!row || row.session_version !== account.ver) {
     ctx.cookies.push(...clearCookies(ctx.secure));
-    return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() && !early };
+    return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() };
   }
   // Before launch, only admins get in; everyone else sees the countdown.
-  if (!launched() && !adminEmails().includes(row.email) && !row.early_access) return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() && !early };
+  if (!launched() && !adminEmails().includes(row.email)) return { authenticated: false, configured, launchAt: launchAt(), prelaunch: !launched() };
   const profile = profileJson(await loadProfile(ctx.db, row.id));
   const state = await ensureUser(row.id);
   if (state.state === "claimed") afterResponse(trackActive(row.id));
