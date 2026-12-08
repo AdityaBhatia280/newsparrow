@@ -48,3 +48,29 @@ test("no launch date set: coming soon with no countdown, and visitors still can'
     process.env.SPARROW_LAUNCH_AT = "2099-01-01T00:00:00Z";
   }
 });
+
+test("the early-access link lets a tester sign in and use the app before launch; a wrong code does nothing", async () => {
+  process.env.SPARROW_EARLY_ACCESS_CODE = "fixture-early-access-code-0123456789";
+  try {
+    const stranger = h.client("guesser@example.test");
+    const wrong = await stranger.get("/api/early/not-the-right-code-at-all");
+    assert.equal(wrong.status, 303);
+    assert.equal(wrong.headers.get("location"), "/");
+    assert.equal(stranger.jar.has("sparrow_early"), false);
+    await assert.rejects(stranger.signIn(), /prelaunch/);
+
+    const tester = h.client("tester@example.test");
+    const link = await tester.get("/api/early/fixture-early-access-code-0123456789");
+    assert.equal(link.headers.get("location"), "/app?early=1");
+    assert.equal((await tester.get("/api/session")).body.prelaunch, false, "the tester sees sign-in, not coming soon");
+    await tester.ready(h.provider);
+    assert.equal((await tester.get("/api/captures")).status, 200, "the tester can use the app");
+
+    // Early access sticks to the account, so the extension and other browsers work too.
+    const elsewhere = h.client("tester@example.test");
+    await elsewhere.signIn();
+    assert.equal((await elsewhere.get("/api/session")).body.authenticated, true);
+  } finally {
+    delete process.env.SPARROW_EARLY_ACCESS_CODE;
+  }
+});
