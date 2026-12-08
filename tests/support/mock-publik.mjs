@@ -60,6 +60,20 @@ export async function startMockPublik() {
         picks: ops.map((o, i) => ({ index: o.index, url: i === 0 ? o.results[0]?.url ?? null : i === 1 ? "https://invented.example/apply" : null })),
       };
     }
+    if (system.includes("You are Sparrow's answer coach")) {
+      const turns = (user.conversation || []).filter((m) => m.role === "user").length;
+      return turns < 2 ? { reply: "What's one moment you still think about?", draft: null } : { reply: "Here's a draft.", draft: `Fixture draft for ${user.question}.` };
+    }
+    if (system.includes("You are Sparrow's application helper")) {
+      const ids = (user.savedAnswers || []).map((a) => a.id);
+      return {
+        reply: "Here are drafts.",
+        drafts: [
+          ...(user.questions || []).map((q) => ({ index: q.index, text: "Fixture answer for: " + q.prompt, usedAnswerIds: [ids[0], "00000000-0000-4000-8000-000000000000"] })),
+          { index: 99, text: "For a question that isn't on the page.", usedAnswerIds: [] },
+        ],
+      };
+    }
     if (system.includes("You are Sparrow's assistant")) {
       const said = (user.conversation || []).filter((m) => m.role === "user").map((m) => m.content).join(" ");
       if (/find/i.test(said) && !user.searchResults && !(user.linkedPages || []).some((p) => p.text)) return { reply: "Let me look.", search: "fixture research programs", opportunities: [], answers: [] };

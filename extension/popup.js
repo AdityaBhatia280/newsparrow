@@ -36,6 +36,8 @@ async function render() {
     ${s.publik === "sign_in" ? `<p class="warn">Finish signing in with publik in Sparrow before saving. <a href="${esc(s.apiOrigin)}/app" target="_blank" rel="noopener">Open Sparrow</a></p>` : ""}
     <p>Hi${name}. Save this page with its deadline and questions.</p>
     <button class="btn" id="save" type="button">Save this page</button>
+    <button class="btn btn--soft" id="helper" type="button">Help me apply on this page</button>
+    <p class="muted">Lists the page's questions, your saved answers and AI drafts. You choose what goes in each box; Sparrow never submits. Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>A</kbd>.</p>
     <div class="card">
       <label class="switch"><span>Keyboard shortcut</span><input id="double" type="checkbox" ${s.doubleTap !== false ? "checked" : ""} /></label>
       <label class="switch"><span>Shortcut</span>
@@ -51,6 +53,10 @@ async function render() {
   document.getElementById("save").addEventListener("click", () => {
     // The worker carries on after the popup closes; the sparrow appears on the page.
     send({ type: "sparrow:capture-active" }).catch(() => {});
+    setTimeout(() => window.close(), 50);
+  });
+  document.getElementById("helper").addEventListener("click", () => {
+    send({ type: "sparrow:helper-active" }).catch(() => {});
     setTimeout(() => window.close(), 50);
   });
   document.getElementById("double").addEventListener("change", (e) => send({ type: "sparrow:set-double-tap", on: e.currentTarget.checked }));

@@ -78,7 +78,10 @@ try {
   ws.addEventListener("message", (e) => {
     const m = JSON.parse(e.data);
     if (m.id) pending.get(m.id)?.(m), pending.delete(m.id);
+    // The extension's own world on the page (its content scripts), for checks the page itself can't see.
+    if (m.method === "Runtime.executionContextCreated" && m.params.context.auxData?.type === "isolated") isolated.push({ ...m.params.context, sessionId: m.sessionId });
   });
+  const isolated = [];
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       const id = ++seq;
@@ -166,6 +169,34 @@ try {
   await sleep(1500);
   assert.equal((await h.db.query("select count(*)::int as n from captures")).at(0).n, before, "no capture for a lone or slow backslash, Ctrl+backslash, or backslashes typed in a field");
 
+  // ---------- the application helper ----------
+  // Opened by the student (here, the toolbar's message); it lists the page's questions, gets drafts, and Insert puts the
+  // chosen text into that one box the way typing does. It never submits.
+  await ev("document.getElementById('q1').addEventListener('input', () => (window.__typed = (window.__typed || 0) + 1))");
+  await c.post("/api/answers", { category: "activity", title: "Robotics", body: "I captain my school's robotics team." });
+  // Opened the way the toolbar menu and Alt+Shift+A do (their message lands on this same function).
+  const world = isolated.filter((x) => x.sessionId === sessionId).at(-1);
+  assert.ok(world, "the extension's content-script world is on the page");
+  await S("Runtime.evaluate", { expression: "window.__sparrowOpenHelper()", contextId: world.id });
+  for (let i = 0; i < 30 && !(await ev("!!document.getElementById('sparrow-helper-root')")); i++) await sleep(100);
+  assert.equal(await ev("!!document.getElementById('sparrow-helper-root')"), true, "the helper panel opens");
+  const inWorld = async (expression) => (await S("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, contextId: world.id })).result?.value;
+  const assisted = await inWorld(`chrome.runtime.sendMessage({ type: "sparrow:assist", payload: { url: location.href, title: document.title, pageText: document.body.innerText, questions: [{ index: 0, prompt: "What problem does your invention solve? (200 words)", limit: "200 words" }], focus: 0, messages: [{ role: "user", content: "Help me answer question 1." }] } })`);
+  assert.equal(assisted?.ok, true, JSON.stringify(assisted));
+  assert.match(assisted.data.drafts[0].text, /^Fixture answer for/);
+  const bank = await inWorld(`chrome.runtime.sendMessage({ type: "sparrow:answers" })`);
+  assert.equal(bank?.data?.items?.[0]?.title, "Robotics", "the helper reads the saved answers");
+  assert.equal(await inWorld(`window.__sparrowHelper.insertInto(document.getElementById("q1"), ${JSON.stringify("My invention filters river water.")})`), true);
+  assert.equal(await ev("document.getElementById('q1').value"), "My invention filters river water.", "Insert puts the text in that box");
+  if (process.env.SPARROW_SHOTS) {
+    await S("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await sleep(600);
+    fs.writeFileSync(path.join(process.env.SPARROW_SHOTS, "ext-helper.png"), Buffer.from((await S("Page.captureScreenshot", { format: "png" })).data, "base64"));
+  }
+  assert.ok((await ev("window.__typed")) >= 1, "the page sees it as typing");
+  assert.equal(await ev("location.href"), pageUrl, "nothing was submitted");
+
+  console.log("PASS The application helper opens on request, drafts from the page's questions, reads saved answers, and Insert fills one box without submitting");
   console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double backslash captures the page with its questions");
   console.log("PASS Contact fields are skipped; a slow or single backslash, Ctrl+backslash and typing in a field don't trigger a capture");
 } finally {

@@ -7,10 +7,8 @@ import { z } from "zod";
 import { CATEGORY_IDS } from "../../shared/answers.mjs";
 
 import { callModel, webSearch } from "../ai/client.mjs";
-import { fail, parseWith } from "../http.mjs";
-import { keyFor } from "../publik/publik.server.mjs";
-import { ownKeyFor } from "../publik/store.mjs";
-import { walletSummary } from "../publik/wallet.mjs";
+import { parseWith } from "../http.mjs";
+import { requirePlan } from "../ai/plan.mjs";
 import { loadProfile, profileJson } from "../models.mjs";
 
 const MAX_PAGES = 3;
@@ -34,7 +32,7 @@ Rules:
 - "answers": reusable facts about the student for their answer bank (activities, awards, skills, experiences, goals), only from what the student wrote or attached about themselves (for example their resume). "quote" must be copied exactly from that text. "body" is in the student's first person and adds nothing they didn't say. category is one of: ${CATEGORY_IDS.join(", ")}. At most 12. Only when the student shares something about themselves or asks you to remember it.
 - "search": only when the student asks you to find opportunities and you have no pages or results to work from yet. Write a focused query (for example "summer research programs for high school students biology 2027"). Otherwise null.
 - Never invent opportunity facts (deadlines, costs, eligibility). If you don't know, say so and suggest saving the page so Sparrow can read it.
-- You can't log in to sites, read private pages, see someone's LinkedIn likes or messages, or fill in or submit applications. If asked, say so briefly and offer what you can do instead: the student can paste links, share a published Google Sheet, attach files, or use the Sparrow extension on a page they have open.
+- You can't log in to sites, read private pages, see someone's LinkedIn likes or messages, or fill in or submit applications. If asked, say so briefly and offer what you can do instead: the student can paste links, share a published Google Sheet, attach files, or use the Sparrow extension on a page they have open. For help filling in an application, suggest the extension's application helper: on the application page, press Alt+Shift+A (or open it from the Sparrow toolbar menu); it lists the questions, drafts answers from their saved answers, and puts the one they pick into the box when they press Insert.
 - Mention items you suggest in "reply" too, so the student knows to look below for Save buttons.`;
 
 const message = z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(6000) });
@@ -117,19 +115,9 @@ async function context(ctx) {
   };
 }
 
-/** Ask Sparrow is only for people whose publik account can pay for AI: a plan, credit, or their own key. */
-async function requirePlan(ctx) {
-  if (await ownKeyFor(ctx.db, ctx.user.id)) return;
-  const key = await keyFor(ctx.user.id);
-  const wallet = key ? await walletSummary(key).catch(() => ({ reachable: false })) : { reachable: false };
-  // If publik can't be reached, the AI call itself answers (a 402 shows publik's message and one link).
-  if (wallet.reachable && !wallet.hasPlan)
-    fail(403, "Ask Sparrow needs a publik plan. Get one on publik, or add your own publik key in Settings.", { code: "needs_plan", topUpUrl: wallet.topUpUrl || null });
-}
-
 async function chat(ctx) {
   const input = parseWith(body, await ctx.body(200_000), "Confirm the AI request before sending it.");
-  await requirePlan(ctx);
+  await requirePlan(ctx, "Ask Sparrow");
   const messages = input.messages.map((m) => ({ role: m.role, content: noKeys(m.content) }));
   const files = input.files.map((f) => ({ name: f.name, text: noContact(f.text) }));
   const last = messages[messages.length - 1].content;

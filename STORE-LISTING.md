@@ -38,7 +38,7 @@ They contain the same code as the site's downloads, without the local test addre
 > Everything lands in your list at sparrow.college, with a countdown, one-click "Add to Google Calendar", and a calendar export of every deadline.
 >
 > ANSWER ONCE, REUSE EVERYWHERE
-> Applications keep asking the same things: tell us about yourself, why this field, a challenge you faced. Answer them once in your answer bank, or import your resume. Sparrow drafts each new application's answers from your own words, never invented ones. You edit, copy and submit; Sparrow never fills in or submits anything for you.
+> Applications keep asking the same things: tell us about yourself, why this field, a challenge you faced. Answer them once in your answer bank, or import your resume. Sparrow drafts each new application's answers from your own words, never invented ones. On the application page, open Sparrow's helper (Alt+Shift+A): it lists the questions, shows your saved answers and AI drafts, and puts the one you pick into the box you choose when you press Insert. You review and submit; Sparrow never submits anything for you.
 >
 > FROM A VIDEO
 > Saw a "top 10 programs" TikTok, Reel or Short? Paste the link. Sparrow finds the programs it names, looks up each official site and adds them all.

@@ -349,13 +349,26 @@ try {
   await wait(`!!document.querySelector(".starter")`, "answer bank starters");
   await shot("11-answers-empty");
   await clickText(".starter", "Tell us about yourself");
-  await wait(`!!document.querySelector("dialog[open] #answer-body")`, "answer editor");
+  // A common question opens "Write with AI": a short interview, then a draft the student uses and edits.
+  await wait(`!!document.querySelector("dialog[open] .coach__intro")`, "the answer coach");
+  // The AI consent is remembered for this tab (the demo's Ask Sparrow already set it); make sure it is on.
+  await ev(`(() => { const c = document.querySelector("dialog[open] .coach .consent input"); if (!c.checked) c.click(); })()`);
+  await clickText("dialog[open] .coach button", "Start");
+  await wait(`!!document.querySelector("dialog[open] .coach .bubble--assistant:not(.bubble--busy)")`, "the coach's first question");
+  await type("#coach-input", "I build weather stations with my little brother.");
+  await clickText("dialog[open] .coach button", "Send");
+  await wait(`document.querySelectorAll("dialog[open] .coach .bubble--assistant:not(.bubble--busy)").length === 2`, "the coach's second question");
+  await clickText("dialog[open] .coach button", "Draft it now");
+  await wait(`!!document.querySelector("dialog[open] .coach__draft")`, "a draft from the coach");
+  await shot("12a-answer-coach");
+  await clickText("dialog[open] .coach__draft button", "Use this draft");
+  await wait(`!!document.querySelector("dialog[open] #answer-body") && !document.querySelector("dialog[open] .field[hidden] #answer-body") && document.querySelector("#answer-body").value.startsWith("Fixture draft")`, "the draft lands in the answer to edit");
   await type("#answer-body", "I'm a junior who builds weather stations and teaches younger kids to code at our library.");
   await shot("12-answer-editor");
   await clickText("dialog[open] button", "Save");
   await wait(`document.querySelectorAll(".answer").length === 1`, "answer saved");
   await shot("13-answers");
-  passed.push("Answer bank: start from a common question and save an answer");
+  passed.push("Answer bank: a common question opens the AI coach, its draft lands in the answer, then it's edited and saved");
 
   // ---------- drafting, copying, the checklist ----------
   await go("/app");

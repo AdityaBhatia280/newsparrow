@@ -1,5 +1,6 @@
 // Sparrow's content script. On every page it listens for Ctrl + Shift (or the double-tap chosen in the menu, the toolbar or Alt+Shift+S),
-// and only then reads the page: its address, title, visible text and the questions in its forms.
+// and only then reads the page: its address, title, visible text and the questions in its forms. The application helper
+// (helper.js) opens only when the student asks for it, from the toolbar menu, Alt+Shift+A or "Help me answer".
 // On Sparrow's own site it also lets the "Connect this browser" button hand this extension its token.
 (() => {
   if (window.__sparrowCapture) return;
@@ -109,6 +110,10 @@
       run().then(reply);
       return true;
     }
+    if (message?.type === "sparrow:open-helper") {
+      openHelper();
+      reply({ ok: true });
+    }
   });
 
   // ---------- reading the page ----------
@@ -151,22 +156,36 @@
     return max > 40 && max < 100_000 ? `${max} characters` : null;
   }
 
-  function questions() {
+  /** The form boxes that ask questions, with the box itself (for the helper's Insert). */
+  function questionFields() {
     const out = [];
     const seen = new Set();
     const fields = document.querySelectorAll("textarea, input, [contenteditable=''], [contenteditable='true'], [role=textbox]");
     for (const el of fields) {
       if (out.length >= 60) break;
-      if (el.closest("#sparrow-capture-root")) continue;
+      if (el.closest("#sparrow-capture-root, #sparrow-helper-root")) continue;
       if (el.tagName === "INPUT" && SKIP_TYPES.has((el.getAttribute("type") || "text").toLowerCase())) continue;
       if (el.getAttribute("autocomplete") && /name|email|tel|address|postal|country|bday|organization/.test(el.getAttribute("autocomplete"))) continue;
       if (!visible(el)) continue;
       const prompt = labelFor(el);
       if (!prompt || prompt.length < 6 || seen.has(prompt)) continue;
       seen.add(prompt);
-      out.push({ prompt, limit: limitFor(el, prompt) });
+      out.push({ el, prompt, limit: limitFor(el, prompt) });
     }
     return out;
+  }
+  const questions = () => questionFields().map(({ prompt, limit }) => ({ prompt, limit }));
+  // Visible only to this extension's own scripts (the content-script world), never to the page.
+  window.__sparrowOpenHelper = () => openHelper();
+
+  function openHelper() {
+    if (onSparrow || !window.__sparrowHelper) return;
+    document.getElementById("sparrow-capture-root")?.remove();
+    window.__sparrowHelper.open({
+      fields: questionFields,
+      pageText: () => pageText().slice(0, 20_000),
+      title: () => clip(document.title || document.querySelector("h1")?.innerText, 300),
+    });
   }
 
   function pageText() {
@@ -270,6 +289,11 @@
     window.addEventListener("keydown", onKey, { once: true });
     root.addEventListener("click", async (e) => {
       if (e.target.closest("[data-close]")) close();
+      if (e.target.closest("[data-helper]")) {
+        close();
+        openHelper();
+        return;
+      }
       // "Open in Sparrow": switch to a Sparrow tab that's already open; a new tab only when there's none.
       const open = e.target.closest("a[data-open]");
       if (!open) return;
@@ -303,7 +327,7 @@
           <p class="title">${esc(c.title)}</p>
           <div class="facts">${facts}</div>
           ${note}
-          <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" data-open="/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a></div>`;
+          <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" data-open="/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a>${c.questions?.length ? `<button class="btn ghost" data-helper>Help me answer</button>` : ""}</div>`;
         autoClose(data.ai?.status === "failed" ? 14000 : 7000);
       },
       failed(result, origin) {
@@ -351,6 +375,8 @@
     .actions { margin-top: 12px; display: flex; gap: 8px; }
     .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1a3aa3; font-weight: 700; font-size: 13px; text-decoration: none; }
     .btn:hover { filter: brightness(1.08); }
+    button.btn { border: 0; cursor: pointer; font-family: inherit; }
+    .btn.ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
     .x { border: 0; background: none; color: rgba(232,240,255,.8); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
     .x:hover { color: #fff; }
     .ok, .bad { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; }

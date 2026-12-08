@@ -9,7 +9,8 @@ import { useApi, useTitle } from "../lib/hooks.js";
 import { confirmAction, toast } from "../lib/store.js";
 import { Icon } from "../ui/icons.jsx";
 import { ResumeSheet } from "./resume.jsx";
-import { Button, Empty, Notice, SelectField, Sheet, Skeleton, Tag, TextField } from "../ui/kit.jsx";
+import { Coach } from "./coach.jsx";
+import { Button, Empty, Notice, Segmented, SelectField, Sheet, Skeleton, Tag, TextField } from "../ui/kit.jsx";
 
 const categoryLabel = (id) => ANSWER_CATEGORIES.find((c) => c.id === id)?.label || "Other";
 
@@ -63,12 +64,12 @@ export function Answers() {
           <ul class="list-reset starter-grid stagger">
             {starters.map((p) => (
               <li key={p.title}>
-                <button type="button" class="starter glass glass--interactive" onClick={() => setEditing({ category: p.category, title: p.title, body: "", hint: p.hint })}>
+                <button type="button" class="starter glass glass--interactive" onClick={() => setEditing({ category: p.category, title: p.title, body: "", hint: p.hint, mode: "ai" })}>
                   <span class="starter__cat">{categoryLabel(p.category)}</span>
                   <strong>{p.title}</strong>
                   <span class="muted small">{p.hint}</span>
                   <span class="starter__go">
-                    Answer <Icon name="arrow-right" size={15} />
+                    Answer with AI or yourself <Icon name="arrow-right" size={15} />
                   </span>
                 </button>
               </li>
@@ -132,6 +133,7 @@ function AnswerForm({ answer, onClose, onSaved, onRemoved }) {
   const [title, setTitle] = useState(answer.title || "");
   const [body, setBody] = useState(answer.body || "");
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState(answer.mode || "self");
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -158,7 +160,28 @@ function AnswerForm({ answer, onClose, onSaved, onRemoved }) {
         <TextField label="Question or topic" value={title} onInput={setTitle} max={200} required placeholder="Why are you interested in computer science?" />
         <SelectField label="Kind" value={category} onChange={(v) => setCategory(v || "other")} options={ANSWER_CATEGORIES} />
       </div>
-      <div class="field">
+      <Segmented
+        label="How to write it"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { id: "self", label: "Write it myself" },
+          { id: "ai", label: "Write with AI" },
+        ]}
+      />
+      {mode === "ai" && (
+        <Coach
+          question={title}
+          hint={answer.hint}
+          draft={body}
+          onUseDraft={(text) => {
+            setBody(text);
+            setMode("self");
+            toast("Draft added below. Edit it, then save.", "ok");
+          }}
+        />
+      )}
+      <div class="field" hidden={mode === "ai"}>
         <div class="field__row">
           <label class="field__label" for="answer-body">
             Your answer

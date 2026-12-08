@@ -30,7 +30,7 @@ async function call(path, { method = "GET", body } = {}) {
   }
   const data = await res.json().catch(() => null);
   if (res.status === 401) await store.set({ token: null });
-  if (!res.ok) return { ok: false, status: res.status, error: { code: data?.code ?? null, message: data?.error || "Something went wrong." } };
+  if (!res.ok) return { ok: false, status: res.status, error: { code: data?.code ?? null, message: data?.error || "Something went wrong.", topUpUrl: data?.topUpUrl ?? null } };
   return { ok: true, status: res.status, data };
 }
 
@@ -80,6 +80,25 @@ async function captureTab(tab) {
   }
 }
 
+/** Opens the application helper on a tab; injects the scripts first on pages opened before Sparrow was installed. */
+async function openHelperTab(tab) {
+  if (!tab?.id || !/^https?:/.test(tab.url || "")) {
+    await flag(tab, "Sparrow's helper can't open on this kind of page.");
+    return { ok: false };
+  }
+  try {
+    return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:open-helper" });
+  } catch {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["helper.js", "content.js"] });
+      return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:open-helper" });
+    } catch {
+      await flag(tab, "Chrome doesn't let extensions open on this page.");
+      return { ok: false };
+    }
+  }
+}
+
 async function flag(tab, title) {
   if (!tab?.id) return;
   await chrome.action.setBadgeBackgroundColor({ color: "#b42318", tabId: tab.id }).catch(() => {});
@@ -92,6 +111,16 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     switch (message?.type) {
       case "sparrow:capture":
         return capture(message.payload);
+      case "sparrow:answers":
+        return call("/api/answers");
+      case "sparrow:assist":
+        return call("/api/extension/assist", { method: "POST", body: { ...message.payload, confirmed: true, requestId: crypto.randomUUID() } }).then((r) =>
+          r.ok || !r.error ? r : { ...r, error: { ...r.error } },
+        );
+      case "sparrow:helper-active": {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return openHelperTab(tab);
+      }
       case "sparrow:connect": {
         // Only Sparrow's own pages can hand over a token, for their own origin.
         const from = sender.url ? new URL(sender.url).origin : null;
@@ -136,7 +165,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
-  if (command === "capture") await captureTab(tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]);
+  const target = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  if (command === "capture") await captureTab(target);
+  if (command === "helper") await openHelperTab(target);
 });
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {

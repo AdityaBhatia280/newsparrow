@@ -275,7 +275,7 @@ export function ExtensionPage() {
           <div class="stack stack--sm">
             <p class="kicker">What it sends</p>
             <p class="small muted">
-              Only when you capture: the page's address, title, visible text and the questions in its forms. Sparrow never reads pages on its own, and never fills in or submits anything.
+              Only when you capture: the page's address, title, visible text and the questions in its forms. Sparrow never reads pages on its own. The application helper (Alt+Shift+A, or the toolbar menu) puts an answer into a box only when you press Insert, and never submits anything.
             </p>
           </div>
         </section>
