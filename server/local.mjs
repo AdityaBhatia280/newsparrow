@@ -42,6 +42,12 @@ export function createServer(deps = {}) {
       return;
     }
     if (pathname === "/api" || pathname.startsWith("/api/")) return app(req, res);
+    // A shared opportunity's page (vercel.json has the same rewrite).
+    const shared = /^\/s\/([A-Za-z0-9_-]{1,64})\/?$/.exec(pathname);
+    if (shared) {
+      req.url = "/api/share-page/" + shared[1];
+      return app(req, res);
+    }
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     // Signed in: the home page goes straight to the dashboard (vercel.json has the same redirect).
     if (pathname === "/" && /(?:^|;\s*)sparrow_account=/.test(req.headers.cookie || "")) {

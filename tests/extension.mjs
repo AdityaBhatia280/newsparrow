@@ -16,7 +16,7 @@ const browser = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Applic
 );
 if (!browser) throw new Error("Chrome/Edge unavailable; set CHROME_PATH.");
 
-const h = await startHarness({ seedColleges: 0, port: 4173 });
+const h = await startHarness({ port: 4173 });
 // An opportunity page on another site, with an application form.
 const page = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });

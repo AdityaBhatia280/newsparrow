@@ -46,12 +46,28 @@ const state = {
     { id: uuid(), category: "challenge", title: "Describe a challenge you faced", body: "Two weeks before our robotics competition, our drivetrain failed. I organized the team into two shifts, we rebuilt it from spare parts, and we finished fourth. I learned to make a plan out loud so everyone knows their part.", updatedAt: now() },
   ],
   captures: [],
+  activities: [],
+  honors: [],
 };
+
+// Find more in the demo: sample entries only (the real list needs an account).
+const CATALOG = [
+  ["example-robotics-challenge", "Example Robotics Challenge", "Example Robotics League", "competition", ["engineering", "computing"], 24, "A season-long team robotics competition for high school students."],
+  ["example-coding-fellowship", "Example Summer Coding Fellowship", "Example Tech Foundation", "program", ["computing"], 40, "Six weeks of free coding classes and a final project, online."],
+  ["example-stem-scholarship", "Example STEM Scholarship", "Example Community Fund", "scholarship", ["engineering", "math"], 61, "A scholarship for seniors planning to study science or engineering."],
+  ["example-lab-internship", "Example Lab Internship", "Example Science Center", "internship", ["biology"], null, "A paid summer internship in a research lab for rising seniors."],
+].map(([id, name, org, type, interests, due, blurb]) => ({
+  id, name, org, type, interests, blurb, url: "https://example.org/" + id, site: "example.org", format: type === "program" ? "virtual" : null,
+  cost: type === "internship" ? "stipend" : "free", states: [], tags: [], grades: [], checked: day(-3), accepted: 0, saved: null,
+  deadline: due ? { date: day(due), quote: null, from: null } : null,
+  match: { label: "Great match", score: 80, reasons: ["Matches your interest in computer science and engineering"] },
+}));
 
 function capture({ title, organization, site, kind, deadline, quote, status, summary, eligibility, cost, location, requirements, steps, questions }) {
   return {
     id: uuid(), url: `https://${site}/apply`, site, title, organization, kind, summary, eligibility, cost, location,
     deadline, deadlineQuote: quote, requirements, status, note: "", aiStatus: "done", source: "extension",
+    result: null, resultAt: null, catalogId: null, pageChangedAt: null, recommenders: [], share: null, pageChange: null,
     createdAt: now(), updatedAt: now(),
     steps: steps.map(([t, done, due], i) => ({ id: uuid(), title: t, due: due ?? null, done, position: i })),
     questions: questions.map(([prompt, limit, draft, status, answerIndex], i) => ({
@@ -183,6 +199,12 @@ async function answer(method, path, body) {
     if (!sub && method === "GET") return c;
     if (!sub && method === "PATCH") {
       Object.assign(c, body, { updatedAt: now() });
+      if ("result" in body && !("status" in body)) {
+        c.resultAt = body.result ? now() : null;
+        if (body.result === "accepted") c.status = "accepted";
+        else if (body.result === "not_accepted" || body.result === "withdrew") c.status = "closed";
+        else if (body.result === "waitlisted" && (c.status === "saved" || c.status === "working")) c.status = "submitted";
+      }
       if ("deadline" in body) c.deadlineQuote = null;
       return c;
     }
@@ -246,6 +268,87 @@ async function answer(method, path, body) {
     const a = state.answers.find((x) => x.id === id) || fail(404, "That answer is gone.");
     if (method === "DELETE") return (state.answers = state.answers.filter((x) => x !== a)), { deleted: true };
     return Object.assign(a, body, { updatedAt: now() });
+  }
+
+  // Results, recommenders, sharing and page changes on one opportunity
+  if (seg[1] === "captures" && id && seg[3]) {
+    const c = findCapture(id);
+    const sub = seg[3];
+    if (sub === "recommenders") {
+      if (c.recommenders.length >= 6) fail(400, "Up to 6 recommenders per opportunity.");
+      const r = { id: uuid(), name: body.name, role: body.role || "teacher", email: body.email || null, status: "to_ask", askedOn: null, due: body.due || null, note: "" };
+      c.recommenders.push(r);
+      return r;
+    }
+    if (sub === "seen-change") return (c.pageChange = null), (c.pageChangedAt = null), c;
+    if (sub === "share") fail(400, "Sharing links need a free account. Create one to send this to a friend.");
+    if (sub === "activity") {
+      const kind = ["award", "scholarship", "competition"].includes(c.kind) ? "honor" : "activity";
+      const list = kind === "honor" ? state.honors : state.activities;
+      const existing = list.find((a) => a.captureId === c.id);
+      if (existing) return { entry: existing, created: false };
+      const entry = { id: uuid(), kind, captureId: c.id, category: null, title: kind === "honor" ? c.title : "", organization: c.organization || c.title, description: "", grades: [state.profile.grade], timing: c.kind === "program" ? "break" : null, hoursPerWeek: null, weeksPerYear: null, levels: [], sort: list.length, updatedAt: now() };
+      list.push(entry);
+      return { entry, created: true };
+    }
+  }
+  if (seg[1] === "recommenders" && id) {
+    const [c, r] = ownerOf("recommenders", id);
+    if (method === "DELETE") return (c.recommenders = c.recommenders.filter((x) => x !== r)), { deleted: true };
+    Object.assign(r, body);
+    if (body.status === "asked" && !r.askedOn) r.askedOn = day(0);
+    return r;
+  }
+
+  // Activities
+  const listOf = (kind) => (kind === "honor" ? state.honors : state.activities);
+  if (p === "/api/activities" && method === "GET") return { activities: state.activities, honors: state.honors, max: { activity: 25, honor: 10 } };
+  if (p === "/api/activities" && method === "POST") {
+    const entry = { id: uuid(), captureId: null, category: null, title: "", organization: "", description: "", grades: [], timing: null, hoursPerWeek: null, weeksPerYear: null, levels: [], ...body, sort: listOf(body.kind).length, updatedAt: now() };
+    listOf(body.kind).push(entry);
+    return entry;
+  }
+  if (p === "/api/activities/order") {
+    listOf(body.kind).sort((a, b) => body.ids.indexOf(a.id) - body.ids.indexOf(b.id));
+    return { ok: true };
+  }
+  if (seg[1] === "activities" && id) {
+    const kind = state.activities.some((a) => a.id === id) ? "activity" : "honor";
+    const entry = listOf(kind).find((a) => a.id === id) || fail(404, "That's gone.");
+    if (method === "DELETE") {
+      if (kind === "honor") state.honors = state.honors.filter((a) => a !== entry);
+      else state.activities = state.activities.filter((a) => a !== entry);
+      return { deleted: true };
+    }
+    return Object.assign(entry, body, { updatedAt: now() });
+  }
+
+  // Find more (sample entries)
+  if (p === "/api/catalog" && method === "GET") {
+    const q = url.searchParams;
+    const items = CATALOG.filter((e) => (!q.get("type") || e.type === q.get("type")) && (!q.get("q") || e.name.toLowerCase().includes(q.get("q").toLowerCase())));
+    const typeCounts = CATALOG.reduce((m, e) => ((m[e.type] = (m[e.type] || 0) + 1), m), {});
+    return { total: items.length, offset: 0, limit: 24, typeCounts, size: CATALOG.length, builtAt: now(), home: { code: "TX", name: "Texas" }, items };
+  }
+  if (seg[1] === "catalog" && id) {
+    const e = CATALOG.find((x) => x.id === decodeURIComponent(id)) || fail(404, "That isn't in Find more.");
+    if (seg[3] === "save") {
+      if (!e.saved) {
+        const c = capture({ title: e.name, organization: e.org, site: e.site, kind: e.type, deadline: e.deadline?.date ?? null, quote: null, status: "saved", summary: e.blurb, eligibility: null, cost: null, location: null, requirements: [], steps: [["Check eligibility and dates on the official page", false], ["Submit the application", false, e.deadline?.date ?? null]], questions: [] });
+        c.url = e.url;
+        c.source = "catalog";
+        state.captures.unshift(c);
+        e.saved = c.id;
+        return { created: true, capture: c };
+      }
+      return { created: false, capture: findCapture(e.saved) };
+    }
+    return { ...e, similar: CATALOG.filter((x) => x !== e && x.type === e.type).slice(0, 4) };
+  }
+  if (p === "/api/catalog-suggestions") return { received: true };
+  if (p === "/api/calendar-link") {
+    if (method === "GET") return { url: null };
+    fail(400, "Calendar sync needs a free account, so your deadlines have somewhere to live.");
   }
 
   void route;

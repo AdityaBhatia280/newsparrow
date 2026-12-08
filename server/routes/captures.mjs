@@ -1,15 +1,21 @@
 // Captured opportunities: saved from the extension (the page as the student sees it) or from a pasted link,
 // read by AI when the student has allowed it, then planned with a checklist and answered from the answer bank.
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { cleanUrl, inspectCaptureUrl, normalizeForMatch, redactAiText } from "../../shared/text.mjs";
 import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_FRAMES_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, framesOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
 import { callModel, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
+import { appOrigin } from "../config.mjs";
 import { buildCalendar } from "../ics.mjs";
 import { videoLink } from "../video.mjs";
 
 const STATUSES = ["saved", "working", "submitted", "accepted", "closed"];
+export const RESULTS = ["accepted", "waitlisted", "not_accepted", "withdrew"];
+const RECOMMENDER_ROLES = ["teacher", "counselor", "coach", "mentor", "employer", "other"];
+const RECOMMENDER_STATUSES = ["to_ask", "asked", "confirmed", "submitted"];
+const MAX_RECOMMENDERS = 6;
 const MAX_CAPTURES = 500;
 const MAX_QUESTIONS = 40;
 const AI_TEXT = 24_000;
@@ -72,6 +78,10 @@ function captureJson(row) {
     note: row.note,
     aiStatus: row.ai_status,
     source: row.source,
+    result: row.result ?? null,
+    resultAt: iso(row.result_at),
+    catalogId: row.catalog_id ?? null,
+    pageChangedAt: iso(row.page_changed_at),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
     ...(row.q_total !== undefined
@@ -92,24 +102,49 @@ const questionJson = (r) => ({
   position: r.position,
 });
 
-const CAPTURE_FIELDS = "c.*, c.deadline::text as deadline";
+const recommenderJson = (r) => ({
+  id: r.id,
+  name: r.name,
+  role: r.role,
+  email: r.email ?? null,
+  status: r.status,
+  askedOn: r.asked_on ?? null,
+  due: r.due ?? null,
+  note: r.note,
+});
 
-async function ownCapture(ctx, id) {
-  const rows = await ctx.db.query(`select ${CAPTURE_FIELDS} from captures c where c.id = $1 and c.user_id = $2`, [id, ctx.user.id]);
+const CAPTURE_FIELDS = "c.*, c.deadline::text as deadline";
+// When the official page changed since the student last looked (checked about weekly; see server/page-checks.mjs).
+const PAGE_CHANGED = "(select pc.changed_at from page_checks pc where pc.url = c.url and pc.changed_at > coalesce(c.page_seen_at, c.created_at)) as page_changed_at";
+
+export async function ownCapture(ctx, id) {
+  const rows = await ctx.db.query(`select ${CAPTURE_FIELDS}, ${PAGE_CHANGED} from captures c where c.id = $1 and c.user_id = $2`, [id, ctx.user.id]);
   if (!rows[0]) fail(404, "That opportunity isn't in your list.");
   return rows[0];
 }
 
-async function detailJson(ctx, row) {
-  const [steps, questions] = await Promise.all([
+export const shareUrl = (ctx, token) => `${appOrigin(ctx.req)}/s/${token}`;
+
+export async function detailJson(ctx, row) {
+  const [steps, questions, recommenders, share, change] = await Promise.all([
     ctx.db.query("select *, due::text as due from capture_steps where capture_id = $1 order by position, created_at", [row.id]),
     ctx.db.query(
       `select q.*, a.title as answer_title from capture_questions q left join answers a on a.id = q.answer_id
         where q.capture_id = $1 order by q.position, q.updated_at`,
       [row.id],
     ),
+    ctx.db.query("select *, asked_on::text as asked_on, due::text as due from recommenders where capture_id = $1 order by created_at", [row.id]),
+    ctx.db.query("select token, opens, saves from share_links where capture_id = $1", [row.id]),
+    row.page_changed_at ? ctx.db.query("select added, removed, changed_at from page_checks where url = $1", [row.url]) : [],
   ]);
-  return { ...captureJson(row), steps: steps.map(stepJson), questions: questions.map(questionJson) };
+  return {
+    ...captureJson(row),
+    steps: steps.map(stepJson),
+    questions: questions.map(questionJson),
+    recommenders: recommenders.map(recommenderJson),
+    share: share[0] ? { url: shareUrl(ctx, share[0].token), opens: share[0].opens, saves: share[0].saves } : null,
+    pageChange: change[0] ? { changedAt: iso(change[0].changed_at), added: change[0].added || [], removed: change[0].removed || [] } : null,
+  };
 }
 
 // ---------- capturing ----------
@@ -145,7 +180,7 @@ async function addQuestions(t, userId, captureId, list) {
 }
 
 /** Saves the page (and any form questions) right away, so nothing is lost if AI is off or fails. */
-async function saveRaw(ctx, { url, title, questions, source }) {
+export async function saveRaw(ctx, { url, title, questions, source }) {
   const [{ n }] = await ctx.db.query("select count(*)::int as n from captures where user_id = $1", [ctx.user.id]);
   return ctx.db.tx(async (t) => {
     const site = new URL(url).hostname.replace(/^www\./, "");
@@ -401,7 +436,8 @@ async function list(ctx) {
        (select count(*)::int from capture_questions q where q.capture_id = c.id and q.status = 'draft') as q_drafted,
        (select count(*)::int from capture_steps s where s.capture_id = c.id) as s_total,
        (select count(*)::int from capture_steps s where s.capture_id = c.id and s.done_at is null) as s_left,
-       (select s.title from capture_steps s where s.capture_id = c.id and s.done_at is null order by s.position limit 1) as s_next
+       (select s.title from capture_steps s where s.capture_id = c.id and s.done_at is null order by s.position limit 1) as s_next,
+       ${PAGE_CHANGED}
      from captures c where c.user_id = $1
      order by (c.status in ('submitted', 'accepted', 'closed')), c.deadline nulls last, c.created_at desc`,
     [ctx.user.id],
@@ -422,6 +458,8 @@ const capturePatch = z
     deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     status: z.enum(STATUSES),
     note: text(4000),
+    // What happened after applying, as the student tells it.
+    result: z.enum(RESULTS).nullable(),
   })
   .partial()
   .strict();
@@ -432,11 +470,27 @@ async function patchCapture(ctx) {
   await ownCapture(ctx, ctx.params.id);
   const sets = [], params = [ctx.params.id];
   for (const [k, v] of Object.entries(patch)) {
+    if (k === "result") continue;
     params.push(v === "" ? null : v);
     sets.push(`${CAPTURE_COLUMNS[k]} = $${params.length}${k === "deadline" ? "::date" : ""}`);
     if (k === "deadline") sets.push("deadline_quote = null");
   }
+  if (patch.result !== undefined) {
+    const n = params.push(patch.result);
+    sets.push(`result = $${n}::text`, `result_at = case when $${n}::text is null then null else now() end`);
+    // The result moves the opportunity along unless the student set the status in the same change.
+    if (patch.status === undefined && patch.result === "accepted") sets.push("status = 'accepted'");
+    else if (patch.status === undefined && (patch.result === "not_accepted" || patch.result === "withdrew")) sets.push("status = 'closed'");
+    else if (patch.status === undefined && patch.result === "waitlisted") sets.push("status = case when status in ('saved', 'working') then 'submitted' else status end");
+  } else if (patch.status === "accepted") sets.push("result = coalesce(result, 'accepted')", "result_at = coalesce(result_at, now())");
   if (sets.length) await ctx.db.query(`update captures set ${sets.join(", ")}, updated_at = now() where id = $1`, params);
+  return detailJson(ctx, await ownCapture(ctx, ctx.params.id));
+}
+
+/** The student has seen what changed on the official page. */
+async function seenChange(ctx) {
+  await ownCapture(ctx, ctx.params.id);
+  await ctx.db.query("update captures set page_seen_at = now() where id = $1", [ctx.params.id]);
   return detailJson(ctx, await ownCapture(ctx, ctx.params.id));
 }
 
@@ -582,21 +636,121 @@ async function draft(ctx) {
   return detailJson(ctx, row);
 }
 
+// ---------- recommenders (Sparrow never contacts them; the student does) ----------
+
+const recommenderFields = {
+  name: text(80).min(1, "Write their name."),
+  role: z.enum(RECOMMENDER_ROLES),
+  email: z.union([z.literal(""), z.email("That email doesn't look right.").max(200)]).nullable(),
+  status: z.enum(RECOMMENDER_STATUSES),
+  askedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  note: text(1000),
+};
+
+async function addRecommender(ctx) {
+  const r = parseWith(z.object(recommenderFields).partial().required({ name: true }).strict(), await ctx.body(4000));
+  await ownCapture(ctx, ctx.params.id);
+  const [{ n }] = await ctx.db.query("select count(*)::int as n from recommenders where capture_id = $1", [ctx.params.id]);
+  if (n >= MAX_RECOMMENDERS) fail(400, `Up to ${MAX_RECOMMENDERS} recommenders per opportunity.`);
+  const [row] = await ctx.db.query(
+    `insert into recommenders (capture_id, user_id, name, role, email, status, asked_on, due, note)
+     values ($1, $2, $3, $4, $5, $6, $7::date, $8::date, $9) returning *, asked_on::text as asked_on, due::text as due`,
+    [ctx.params.id, ctx.user.id, r.name, r.role || "teacher", r.email || null, r.status || "to_ask", r.askedOn ?? null, r.due ?? null, r.note || ""],
+  );
+  return recommenderJson(row);
+}
+
+const RECOMMENDER_COLUMNS = { name: "name", role: "role", email: "email", status: "status", askedOn: "asked_on", due: "due", note: "note" };
+
+async function patchRecommender(ctx) {
+  const patch = parseWith(z.object(recommenderFields).partial().strict(), await ctx.body(4000));
+  const sets = [], params = [ctx.params.id, ctx.user.id];
+  for (const [k, v] of Object.entries(patch)) {
+    const n = params.push(v === "" ? null : v);
+    sets.push(`${RECOMMENDER_COLUMNS[k]} = $${n}${k === "askedOn" || k === "due" ? "::date" : ""}`);
+  }
+  // Marking someone as asked fills in today, unless a date came with it.
+  if (patch.status === "asked" && patch.askedOn === undefined) sets.push("asked_on = coalesce(asked_on, current_date)");
+  if (!sets.length) fail(400, "Nothing to change.");
+  const rows = await ctx.db.query(
+    `update recommenders set ${sets.join(", ")}, updated_at = now() where id = $1 and user_id = $2 returning *, asked_on::text as asked_on, due::text as due`,
+    params,
+  );
+  if (!rows[0]) fail(404, "That recommender is gone.");
+  return recommenderJson(rows[0]);
+}
+
+async function deleteRecommender(ctx) {
+  const rows = await ctx.db.query("delete from recommenders where id = $1 and user_id = $2 returning id", [ctx.params.id, ctx.user.id]);
+  if (!rows.length) fail(404, "That recommender is gone.");
+  return { deleted: true };
+}
+
+// ---------- send to a friend ----------
+
+/** A link to this opportunity's public facts (never the student's notes, answers, checklist or status). */
+async function share(ctx) {
+  const row = await ownCapture(ctx, ctx.params.id);
+  const token = randomBytes(12).toString("base64url");
+  await ctx.db.query("insert into share_links (token, capture_id, user_id) values ($1, $2, $3) on conflict (capture_id) do nothing", [token, row.id, ctx.user.id]);
+  return detailJson(ctx, row);
+}
+
+async function unshare(ctx) {
+  const row = await ownCapture(ctx, ctx.params.id);
+  await ctx.db.query("delete from share_links where capture_id = $1", [row.id]);
+  return detailJson(ctx, row);
+}
+
 // ---------- calendar ----------
 
-async function calendar(ctx) {
-  const [captures, steps] = await Promise.all([
-    ctx.db.query("select id, title, url, deadline::text as deadline from captures where user_id = $1 and deadline is not null and status not in ('closed')", [ctx.user.id]),
-    ctx.db.query(
-      `select s.id, s.title, s.due::text as due, c.title as capture_title, c.url from capture_steps s join captures c on c.id = s.capture_id
-        where s.user_id = $1 and s.due is not null and s.done_at is null`,
-      [ctx.user.id],
+/** Everything dated in a student's list: deadlines, checklist steps and when letters are due. */
+export async function calendarEvents(db, userId, origin) {
+  const [captures, steps, letters] = await Promise.all([
+    db.query(
+      "select id, title, url, deadline::text as deadline, deadline_quote from captures where user_id = $1 and deadline is not null and status not in ('closed')",
+      [userId],
+    ),
+    db.query(
+      `select s.id, s.title, s.due::text as due, c.id as capture_id, c.title as capture_title, c.deadline::text as capture_deadline
+         from capture_steps s join captures c on c.id = s.capture_id
+        where s.user_id = $1 and s.due is not null and s.done_at is null and c.status not in ('closed')`,
+      [userId],
+    ),
+    db.query(
+      `select r.id, r.name, r.due::text as due, c.id as capture_id, c.title as capture_title from recommenders r join captures c on c.id = r.capture_id
+        where r.user_id = $1 and r.due is not null and r.status <> 'submitted' and c.status not in ('closed')`,
+      [userId],
     ),
   ]);
-  const events = [
-    ...captures.map((c) => ({ uid: "deadline-" + c.id, date: c.deadline, title: `Deadline: ${c.title}`, url: c.url })),
-    ...steps.filter((s) => !captures.some((c) => c.deadline === s.due && c.title === s.capture_title)).map((s) => ({ uid: "step-" + s.id, date: s.due, title: `${s.title} (${s.capture_title})`, url: s.url })),
+  const page = (id) => `${origin}/app/o/${id}`;
+  return [
+    ...captures.map((c) => ({
+      uid: "deadline-" + c.id,
+      date: c.deadline,
+      title: `Deadline: ${c.title}`,
+      description: [c.deadline_quote && `From the page: "${c.deadline_quote}"`, `In Sparrow: ${page(c.id)}`, `Official page: ${cleanUrl(c.url)}`].filter(Boolean).join("\n"),
+      url: page(c.id),
+      alarm: true,
+    })),
+    // A last step due on the deadline itself is already the deadline event.
+    ...steps
+      .filter((s) => s.due !== s.capture_deadline)
+      .map((s) => ({ uid: "step-" + s.id, date: s.due, title: `${s.title} (${s.capture_title})`, description: `In Sparrow: ${page(s.capture_id)}`, url: page(s.capture_id) })),
+    ...letters.map((r) => ({
+      uid: "letter-" + r.id,
+      date: r.due,
+      title: `Letter due from ${r.name} (${r.capture_title})`,
+      description: `In Sparrow: ${page(r.capture_id)}`,
+      url: page(r.capture_id),
+      alarm: true,
+    })),
   ];
+}
+
+async function calendar(ctx) {
+  const events = await calendarEvents(ctx.db, ctx.user.id, appOrigin(ctx.req));
   return respond(200, buildCalendar(events, ctx.services.now()), {
     raw: true,
     headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'attachment; filename="sparrow-deadlines.ics"' },
@@ -620,5 +774,11 @@ export default [
   { method: "DELETE", path: "/api/questions/:id", access: "app", handler: deleteQuestion },
   { method: "POST", path: "/api/questions/:id/to-bank", access: "app", handler: questionToBank },
   { method: "POST", path: "/api/captures/:id/draft", access: "app", handler: draft },
+  { method: "POST", path: "/api/captures/:id/seen-change", access: "app", handler: seenChange },
+  { method: "POST", path: "/api/captures/:id/recommenders", access: "app", handler: addRecommender },
+  { method: "PATCH", path: "/api/recommenders/:id", access: "app", handler: patchRecommender },
+  { method: "DELETE", path: "/api/recommenders/:id", access: "app", handler: deleteRecommender },
+  { method: "POST", path: "/api/captures/:id/share", access: "app", handler: share },
+  { method: "DELETE", path: "/api/captures/:id/share", access: "app", handler: unshare },
   { method: "GET", path: "/api/calendar.ics", access: "app", handler: calendar },
 ];

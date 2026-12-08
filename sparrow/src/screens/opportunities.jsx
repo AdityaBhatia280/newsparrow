@@ -10,7 +10,7 @@ import { confirmAction, session, toast } from "../lib/store.js";
 import { AiConsent, AiError } from "../ui/ai.jsx";
 import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
-import { Button, Empty, ExternalLink, IconButton, Notice, Segmented, Sheet, Skeleton, Tag } from "../ui/kit.jsx";
+import { Button, Chip, Empty, ExternalLink, IconButton, Notice, Segmented, SelectField, Sheet, Skeleton, Tag, TextField } from "../ui/kit.jsx";
 import { VideoSheet, isVideoLink } from "./video.jsx";
 import { bookmarklet } from "./clip.jsx";
 import { STORE_LINKS } from "./extension.jsx";
@@ -81,6 +81,7 @@ export function Opportunities() {
       </header>
 
       {!connections.loading && !connected && <ConnectBanner />}
+      {!loading && items.length > 0 && <RemindersIntro />}
 
       <div class="add-row">
         <AddLink key={shared || "add"} initial={shared || ""} onAdded={reload} onVideo={(url) => setVideo({ open: true, url })} />
@@ -107,12 +108,17 @@ export function Opportunities() {
               onChange={setFilter}
               options={FILTERS.map((f) => ({ id: f.id, label: `${f.label} ${items.filter(f.test).length}` }))}
             />
-            <a class="btn btn--quiet btn--sm" href="/api/calendar.ics" download data-native>
-              <Icon name="calendar" /> Export deadlines
-            </a>
+            <div class="row">
+              <a class="btn btn--quiet btn--sm" href="/app/settings#reminders">
+                <Icon name="calendar-sync" /> Sync to calendar
+              </a>
+              <a class="btn btn--quiet btn--sm" href="/api/calendar.ics" download data-native title="Download a one-time copy (.ics)">
+                <Icon name="download" /> .ics
+              </a>
+            </div>
           </div>
           {shown.length ? (
-            <ul class="list-reset opp-list stagger">
+            <ul class="list-reset opp-list stagger" data-count={shown.length}>
               {shown.map((c) => (
                 <li key={c.id}>
                   <OppRow item={c} />
@@ -124,6 +130,15 @@ export function Opportunities() {
           )}
         </section>
       )}
+
+      <a class="find-promo glass glass--interactive" href="/app/find">
+        <Icon name="compass" />
+        <span class="stack stack--sm">
+          <strong>Need more to apply to? Look here.</strong>
+          <span class="small muted">Find more has programs, competitions, scholarships and awards, matched to you.</span>
+        </span>
+        <Icon name="arrow-right" />
+      </a>
     </div>
   );
 }
@@ -246,9 +261,24 @@ function OppRow({ item: c }) {
         </h3>
         <p class="muted small">{[c.organization, c.site].filter(Boolean).join(" · ")}</p>
         <ul class="list-reset row opp-row__meta">
-          {c.status !== "saved" && (
+          {c.result ? (
             <li>
-              <Tag tone={statusTone(c.status)}>{statusLabel(c.status)}</Tag>
+              <Tag tone={c.result === "accepted" ? "ok" : ""} icon={RESULTS.find((r) => r.id === c.result)?.icon}>
+                {resultLabel(c.result)}
+              </Tag>
+            </li>
+          ) : (
+            c.status !== "saved" && (
+              <li>
+                <Tag tone={statusTone(c.status)}>{statusLabel(c.status)}</Tag>
+              </li>
+            )
+          )}
+          {c.pageChangedAt && (
+            <li>
+              <Tag tone="warn" icon="bell">
+                Page changed
+              </Tag>
             </li>
           )}
           {rel?.tone && c.status !== "accepted" && c.status !== "closed" && (
@@ -338,16 +368,20 @@ export function Opportunity({ id }) {
         </div>
       </header>
 
+      <PageChanged capture={c} setData={setData} />
       <ReadNotice capture={c} onRead={(next) => setData(next)} />
 
       <div class="detail-grid">
         <div class="stack stack--xl">
           <Questions capture={c} setData={setData} onDraft={setDraftFor} />
           <Checklist capture={c} setData={setData} />
+          <Recommenders capture={c} setData={setData} />
         </div>
         <aside class="stack stack--lg">
           <DeadlineCard capture={c} onPatch={patch} />
+          <Outcome capture={c} onPatch={patch} />
           <Details capture={c} />
+          <ShareCard capture={c} setData={setData} />
           <Notes capture={c} />
         </aside>
       </div>
@@ -820,5 +854,307 @@ function Notes({ capture: c }) {
       </label>
       <textarea id="notes" class="textarea" rows={4} value={note} onInput={(e) => setNote(e.currentTarget.value)} maxLength={4000} placeholder="Who to ask for a recommendation, what to mention, anything else." />
     </section>
+  );
+}
+
+// ---------- did you hear back? ----------
+
+const RESULTS = [
+  { id: "accepted", label: "Got in", icon: "party" },
+  { id: "waitlisted", label: "Waitlisted", icon: "clock" },
+  { id: "not_accepted", label: "Not this time", icon: "x" },
+  { id: "withdrew", label: "I withdrew", icon: "arrow-left" },
+];
+const resultLabel = (id) => RESULTS.find((r) => r.id === id)?.label || "";
+
+function Outcome({ capture: c, onPatch }) {
+  const [adding, setAdding] = useState(false);
+  const passed = c.deadline && parseDay(c.deadline) < new Date().setHours(0, 0, 0, 0);
+  if (!c.result && c.status !== "submitted" && c.status !== "accepted" && !passed) return null;
+  const addToActivities = async () => {
+    setAdding(true);
+    try {
+      const r = await api.post(`/api/captures/${c.id}/activity`, {});
+      toast(r.created ? "Added to your activities. Fill in what you did there." : "It's already in your activities.", "ok");
+      navigate("/app/activities");
+    } catch (e) {
+      toast(e.message, "bad");
+      setAdding(false);
+    }
+  };
+  return (
+    <section class="glass glass--pad stack outcome" aria-labelledby="outcome-title">
+      <h2 id="outcome-title" class="h-sub">
+        {c.result ? "Your result" : "Did you hear back?"}
+      </h2>
+      {c.result === "accepted" && <p class="outcome__cheer">Congratulations! 🎉</p>}
+      <div class="chips" role="group" aria-label="Result">
+        {RESULTS.map((r) => (
+          <Chip key={r.id} size="sm" icon={r.icon} selected={c.result === r.id} onClick={() => onPatch({ result: c.result === r.id ? null : r.id })}>
+            {r.label}
+          </Chip>
+        ))}
+      </div>
+      {c.result === "accepted" && (
+        <Button size="sm" variant="secondary" icon="list-ordered" loading={adding} onClick={addToActivities}>
+          Add to my activities
+        </Button>
+      )}
+      <p class="tiny muted">Results are counted together, never by name, so other students can see which programs Sparrow students get into.</p>
+    </section>
+  );
+}
+
+// ---------- recommenders ----------
+
+const ROLES = [
+  { id: "teacher", label: "Teacher" },
+  { id: "counselor", label: "Counselor" },
+  { id: "coach", label: "Coach" },
+  { id: "mentor", label: "Mentor" },
+  { id: "employer", label: "Employer" },
+  { id: "other", label: "Someone else" },
+];
+const REC_STATUS = [
+  { id: "to_ask", label: "To ask" },
+  { id: "asked", label: "Asked" },
+  { id: "confirmed", label: "Said yes" },
+  { id: "submitted", label: "Letter sent" },
+];
+
+/** A short request the student sends from their own email. Sparrow never contacts recommenders. */
+function askMail(c, r) {
+  const first = (session.value?.user?.name || "").split(" ")[0];
+  const due = r.due || c.deadline;
+  const body = [
+    `Hi ${r.name},`,
+    "",
+    `I'm applying to ${c.title}${c.organization ? ` (${c.organization})` : ""} and would be grateful if you could write me a recommendation.`,
+    due ? `It's due ${dayLabel(due, { year: true })}.` : "",
+    `Here's the program's page: ${c.url}`,
+    "",
+    "I'm happy to send anything that would help, like my resume or a few notes on what I've worked on.",
+    "",
+    "Thank you!",
+    first,
+  ]
+    .filter((l, i, all) => l !== "" || all[i - 1] !== "")
+    .join("\n");
+  return `mailto:${encodeURIComponent(r.email || "")}?subject=${encodeURIComponent(`Recommendation for ${c.title}`)}&body=${encodeURIComponent(body)}`;
+}
+
+function Recommenders({ capture: c, setData }) {
+  const list = c.recommenders || [];
+  const [form, setForm] = useState(null);
+  const update = (r) => setData((d) => ({ ...d, recommenders: d.recommenders.map((x) => (x.id === r.id ? r : x)) }));
+  const save = async (e) => {
+    e.preventDefault();
+    try {
+      const body = { name: form.name.trim(), role: form.role, email: form.email.trim() || null, due: form.due || null };
+      if (form.id) update(await api.patch(`/api/recommenders/${form.id}`, body));
+      else {
+        const r = await api.post(`/api/captures/${c.id}/recommenders`, body);
+        setData((d) => ({ ...d, recommenders: [...(d.recommenders || []), r] }));
+      }
+      setForm(null);
+    } catch (err) {
+      toast(err.message, "bad");
+    }
+  };
+  const setStatus = async (r, status) => {
+    try {
+      update(await api.patch(`/api/recommenders/${r.id}`, { status }));
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+  };
+  const remove = async (r) => {
+    try {
+      await api.del(`/api/recommenders/${r.id}`);
+      setData((d) => ({ ...d, recommenders: d.recommenders.filter((x) => x.id !== r.id) }));
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+  };
+  return (
+    <section class="stack stack--lg" aria-labelledby="recs-title">
+      <div class="section-head">
+        <div class="stack stack--sm">
+          <h2 id="recs-title">Recommendations</h2>
+          <p class="muted small">{list.length ? `${list.filter((r) => r.status === "submitted").length} of ${list.length} letters sent` : "Who's writing you a letter, if the application asks for one."}</p>
+        </div>
+        {list.length < 6 && !form && (
+          <Button variant="ghost" size="sm" icon="user-plus" onClick={() => setForm({ name: "", role: "teacher", email: "", due: c.deadline || "" })}>
+            Add someone
+          </Button>
+        )}
+      </div>
+      {form && (
+        <form class="glass glass--pad stack" onSubmit={save}>
+          <div class="rec-form">
+            <TextField label="Name" value={form.name} onInput={(name) => setForm({ ...form, name })} max={80} required />
+            <SelectField label="Who they are" value={form.role} onChange={(role) => setForm({ ...form, role: role || "other" })} options={ROLES} />
+            <TextField label="Email (optional)" type="email" value={form.email} onInput={(email) => setForm({ ...form, email })} max={200} />
+            <TextField label="Letter due" type="date" value={form.due} onInput={(due) => setForm({ ...form, due })} />
+          </div>
+          <p class="tiny muted">Sparrow never emails them. You'll get a ready-to-send note to send yourself, and a reminder before the letter's due.</p>
+          <div class="row row--end">
+            <Button variant="quiet" onClick={() => setForm(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!form.name.trim()}>
+              Save
+            </Button>
+          </div>
+        </form>
+      )}
+      {list.length > 0 && (
+        <ul class="list-reset stack">
+          {list.map((r) => (
+            <li key={r.id} class="rec glass">
+              <div class="rec__who">
+                <strong>{r.name}</strong>
+                <span class="small muted">
+                  {[ROLES.find((x) => x.id === r.role)?.label, r.due && `due ${dayLabel(r.due)}`, r.askedOn && `asked ${dayLabel(r.askedOn)}`].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+              <label class="pill-select" data-active={r.status !== "to_ask" ? "true" : "false"}>
+                <span class="visually-hidden">Status for {r.name}</span>
+                <select value={r.status} onChange={(e) => setStatus(r, e.currentTarget.value)}>
+                  {REC_STATUS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevron-down" />
+              </label>
+              <div class="row rec__tools">
+                {r.status === "to_ask" && (
+                  <a class="btn btn--quiet btn--sm" href={askMail(c, r)} data-native onClick={() => setTimeout(() => setStatus(r, "asked"), 400)}>
+                    <Icon name="mail" /> Write the ask
+                  </a>
+                )}
+                <IconButton icon="pencil" label={`Edit ${r.name}`} class="icon-btn--plain" onClick={() => setForm({ id: r.id, name: r.name, role: r.role, email: r.email || "", due: r.due || "" })} />
+                <IconButton icon="trash" label={`Remove ${r.name}`} class="icon-btn--plain" onClick={() => remove(r)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ---------- send to a friend ----------
+
+function ShareCard({ capture: c, setData }) {
+  const [busy, setBusy] = useState(false);
+  const share = async () => {
+    setBusy(true);
+    try {
+      const next = c.share ? c : await api.post(`/api/captures/${c.id}/share`, {});
+      setData(next);
+      const url = next.share.url;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: c.title, text: `Thought you'd like this: ${c.title}`, url }).catch(() => {});
+      } else if (await copyText(url)) toast("Link copied. Send it to a friend.", "ok");
+      else toast(url, "info", 8000);
+    } catch (e) {
+      toast(e.message, "bad");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const stop = async () => {
+    try {
+      setData(await api.del(`/api/captures/${c.id}/share`));
+      toast("That link no longer works.");
+    } catch (e) {
+      toast(e.message, "bad");
+    }
+  };
+  return (
+    <section class="glass glass--pad stack stack--sm" aria-labelledby="share-title">
+      <h2 id="share-title" class="h-sub">
+        Send to a friend
+      </h2>
+      <p class="small muted">A link to this program's details. Your notes, answers and checklist stay private.</p>
+      <div class="row">
+        <Button size="sm" variant="secondary" icon={c.share ? "copy" : "share"} loading={busy} onClick={share}>
+          {c.share ? "Copy the link" : "Get a link"}
+        </Button>
+        {c.share && (
+          <button type="button" class="link-btn small" onClick={stop}>
+            Stop sharing
+          </button>
+        )}
+      </div>
+      {c.share && (c.share.opens > 0 || c.share.saves > 0) && (
+        <p class="tiny muted">
+          Opened {plural(c.share.opens, "time")} · saved by {plural(c.share.saves, "friend")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ---------- the official page changed ----------
+
+function PageChanged({ capture: c, setData }) {
+  if (!c.pageChange) return null;
+  const { added, removed, changedAt } = c.pageChange;
+  const seen = async () => {
+    setData((d) => ({ ...d, pageChange: null, pageChangedAt: null }));
+    await api.post(`/api/captures/${c.id}/seen-change`, {}).catch(() => {});
+  };
+  return (
+    <Notice tone="warn" icon="bell">
+      <div class="stack stack--sm" style={{ width: "100%" }}>
+        <strong>The official page changed {changedAt ? timeAgo(changedAt) : "recently"}.</strong>
+        {added.length > 0 && <span class="small">New dates on the page: {added.slice(0, 4).map((d) => dayLabel(d, { year: true })).join(", ")}.</span>}
+        {removed.length > 0 && <span class="small">No longer on the page: {removed.slice(0, 4).map((d) => dayLabel(d, { year: true })).join(", ")}.</span>}
+        <span class="small">Check the deadline and steps before you apply.</span>
+        <div class="row">
+          <Button size="sm" variant="secondary" href={c.url} iconRight="arrow-up-right">
+            Open the page
+          </Button>
+          <button type="button" class="link-btn small" onClick={seen}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </Notice>
+  );
+}
+
+// ---------- reminders, introduced once ----------
+
+function RemindersIntro() {
+  const settings = session.value?.profile?.settings || {};
+  const [hidden, setHidden] = useState(settings.remindersIntro === true);
+  if (hidden) return null;
+  const dismiss = async () => {
+    setHidden(true);
+    await api.patch("/api/profile", { settings: { remindersIntro: true } }).catch(() => {});
+  };
+  return (
+    <Notice icon="bell">
+      <div class="row row--between" style={{ width: "100%" }}>
+        <span>
+          {settings.emailReminders === false
+            ? "Want a nudge before deadlines? Turn on email reminders, or sync your list to your calendar."
+            : `Sparrow emails you before each deadline, and a summary on Sundays. You can also sync everything to Google or Apple Calendar.`}
+        </span>
+        <span class="row">
+          <a class="btn btn--secondary btn--sm" href="/app/settings#reminders" onClick={dismiss}>
+            Set up
+          </a>
+          <button type="button" class="link-btn small" onClick={dismiss}>
+            Got it
+          </button>
+        </span>
+      </div>
+    </Notice>
   );
 }

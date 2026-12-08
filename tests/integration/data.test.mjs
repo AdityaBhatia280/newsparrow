@@ -30,29 +30,6 @@ test("profile: validated partial updates, array dedupe, settings merge and onboa
   assert.equal((await b.get("/api/profile")).body.firstName, null, "profiles are per person");
 });
 
-test("colleges: real Scorecard data, filters, shortlist with notes and tags, ownership", async () => {
-  const list = await a.get("/api/colleges?state=TX");
-  assert.equal(list.status, 200);
-  assert.ok(list.body.items.length > 0 && list.body.items.every((c) => c.state === "TX"));
-  assert.equal(list.body.source.name, "U.S. Department of Education College Scorecard");
-  const rice = list.body.items.find((c) => c.name === "Rice University") || (await a.get("/api/colleges?q=Rice")).body.items[0];
-  const detail = await a.get(`/api/colleges/${rice.id}`);
-  assert.equal(detail.body.name, "Rice University");
-  assert.ok(detail.body.programs.length > 0);
-  assert.match(detail.body.scorecardUrl, /collegescorecard\.ed\.gov/);
-  assert.equal((await a.get("/api/colleges/999999999")).status, 404);
-  assert.equal((await a.get("/api/colleges/abc")).status, 404);
-  const put = await a.put(`/api/shortlist/${rice.id}`, { tag: "top_choice", note: "Ask about research" });
-  assert.equal(put.status, 200, put.text);
-  assert.equal(put.body.shortlist.tag, "top_choice");
-  assert.equal((await a.put(`/api/shortlist/${rice.id}`, { tag: "chance_me" })).status, 400, "no odds-style labels");
-  assert.equal((await a.get("/api/shortlist")).body.items.length, 1);
-  assert.equal((await b.get("/api/shortlist")).body.items.length, 0);
-  assert.equal((await b.del(`/api/shortlist/${rice.id}`)).status, 404);
-  const cheap = await a.get("/api/colleges?maxNet=15000&control=public");
-  assert.ok(cheap.body.items.every((c) => c.netPrice <= 15000));
-});
-
 test("export includes the person's data and no credentials", async () => {
   await a.post("/api/captures", { url: "https://example.org/export-test", title: "Export fixture", text: "", questions: [{ prompt: "Why do you want to join?" }] });
   await a.post("/api/answers", { title: "Tell us about yourself", body: "I build things." });
@@ -65,7 +42,8 @@ test("export includes the person's data and no credentials", async () => {
   assert.equal(data.opportunities.length, 1);
   assert.equal(data.questions.length, 1);
   assert.equal(data.answerBank.length, 1);
-  assert.equal(data.collegeShortlist.length, 1);
+  assert.ok(Array.isArray(data.activitiesList) && Array.isArray(data.recommenders) && Array.isArray(data.emailsSent));
+  assert.ok(!("collegeShortlist" in data));
   assert.equal(data.connectedBrowsers[0].label, "Fixture Chrome");
   assert.ok(!r.text.includes("pk_") && !r.text.includes("key_enc") && !r.text.includes("token_hash") && !r.text.includes("spx_"));
   assert.ok(!r.text.includes("data-b@example.test"));
@@ -76,8 +54,13 @@ test("deleting the account removes everything it owns", async () => {
   await d.post("/api/captures", { url: "https://example.org/delete-me", title: "Delete me", text: "", questions: [{ prompt: "A question to delete" }] });
   await d.post("/api/answers", { title: "Gone soon", body: "Bye." });
   await d.post("/api/extension/connect", {});
+  const mine = (await d.get("/api/captures")).body.items[0];
+  await d.post(`/api/captures/${mine.id}/recommenders`, { name: "Ms. Rivera" });
+  await d.post(`/api/captures/${mine.id}/share`, {});
+  await d.post("/api/activities", { kind: "activity", title: "Captain" });
+  await d.post("/api/catalog-suggestions", { url: "https://example.org/program" });
   assert.equal((await d.del("/api/account", { confirm: "DELETE" })).status, 200);
-  for (const table of ["captures", "capture_questions", "capture_steps", "answers", "extension_tokens", "profiles", "publik_users"]) {
+  for (const table of ["captures", "capture_questions", "capture_steps", "answers", "extension_tokens", "profiles", "publik_users", "activities", "recommenders", "share_links", "email_log", "reminder_marks", "catalog_suggestions"]) {
     const [row] = await h.db.query(`select count(*)::int as n from ${table} where user_id = $1`, [uuidFor(d.email)]);
     assert.equal(row.n, 0, table);
   }

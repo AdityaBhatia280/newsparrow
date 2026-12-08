@@ -20,7 +20,7 @@ if (!firefox) {
   process.exit(0);
 }
 
-const h = await startHarness({ seedColleges: 0, port: 4173 });
+const h = await startHarness({ port: 4173 });
 const page = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   res.end(`<!doctype html><html><head><title>Coastal Science Fellowship</title></head><body><main>

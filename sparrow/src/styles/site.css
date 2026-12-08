@@ -765,3 +765,18 @@
     transform: none;
   }
 }
+
+/* The shared-opportunity page (/s/<token>). */
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 24px;
+}
+.doc-page .muted {
+  opacity: 0.72;
+}
+.doc-page .small {
+  font-size: 14px;
+}

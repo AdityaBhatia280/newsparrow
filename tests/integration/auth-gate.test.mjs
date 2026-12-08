@@ -76,7 +76,7 @@ test("the first page after sign-in is Sign in with publik, and app data stays lo
   assert.equal(before.body.authenticated, true);
   assert.equal(before.body.publik.state, "sign_in");
   assert.equal(before.body.publik.claimUrl, "https://publikhq.com/fixture-claim");
-  for (const path of ["/api/captures", "/api/profile", "/api/answers", "/api/colleges", "/api/extension/connections"]) {
+  for (const path of ["/api/captures", "/api/profile", "/api/answers", "/api/catalog", "/api/activities", "/api/calendar-link", "/api/extension/connections"]) {
     const r = await c.get(path);
     assert.equal(r.status, 428, path);
     assert.equal(r.body.code, "publik_sign_in");

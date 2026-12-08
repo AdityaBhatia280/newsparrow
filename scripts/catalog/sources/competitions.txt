@@ -1,0 +1,186 @@
+# National competitions and awards for high school students.
+# name | organization | official URL | type | interests | attributes (g11-12, free, paid, stipend, online, inperson, st:TX)
+
+# Math
+American Mathematics Competitions (AMC 10/12) | Mathematical Association of America | https://maa.org/student-programs/amc/ | competition | math | g9-12
+American Regions Mathematics League (ARML) | ARML | https://www.arml.com/ | competition | math | g9-12 inperson
+Harvard-MIT Mathematics Tournament (HMMT) | HMMT | https://www.hmmt.org/ | competition | math | g9-12 inperson
+Princeton University Mathematics Competition (PUMaC) | Princeton University | https://pumac.princeton.edu/ | competition | math | g9-12
+Stanford Math Tournament | Stanford Math Tournament | https://www.stanfordmathtournament.com/ | competition | math | g9-12
+Berkeley Math Tournament | Berkeley Math Tournament | https://berkeley.mt/ | competition | math | g9-12
+Carnegie Mellon Informatics and Mathematics Competition (CMIMC) | Carnegie Mellon University | https://cmimc.math.cmu.edu/ | competition | math,computing | g9-12
+Duke Math Meet | Duke University | https://math.duke.edu/smart/dmm | competition | math | g9-12
+Caltech Harvey Mudd Math Competition (CHMMC) | Caltech and Harvey Mudd College | https://chmmc.github.io/ | competition | math | g9-12
+Purple Comet! Math Meet | Purple Comet | https://purplecomet.org/ | competition | math | g9-12 free online
+Math Prize for Girls | Advantage Testing Foundation | https://mathprize.atfoundation.org/ | competition | math | g9-12 free inperson
+High School Mathematical Contest in Modeling (HiMCM) | COMAP | https://www.comap.com/contests/himcm-midmcm | competition | math | g9-12 online
+MathWorks Math Modeling Challenge (M3 Challenge) | Society for Industrial and Applied Mathematics | https://m3challenge.siam.org/ | competition | math | g11-12 free online
+Math League | Math League | https://www.mathleague.com/ | competition | math | g9-12
+Rocket City Math League | Rocket City Math League | https://www.rocketcitymath.org/ | competition | math | g9-12 free online
+USA Mathematical Talent Search (USAMTS) | Art of Problem Solving Initiative | https://www.usamts.org/ | competition | math | g9-12 free online
+Bay Area Mathematical Olympiad (BAMO) | BAMO | https://www.bamo.org/ | competition | math | g9-12 st:CA
+Mu Alpha Theta | Mu Alpha Theta | https://www.mualphatheta.org/ | club | math | g9-12
+Math Kangaroo USA | Math Kangaroo USA | https://mathkangaroo.org/ | competition | math | g9-12
+
+# Science olympiads and science competitions
+USA Physics Olympiad | American Association of Physics Teachers | https://aapt.org/physicsteam/ | competition | math | g9-12
+U.S. National Chemistry Olympiad | American Chemical Society | https://www.acs.org/education/students/highschool/olympiad.html | competition | biology,math | g9-12 free
+USA Biology Olympiad | Center for Excellence in Education | https://www.usabo-trc.org/ | competition | biology | g9-12
+USA Earth Science Olympiad | American Geosciences Institute | https://www.usaeso.org/ | competition | environment | g9-12
+USA Astronomy and Astrophysics Olympiad | USAAAO | https://www.usaaao.org/ | competition | math | g9-12
+North American Computational Linguistics Open (NACLO) | NACLO | https://naclo.org/ | competition | computing,writing | g9-12 free
+USA Computing Olympiad (USACO) | USACO | https://usaco.org/ | competition | computing | g9-12 free online
+National Science Bowl | U.S. Department of Energy | https://science.osti.gov/wdts/nsb | competition | biology,math,engineering | g9-12 free
+National Ocean Sciences Bowl | Consortium for Ocean Leadership | https://nosb.org/ | competition | environment,biology | g9-12 free
+Science Olympiad | Science Olympiad | https://www.soinc.org/ | competition | biology,engineering,math | g9-12
+USA Brain Bee | USA Brain Bee | https://www.usabrainbee.org/ | competition | biology,medicine | g9-12
+Junior Science and Humanities Symposium (JSHS) | National Science Teaching Association | https://www.jshs.org/ | competition | biology,engineering,math | g9-12 free
+Regeneron Science Talent Search | Society for Science | https://www.societyforscience.org/regeneron-sts/ | competition | biology,engineering,math,medicine | g12 free
+Regeneron International Science and Engineering Fair (ISEF) | Society for Science | https://www.societyforscience.org/isef/ | competition | biology,engineering,math,medicine,environment | g9-12
+Davidson Fellows Scholarship | Davidson Institute | https://www.davidsongifted.org/gifted-programs/fellows-scholarship/ | scholarship | math,biology,computing,engineering,writing,music | g9-12 free
+Stockholm Junior Water Prize | Water Environment Federation | https://www.wef.org/resources/for-the-public/SJWP/ | competition | environment,engineering | g9-12 free
+Genes in Space | Genes in Space | https://www.genesinspace.org/ | competition | biology | g9-12 free
+Conrad Challenge | Conrad Foundation | https://www.conradchallenge.org/ | competition | engineering,business,environment | g9-12
+ExploraVision | National Science Teaching Association | https://www.exploravision.org/ | competition | engineering,biology | g9-12 free
+Breakthrough Junior Challenge | Breakthrough Prize Foundation | https://breakthroughjuniorchallenge.org/ | competition | biology,math,writing | g9-12 free online
+NASA TechRise Student Challenge | NASA and Future Engineers | https://www.futureengineers.org/nasatechrise | competition | engineering | g9-12 free
+Future Engineers Challenges | Future Engineers | https://www.futureengineers.org/ | competition | engineering | g9-12 free online
+eCYBERMISSION | Army Educational Outreach Program | https://armystem.us/ecybermission | competition | engineering,environment | g9 free online
+Samsung Solve for Tomorrow | Samsung | https://www.samsung.com/us/solvefortomorrow/ | competition | engineering,environment | g9-12 free
+NASA Human Exploration Rover Challenge | NASA | https://www.nasa.gov/learning-resources/nasa-human-exploration-rover-challenge/ | competition | engineering | g9-12
+NASA App Development Challenge | NASA | https://www.nasa.gov/learning-resources/app-development-challenge/ | competition | computing,engineering | g9-12 free
+American Rocketry Challenge | Aerospace Industries Association | https://rocketcontest.org/ | competition | engineering | g9-12
+Shell Eco-marathon | Shell | https://www.shellecomarathon.com/ | competition | engineering,environment | g9-12
+Solar Car Challenge | Solar Car Challenge Foundation | https://www.solarcarchallenge.org/ | competition | engineering,environment | g9-12
+Envirothon | National Conservation Foundation | https://envirothon.org/ | competition | environment | g9-12
+Ocean Awareness Contest | Bow Seat Ocean Awareness Programs | https://bowseat.org/programs/ocean-awareness-contest/ | competition | environment,arts,writing | g9-12 free online
+President's Environmental Youth Award | U.S. Environmental Protection Agency | https://www.epa.gov/education/presidents-environmental-youth-award | award | environment,service | g9-12 free
+Gloria Barron Prize for Young Heroes | Barron Prize | https://barronprize.org/ | award | service,environment | g9-12 free
+International Young Eco-Hero Awards | Action for Nature | https://www.actionfornature.org/ | award | environment | g9-12 free
+BioGENEius Challenge | Biotechnology Institute | https://www.biotechinstitute.org/ | competition | biology,medicine | g9-12
+AAN Neuroscience Research Prize | American Academy of Neurology | https://www.aan.com/education/awards/neuroscience-research-prize | award | biology,medicine | g9-12 free
+NCWIT Award for Aspirations in Computing | National Center for Women & Information Technology | https://www.aspirations.org/ | award | computing | g9-12 free
+Congressional App Challenge | Congressional App Challenge | https://www.congressionalappchallenge.us/ | competition | computing | g9-12 free online
+Technovation Girls | Technovation | https://technovationchallenge.org/ | competition | computing,business | g9-12 free online
+American Computer Science League (ACSL) | ACSL | https://www.acsl.org/ | competition | computing | g9-12
+CyberPatriot | Air & Space Forces Association | https://www.uscyberpatriot.org/ | competition | computing | g9-12
+picoCTF | Carnegie Mellon University | https://picoctf.org/ | competition | computing | g9-12 free online
+CodeQuest | Lockheed Martin | https://www.lockheedmartin.com/en-us/who-we-are/communities/codequest.html | competition | computing | g9-12 free
+Code Next | Google | https://codenext.withgoogle.com/ | program | computing | g9-12 free
+Hack Club | Hack Club | https://hackclub.com/ | club | computing | g9-12 free
+MIT THINK Scholars Program | MIT | https://think.mit.edu/ | competition | engineering,computing,math,biology | g9-12 free
+Modeling the Future Challenge | The Actuarial Foundation | https://www.mtfchallenge.org/ | competition | math,business | g11-12 free
+
+# Business
+Wharton Global High School Investment Competition | Wharton School | https://globalyouth.wharton.upenn.edu/competition/ | competition | business | g9-12 free online
+Diamond Challenge | University of Delaware | https://diamondchallenge.org/ | competition | business | g9-12 free
+DECA | DECA Inc. | https://www.deca.org/ | competition | business | g9-12
+Future Business Leaders of America (FBLA) | FBLA | https://www.fbla.org/ | competition | business | g9-12
+Business Professionals of America (BPA) | BPA | https://bpa.org/ | competition | business,computing | g9-12
+SkillsUSA | SkillsUSA | https://www.skillsusa.org/ | competition | engineering,business | g9-12
+National FFA Organization | National FFA Organization | https://www.ffa.org/ | competition | environment,business | g9-12
+Technology Student Association (TSA) | TSA | https://tsaweb.org/ | competition | engineering,computing | g9-12
+HOSA-Future Health Professionals | HOSA | https://hosa.org/ | competition | medicine | g9-12
+Family, Career and Community Leaders of America (FCCLA) | FCCLA | https://fcclainc.org/ | competition | education,business,service | g9-12
+National Economics Challenge | Council for Economic Education | https://www.councilforeconed.org/national-economics-challenge/ | competition | business | g9-12 free
+JA Company Program | Junior Achievement USA | https://jausa.ja.org/ | program | business | g9-12
+Blue Ocean Entrepreneurship Competition | Blue Ocean | https://www.blueoceancompetition.org/ | competition | business | g9-12 free online
+NFTE World Series of Innovation | Network for Teaching Entrepreneurship | https://www.nfte.com/world-series-of-innovation/ | competition | business | g9-12 free online
+The Stock Market Game | SIFMA Foundation | https://www.stockmarketgame.org/ | competition | business | g9-12
+Knowledge Matters Virtual Business Challenge | Knowledge Matters | https://knowledgematters.com/highschool/challenge/ | competition | business | g9-12 online
+
+# Writing, journalism, speech and humanities
+Scholastic Art & Writing Awards | Alliance for Young Artists & Writers | https://www.artandwriting.org/ | award | arts,writing | g9-12
+John Locke Institute Essay Competition | John Locke Institute | https://www.johnlockeinstitute.com/essay-competition | competition | writing,policy | g9-12 free online
+The Concord Review | The Concord Review | https://www.tcr.org/ | competition | writing,policy | g9-12
+Bennington Young Writers Awards | Bennington College | https://www.bennington.edu/events/young-writers-awards | competition | writing | g9-12 free
+Adroit Prizes for Poetry and Prose | The Adroit Journal | https://theadroitjournal.org/adroit-prizes/ | competition | writing | g9-12
+Patricia Grodd Poetry Prize for Young Writers | Kenyon Review | https://kenyonreview.org/contests/patricia-grodd/ | competition | writing | g10-11 free
+New York Times Student Contests | The New York Times Learning Network | https://www.nytimes.com/spotlight/learning-student-contests | competition | writing,arts | g9-12 free online
+Ayn Rand Institute Essay Contests | Ayn Rand Institute | https://aynrand.org/students/essay-contests/ | competition | writing | g9-12 free online
+Profile in Courage Essay Contest | John F. Kennedy Library Foundation | https://www.jfklibrary.org/learn/education/profile-in-courage-essay-contest | competition | writing,policy | g9-12 free
+Voice of Democracy | Veterans of Foreign Wars | https://www.vfw.org/community/youth-and-education/youth-scholarships | competition | writing,policy | g9-12 free
+American Legion Oratorical Contest | The American Legion | https://www.legion.org/programs/oratorical | competition | policy,writing | g9-12 free
+Optimist International Essay and Oratorical Contests | Optimist International | https://www.optimist.org/member/scholarships.cfm | competition | writing | g9-12 free
+Princeton Ten-Minute Play Contest | Princeton University | https://arts.princeton.edu/academics/theater/ten-minute-play-contest/ | competition | writing,arts | g11 free
+YoungArts | National YoungArts Foundation | https://youngarts.org/ | award | arts,music,writing | g10-12
+Poetry Out Loud | National Endowment for the Arts and Poetry Foundation | https://poetryoutloud.org/ | competition | writing,arts | g9-12 free
+National Student Poets Program | Alliance for Young Artists & Writers | https://www.artandwriting.org/national-student-poets-program/ | award | writing | g10-11 free
+Columbia Scholastic Press Association Crown Awards | Columbia Scholastic Press Association | https://cspa.columbia.edu/ | award | writing | g9-12
+National Scholastic Press Association Awards | National Scholastic Press Association | https://studentpress.org/nspa/ | award | writing | g9-12
+High School Journalist of the Year | Journalism Education Association | https://jea.org/ | award | writing | g12
+Quill and Scroll Contests | Quill and Scroll | https://quillandscroll.org/ | competition | writing,arts | g9-12
+Sejong Writing Competition | Sejong Cultural Society | https://www.sejongculturalsociety.org/ | competition | writing | g9-12 free online
+Foyle Young Poets of the Year Award | The Poetry Society | https://poetrysociety.org.uk/competitions/foyle-young-poets-of-the-year-award/ | competition | writing | g9-12 free online
+Telluride Association Summer Seminar (TASS) | Telluride Association | https://www.tellurideassociation.org/ | program | writing,policy | g10-11 free
+National History Day | National History Day | https://nhd.org/ | competition | writing,policy | g9-12
+National History Bee and Bowl | International Academic Competitions | https://www.historybowl.com/ | competition | policy | g9-12
+National Academic Quiz Tournaments (Quiz Bowl) | NAQT | https://www.naqt.com/ | competition | math,writing,policy | g9-12
+National Speech & Debate Association | NSDA | https://www.speechanddebate.org/ | competition | policy,writing | g9-12
+National Catholic Forensic League | NCFL | https://www.ncfl.org/ | competition | policy,writing | g9-12
+Tournament of Champions | University of Kentucky | https://www.uky.edu/toc/ | competition | policy | g9-12
+National High School Mock Trial Championship | National High School Mock Trial Championship | https://www.nationalmocktrial.org/ | competition | policy | g9-12
+National High School Ethics Bowl | Parr Center for Ethics, UNC | https://nhseb.unc.edu/ | competition | policy,writing | g9-12
+We the People: The Citizen and the Constitution | Center for Civic Education | https://www.civiced.org/we-the-people | competition | policy | g9-12
+Harvard Model United Nations (HMUN) | Harvard International Relations Council | https://www.hmun.org/ | competition | policy | g9-12
+North American Invitational Model UN (NAIMUN) | Georgetown International Relations Association | https://www.naimun.org/ | competition | policy | g9-12
+Harvard Model Congress | Harvard Model Congress | https://www.harvardmodelcongress.org/ | competition | policy | g9-12
+Academic WorldQuest | World Affairs Councils of America | https://www.worldaffairscouncils.org/ | competition | policy | g9-12
+C-SPAN StudentCam | C-SPAN | https://www.studentcam.org/ | competition | policy,arts | g9-12 free
+National Spanish Examinations | American Association of Teachers of Spanish and Portuguese | https://nationalspanishexam.org/ | competition | writing | g9-12
+Le Grand Concours | American Association of Teachers of French | https://www.frenchteachers.org/concours/ | competition | writing | g9-12
+National German Exam | American Association of Teachers of German | https://www.aatg.org/ | competition | writing | g9-12
+National Latin Exam | American Classical League | https://www.nle.org/ | competition | writing | g9-12
+National Japanese Exam | American Association of Teachers of Japanese | https://www.aatj.org/ | competition | writing | g9-12
+
+# Arts and film
+Congressional Art Competition | U.S. House of Representatives | https://www.house.gov/educators-and-students/congressional-art-competition | competition | arts | g9-12 free
+All American High School Film Festival | AAHSFF | https://www.aahsff.com/ | competition | arts | g9-12
+National Film Festival for Talented Youth (NFFTY) | NFFTY | https://www.nffty.org/ | competition | arts | g9-12
+Doodle for Google | Google | https://doodles.google.com/d4g/ | competition | arts | g9-12 free online
+Celebrating Art | Celebrating Art | https://www.celebratingart.com/ | competition | arts,writing | g9-12 free online
+Jimmy Awards (National High School Musical Theatre Awards) | Broadway League Foundation | https://www.jimmyawards.com/ | award | arts,music | g9-12
+International Thespian Society | Educational Theatre Association | https://www.schooltheatre.org/ | club | arts | g9-12
+From the Top | From the Top | https://www.fromthetop.org/ | program | music | g9-12 free
+National Youth Orchestra of the USA (NYO-USA) | Carnegie Hall | https://www.carnegiehall.org/Education/Programs/National-Youth-Ensembles | program | music | g9-12 free
+NAfME All-National Honor Ensembles | National Association for Music Education | https://nafme.org/programs/all-national-honor-ensembles/ | program | music | g9-12
+MTNA Student Competitions | Music Teachers National Association | https://www.mtna.org/ | competition | music | g9-12
+Sphinx Competition | Sphinx Organization | https://www.sphinxmusic.org/ | competition | music | g9-12
+Fischoff National Chamber Music Competition | Fischoff | https://www.fischoff.org/ | competition | music | g9-12
+Essentially Ellington | Jazz at Lincoln Center | https://www.jazz.org/ee/ | competition | music | g9-12 free
+Next Generation Jazz Festival | Monterey Jazz Festival | https://www.montereyjazzfestival.org/ | competition | music | g9-12
+GRAMMY Camp | GRAMMY Museum | https://grammymuseum.org/ | program | music | g9-12
+Federal Junior Duck Stamp Conservation and Design Program | U.S. Fish and Wildlife Service | https://www.fws.gov/program/federal-junior-duck-stamp | competition | arts,environment | g9-12 free
+ACE Mentor Program | ACE Mentor Program of America | https://www.acementor.org/ | program | engineering,arts | g9-12 free
+FIT Precollege Programs | Fashion Institute of Technology | https://www.fitnyc.edu/academics/precollege/ | program | arts,business | g9-12 paid st:NY
+
+# Robotics and engineering
+FIRST Robotics Competition | FIRST | https://www.firstinspires.org/robotics/frc | competition | engineering,computing | g9-12
+FIRST Tech Challenge | FIRST | https://www.firstinspires.org/robotics/ftc | competition | engineering,computing | g9-12
+VEX Robotics Competition | REC Foundation | https://www.vexrobotics.com/competition | competition | engineering,computing | g9-12
+RoboCupJunior | RoboCup Federation | https://junior.robocup.org/ | competition | engineering,computing | g9-12
+MATE ROV Competition | Marine Advanced Technology Education | https://materovcompetition.org/ | competition | engineering,environment | g9-12
+SeaPerch | RoboNation | https://seaperch.org/ | competition | engineering | g9-12
+RoboNation Competitions | RoboNation | https://robonation.org/ | competition | engineering,computing | g9-12
+Destination Imagination | Destination Imagination | https://www.destinationimagination.org/ | competition | engineering,arts | g9-12
+Odyssey of the Mind | Creative Competitions Inc. | https://www.odysseyofthemind.com/ | competition | engineering,arts | g9-12
+Future Problem Solving Program International | FPSPI | https://www.fpspi.org/ | competition | policy,writing | g9-12
+TEAMS Competition | Technology Student Association | https://tsaweb.org/teams | competition | engineering | g9-12
+Real World Design Challenge | Real World Design Challenge | https://www.realworlddesignchallenge.org/ | competition | engineering | g9-12 free
+Zero Robotics | MIT Space Systems Lab | https://zerorobotics.mit.edu/ | competition | computing,engineering | g9-12 free online
+CanSat Competition | American Astronautical Society | https://www.cansatcompetition.com/ | competition | engineering | g9-12
+StellarXplorers | Air & Space Forces Association | https://www.stellarxplorers.org/ | competition | engineering | g9-12
+Lemelson-MIT InvenTeams | Lemelson-MIT Program | https://lemelson.mit.edu/inventeams | competition | engineering | g9-12 free
+Invention Convention Worldwide | The Henry Ford | https://inventionconvention.org/ | competition | engineering,business | g9-12
+International Bridge Building Contest | Illinois Institute of Technology | https://www.iit.edu/bridge | competition | engineering | g9-12
+
+# Service and leadership awards
+Prudential Emerging Visionaries | Prudential Financial | https://www.prudential.com/emergingvisionaries | award | service,business | g9-12 free
+Congressional Award | The Congressional Award Foundation | https://www.congressionalaward.org/ | award | service | g9-12
+President's Volunteer Service Award | AmeriCorps | https://presidentialserviceawards.gov/ | award | service | g9-12
+Daily Point of Light Award | Points of Light | https://www.pointsoflight.org/awards/ | award | service | g9-12 free
+Diller Teen Tikkun Olam Awards | Helen Diller Family Foundation | https://www.dillerteenawards.org/ | award | service | g9-12 free
+DoSomething.org | DoSomething.org | https://dosomething.org/ | volunteering | service | g9-12 free online
+Youth Service America Grants | Youth Service America | https://ysa.org/grants/ | award | service | g9-12 free
+Princeton Prize in Race Relations | Princeton University | https://pprize.princeton.edu/ | award | service,policy | g9-12 free
+Bezos Scholars Program | Bezos Family Foundation | https://www.bezosscholars.org/ | program | service,education | g11 free

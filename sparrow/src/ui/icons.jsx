@@ -4,7 +4,7 @@ import {
   Download, ExternalLink, FileText, FlaskConical, Gift, Globe, GraduationCap, GripVertical, HeartHandshake, History, House, Info,
   KeyRound, Kanban, Landmark, LayoutGrid, Leaf, Lightbulb, Link, List, ListChecks, LoaderCircle, Lock, LogOut, Mail, MapPin, Medal,
   MessageSquare, Mic, Moon, Music, Palette, PartyPopper, PenTool, Pencil, Plus, Printer, RefreshCw, Rocket, Search, Send, Settings, Shield,
-  SlidersHorizontal, Sparkles, Star, Stethoscope, Sun, Target, Telescope, Trash2, TriangleAlert, Trophy, Upload, User, Users, Wallet, WandSparkles, X,
+  SlidersHorizontal, Sparkles, Share2, Bell, ChartColumn, Eye, ArrowUpDown, Inbox, UserPlus, CalendarSync, ListOrdered, Star, Stethoscope, Sun, Target, Telescope, Trash2, TriangleAlert, Trophy, Upload, User, Users, Wallet, WandSparkles, X,
 } from "lucide-preact";
 
 const ICONS = {
@@ -20,6 +20,7 @@ const ICONS = {
   printer: Printer, refresh: RefreshCw, rocket: Rocket, search: Search, send: Send, settings: Settings, shield: Shield, sun: Sun,
   sliders: SlidersHorizontal, sparkles: Sparkles, star: Star, stethoscope: Stethoscope, target: Target, telescope: Telescope,
   trash: Trash2, warning: TriangleAlert, trophy: Trophy, upload: Upload, user: User, users: Users, wallet: Wallet, wand: WandSparkles, x: X, video: Clapperboard,
+  share: Share2, bell: Bell, chart: ChartColumn, eye: Eye, sort: ArrowUpDown, inbox: Inbox, "user-plus": UserPlus, "calendar-sync": CalendarSync, "list-ordered": ListOrdered,
 };
 
 export function Icon({ name, size, ...props }) {

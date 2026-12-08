@@ -10,6 +10,7 @@ import { ensureUser, trackActive, useStore } from "./publik/publik.server.mjs";
 import { createPublikStore } from "./publik/store.mjs";
 import { createSafeRead, safeFetchPage } from "./safe-fetch.mjs";
 import { readVideo } from "./video.mjs";
+import { sendEmails } from "./email/send.mjs";
 import { hashToken } from "./routes/extension.mjs";
 import routes from "./routes/index.mjs";
 
@@ -37,6 +38,7 @@ export function createApp(deps = {}) {
     // A published or shared Google Sheet as CSV, for the assistant.
     readText: deps.readText || ((url) => safeRead(url, { maxBytes: 1_500_000, accept: /^text\/(csv|plain)\b/i })),
     now: deps.now || (() => new Date()),
+    sendEmails: deps.sendEmails || sendEmails,
     authConfig: deps.auth?.configuration || googleAuth,
   };
 
@@ -94,7 +96,8 @@ export function createApp(deps = {}) {
     const bearer = /^Bearer (spx_[A-Za-z0-9_-]{30,100})$/.exec(String(req.headers.authorization || ""))?.[1] || null;
     try {
       if (bearer && !route.token) fail(401, "Open Sparrow in your browser for this.", { code: "signed_out" });
-      if (req.method !== "GET" && req.method !== "HEAD") {
+      // A form route (the one-click unsubscribe a mail app posts) checks its own signature instead.
+      if (req.method !== "GET" && req.method !== "HEAD" && !route.form) {
         if (!bearer && !allowedOrigins(req).has(req.headers.origin)) fail(403, "This request must come from Sparrow.");
         if (!/^application\/json\b/.test(req.headers["content-type"] || "")) fail(415, "Use application/json.");
       }

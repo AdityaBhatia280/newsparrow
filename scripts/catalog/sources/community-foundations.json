@@ -1,0 +1,2039 @@
+[
+ {
+  "source": "community-foundations",
+  "name": "Baton Rouge Area Foundation Scholarships",
+  "org": "Baton Rouge Area Foundation",
+  "url": "https://www.braf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "LA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.braf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "California Community Foundation Scholarships",
+  "org": "California Community Foundation",
+  "url": "http://www.calfund.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.calfund.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "City of Muskogee Foundation Scholarships",
+  "org": "City of Muskogee Foundation",
+  "url": "http://www.cityofmuskogeefoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OK"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cityofmuskogeefoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Duluth Superior Area Community Foundation Scholarships",
+  "org": "Duluth Superior Area Community Foundation",
+  "url": "http://www.dsacommunityfoundation.com/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.dsacommunityfoundation.com/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Oregon Community Foundation Scholarships",
+  "org": "Oregon Community Foundation",
+  "url": "http://www.oregoncf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OR"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.oregoncf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Tulsa Community Foundation Scholarships",
+  "org": "Tulsa Community Foundation",
+  "url": "http://www.tulsacf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OK"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.tulsacf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Western Indiana Community Foundation Scholarships",
+  "org": "Western Indiana Community Foundation",
+  "url": "http://www.wicf-inc.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.wicf-inc.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Northern Colorado Scholarships",
+  "org": "Community Foundation of Northern Colorado",
+  "url": "http://www.nocofoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CO"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.nocofoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Silicon Valley Community Foundation Scholarships",
+  "org": "Silicon Valley Community Foundation",
+  "url": "http://www.siliconvalleycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.siliconvalleycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "The Philadelphia Foundation Scholarships",
+  "org": "The Philadelphia Foundation",
+  "url": "https://www.philafound.org/default.aspx",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "PA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.philafound.org/default.aspx",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation for Northeast Georgia Scholarships",
+  "org": "Community Foundation for Northeast Georgia",
+  "url": "https://www.cfneg.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "GA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfneg.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "The Seattle Foundation Scholarships",
+  "org": "The Seattle Foundation",
+  "url": "http://www.seattlefoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.seattlefoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Coastal Community Foundation Scholarships",
+  "org": "Coastal Community Foundation",
+  "url": "http://coastalcommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "SC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://coastalcommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "East Lake Foundation Scholarships",
+  "org": "East Lake Foundation",
+  "url": "http://www.eastlakefoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "GA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.eastlakefoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Bay Area Community Foundation Scholarships",
+  "org": "Bay Area Community Foundation",
+  "url": "http://bayfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://bayfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Amarillo Area Foundation Scholarships",
+  "org": "Amarillo Area Foundation",
+  "url": "http://www.amarilloareafoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "TX"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.amarilloareafoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Foundation For The Carolinas Scholarships",
+  "org": "Foundation For The Carolinas",
+  "url": "http://www.fftc.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.fftc.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Hinton Area Foundation Scholarships",
+  "org": "Hinton Area Foundation",
+  "url": "http://hintonareafoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WV"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://hintonareafoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Minneapolis Foundation Scholarships",
+  "org": "Minneapolis Foundation",
+  "url": "https://www.minneapolisfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.minneapolisfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Rhode Island Foundation Scholarships",
+  "org": "Rhode Island Foundation",
+  "url": "http://www.rifoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "RI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.rifoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Miami Foundation Scholarships",
+  "org": "Miami Foundation",
+  "url": "https://miamifoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "FL"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://miamifoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Ann Arbor Area Community Foundation Scholarships",
+  "org": "Ann Arbor Area Community Foundation",
+  "url": "http://www.aaacf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.aaacf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Arizona Community Foundation Scholarships",
+  "org": "Arizona Community Foundation",
+  "url": "https://www.azfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "AZ"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.azfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Arkansas Community Foundation Scholarships",
+  "org": "Arkansas Community Foundation",
+  "url": "http://www.arcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "AR"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.arcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Barry Community Foundation Scholarships",
+  "org": "Barry Community Foundation",
+  "url": "https://www.barrycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.barrycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Battle Creek Community Foundation Scholarships",
+  "org": "Battle Creek Community Foundation",
+  "url": "http://www.bccfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.bccfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Cadillac Area Community Foundation Scholarships",
+  "org": "Cadillac Area Community Foundation",
+  "url": "http://www.cadillacfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cadillacfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Columbus Foundation Scholarships",
+  "org": "Columbus Foundation",
+  "url": "http://www.columbusfoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.columbusfoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation for Muskegon County Scholarships",
+  "org": "Community Foundation for Muskegon County",
+  "url": "https://cffmc.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://cffmc.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation for Greater Buffalo Scholarships",
+  "org": "Community Foundation for Greater Buffalo",
+  "url": "http://www.cfgb.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfgb.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Broward Scholarships",
+  "org": "Community Foundation of Broward",
+  "url": "http://www.cfbroward.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "FL"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfbroward.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Greater Des Moine Scholarships",
+  "org": "Community Foundation of Greater Des Moine",
+  "url": "http://www.desmoinesfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.desmoinesfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Northeast Alabama Scholarships",
+  "org": "Community Foundation of Northeast Alabama",
+  "url": "http://www.yourcommunityfirst.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "AL"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.yourcommunityfirst.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Central Wisconsin Scholarships",
+  "org": "Community Foundation of Central Wisconsin",
+  "url": "http://www.cfcwi.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfcwi.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Elmira Corning and the Finger Lakes Scholarships",
+  "org": "Community Foundation of Elmira Corning and the Finger Lakes",
+  "url": "http://www.communityfund.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.communityfund.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation Grand Forks East Grand Forks and Region Scholarships",
+  "org": "Community Foundation Grand Forks East Grand Forks and Region",
+  "url": "http://gofoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "ND"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://gofoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Greater Memphis Scholarships",
+  "org": "Community Foundation of Greater Memphis",
+  "url": "https://www.cfgm.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "TN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfgm.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Greater New Britain Scholarships",
+  "org": "Community Foundation of Greater New Britain",
+  "url": "https://cfgnb.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CT"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://cfgnb.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Jackson Hole Scholarships",
+  "org": "Community Foundation of Jackson Hole",
+  "url": "http://www.cfjacksonhole.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfjacksonhole.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Louisville Scholarships",
+  "org": "Community Foundation of Louisville",
+  "url": "https://www.cflouisville.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "KY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cflouisville.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Northern Illinois Scholarships",
+  "org": "Community Foundation of Northern Illinois",
+  "url": "http://cfnil.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IL"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://cfnil.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Monroe County Scholarships",
+  "org": "Community Foundation of Monroe County",
+  "url": "http://www.cfmonroe.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfmonroe.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "North Carolina Community Foundation Scholarships",
+  "org": "North Carolina Community Foundation",
+  "url": "http://www.nccommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.nccommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Central New York Community Foundation Scholarships",
+  "org": "Central New York Community Foundation",
+  "url": "https://www.cnycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cnycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Centre County Community Foundation Scholarships",
+  "org": "Centre County Community Foundation",
+  "url": "https://www.centre-foundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "PA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.centre-foundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Connecticut Community Foundation Scholarships",
+  "org": "Connecticut Community Foundation",
+  "url": "http://www.conncf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CT"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.conncf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "El Paso Community Foundation Scholarships",
+  "org": "El Paso Community Foundation",
+  "url": "http://epcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "TX"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://epcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Eau Claire Community Foundation Scholarships",
+  "org": "Eau Claire Community Foundation",
+  "url": "http://www.eccommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.eccommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "East Bay Community Foundation Scholarships",
+  "org": "East Bay Community Foundation",
+  "url": "http://www.ebcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.ebcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Kitsap Community Foundation Scholarships",
+  "org": "Kitsap Community Foundation",
+  "url": "http://www.kitsapfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.kitsapfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Greater Tacoma Community Foundation Scholarships",
+  "org": "Greater Tacoma Community Foundation",
+  "url": "https://www.gtcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.gtcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Greater Cincinnati Foundation Scholarships",
+  "org": "Greater Cincinnati Foundation",
+  "url": "https://www.gcfdn.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.gcfdn.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Greater Kanawha Valley Foundation Scholarships",
+  "org": "Greater Kanawha Valley Foundation",
+  "url": "https://tgkvf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "SC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://tgkvf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Greater Milwaukee Foundation Scholarships",
+  "org": "Greater Milwaukee Foundation",
+  "url": "http://www.greatermilwaukeefoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "WI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.greatermilwaukeefoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Henry County Community Foundation Scholarships",
+  "org": "Henry County Community Foundation",
+  "url": "http://www.henrycountycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.henrycountycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Hendricks County Community Foundation Scholarships",
+  "org": "Hendricks County Community Foundation",
+  "url": "https://www.hendrickscountycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.hendrickscountycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of Middlesex County Scholarships",
+  "org": "Community Foundation of Middlesex County",
+  "url": "https://middlesexcountycf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CT"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://middlesexcountycf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Marietta Community Foundation Scholarships",
+  "org": "Marietta Community Foundation",
+  "url": "https://www.mcfohio.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.mcfohio.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Marion Community Foundation Scholarships",
+  "org": "Marion Community Foundation",
+  "url": "https://www.marioncommunityfoundation.org/mcf/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.marioncommunityfoundation.org/mcf/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Northwest Minnesota Foundation Scholarships",
+  "org": "Northwest Minnesota Foundation",
+  "url": "http://www.nwmf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.nwmf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "McPherson County Community Foundation Scholarships",
+  "org": "McPherson County Community Foundation",
+  "url": "http://www.mcphersonfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "KS"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.mcphersonfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Orange County Community Foundation Scholarships",
+  "org": "Orange County Community Foundation",
+  "url": "http://occf-in.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://occf-in.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Muskingum County Community Foundation Scholarships",
+  "org": "Muskingum County Community Foundation",
+  "url": "http://www.mccf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.mccf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Pikes Peak Community Foundation Scholarships",
+  "org": "Pikes Peak Community Foundation",
+  "url": "https://www.ppcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CO"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.ppcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Siouxland Community Foundation Scholarships",
+  "org": "Siouxland Community Foundation",
+  "url": "http://www.siouxlandcommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.siouxlandcommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Stark Community Foundation Scholarships",
+  "org": "Stark Community Foundation",
+  "url": "http://www.starkcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.starkcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Triangle Community Foundation Scholarships",
+  "org": "Triangle Community Foundation",
+  "url": "http://trianglecf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://trianglecf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "West Central Initiative Scholarships",
+  "org": "West Central Initiative",
+  "url": "http://wcif.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://wcif.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Rochester Area Foundation Scholarships",
+  "org": "Rochester Area Foundation",
+  "url": "http://www.rochesterarea.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.rochesterarea.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Vermont Community Foundation Scholarships",
+  "org": "Vermont Community Foundation",
+  "url": "https://vermontcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "VT"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://vermontcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Wichita Community Foundation Scholarships",
+  "org": "Wichita Community Foundation",
+  "url": "https://wichitafoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "KS"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://wichitafoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Hawaii Community Foundation Scholarships",
+  "org": "Hawaii Community Foundation",
+  "url": "https://www.hawaiicommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "HI"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.hawaiicommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Scranton Area Foundation Scholarships",
+  "org": "Scranton Area Foundation",
+  "url": "http://www.safdn.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "PA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.safdn.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Community Foundation of the Eastern Shore Scholarships",
+  "org": "Community Foundation of the Eastern Shore",
+  "url": "https://www.cfes.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MD"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfes.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "San Francisco Foundation Scholarships",
+  "org": "San Francisco Foundation",
+  "url": "http://www.sff.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.sff.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Delaware Community Foundation Scholarships",
+  "org": "Delaware Community Foundation",
+  "url": "http://www.delcf.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "DE"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.delcf.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "New York Foundation Scholarships",
+  "org": "New York Foundation",
+  "url": "http://www.nyf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.nyf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Heritage Fund Scholarships",
+  "org": "Heritage Fund",
+  "url": "https://www.heritagefundbc.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.heritagefundbc.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "South Dakota Community Foundation Scholarships",
+  "org": "South Dakota Community Foundation",
+  "url": "http://sdcommunityfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "SD"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://sdcommunityfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Baltimore Community Foundation Scholarships",
+  "org": "Baltimore Community Foundation",
+  "url": "http://www.bcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MD"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.bcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Cleveland Foundation Scholarships",
+  "org": "Cleveland Foundation",
+  "url": "http://www.clevelandfoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.clevelandfoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Denver Foundation Scholarships",
+  "org": "Denver Foundation",
+  "url": "http://www.denverfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "CO"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.denverfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "San Antonio Area Foundation Scholarships",
+  "org": "San Antonio Area Foundation",
+  "url": "http://www.saafdn.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "TX"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.saafdn.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Berkshire Taconic Community Foundation Scholarships",
+  "org": "Berkshire Taconic Community Foundation",
+  "url": "http://www.berkshiretaconic.org/default.aspx",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.berkshiretaconic.org/default.aspx",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Greater Worcester Community Foundation Scholarships",
+  "org": "Greater Worcester Community Foundation",
+  "url": "http://www.greaterworcester.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.greaterworcester.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Hampton Roads Community Foundation Scholarships",
+  "org": "Hampton Roads Community Foundation",
+  "url": "http://www.hamptonroadscf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "VA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.hamptonroadscf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "John Randolph Foundation Scholarships",
+  "org": "John Randolph Foundation",
+  "url": "http://johnrandolphfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "VA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://johnrandolphfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "North Dakota Community Foundation Scholarships",
+  "org": "North Dakota Community Foundation",
+  "url": "http://www.ndcf.net/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "ND"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.ndcf.net/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Dayton Foundation Scholarships",
+  "org": "Dayton Foundation",
+  "url": "https://www.daytonfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OH"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.daytonfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "The Winston-Salem Foundation Scholarships",
+  "org": "The Winston-Salem Foundation",
+  "url": "http://www.wsfoundation.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.wsfoundation.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "The Community Foundation of Western North Carolina Scholarships",
+  "org": "The Community Foundation of Western North Carolina",
+  "url": "http://www.cfwnc.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NC"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.cfwnc.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Crown Point Community Foundation Scholarships",
+  "org": "Crown Point Community Foundation",
+  "url": "http://www.thecpcf.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.thecpcf.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Alleghany Foundation Scholarships",
+  "org": "Alleghany Foundation",
+  "url": "https://alleghanyfoundation.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "VA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://alleghanyfoundation.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "The Bronx Community Foundation Scholarships",
+  "org": "The Bronx Community Foundation",
+  "url": "https://thebronx.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "NY"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://thebronx.org/",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Essex County Community Foundation Scholarships",
+  "org": "Essex County Community Foundation",
+  "url": "https://www.eccf.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "MA"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.eccf.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Hillsboro Community Foundation Scholarships",
+  "org": "Hillsboro Community Foundation",
+  "url": "https://hcf-or.org",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "OR"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://hcf-or.org",
+  "mustSay": "scholarship"
+ },
+ {
+  "source": "community-foundations",
+  "name": "Harrison County Community Foundation Scholarships",
+  "org": "Harrison County Community Foundation",
+  "url": "http://www.hccfindiana.org/",
+  "type": "scholarship",
+  "interests": [],
+  "grades": [
+   12
+  ],
+  "format": null,
+  "states": [
+   "IN"
+  ],
+  "tags": [
+   "local"
+  ],
+  "listed": null,
+  "urlHttps": "https://www.hccfindiana.org/",
+  "mustSay": "scholarship"
+ }
+]

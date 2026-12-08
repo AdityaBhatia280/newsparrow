@@ -1,9 +1,10 @@
-// The student's profile: what Sparrow uses to suggest colleges and to give answer drafts a little context.
+// The student's profile: what Find more matches on, what answer drafts get as context, and their settings.
 import { z } from "zod";
 import { GOALS, INTERESTS, STATES, STUDY_LOCATIONS, ids } from "../../shared/taxonomy.mjs";
 import { pgArray } from "../db/index.mjs";
 import { parseWith } from "../http.mjs";
 import { PROFILE_FIELDS, loadProfile, profileJson } from "../models.mjs";
+import { validTimeZone } from "../reminders.mjs";
 
 const STATE_CODES = STATES.map(([code]) => code);
 const nullableText = (max) => z.string().trim().max(max).nullable().transform((v) => (v ? v : null));
@@ -19,7 +20,18 @@ const profilePatch = z
     studyLocation: z.enum(ids(STUDY_LOCATIONS)).nullable(),
     onboardingStep: z.number().int().min(0).max(12),
     onboarded: z.literal(true),
-    settings: z.object({ effects: z.enum(["auto", "on", "off"]), aiCapture: z.boolean() }).partial().strict(),
+    settings: z
+      .object({
+        effects: z.enum(["auto", "on", "off"]),
+        aiCapture: z.boolean(),
+        // Reminder emails and the weekly summary (both on unless turned off), in the student's time zone.
+        emailReminders: z.boolean(),
+        weeklyDigest: z.boolean(),
+        timezone: z.string().max(64).refine(validTimeZone, "Choose a time zone."),
+        remindersIntro: z.literal(true),
+      })
+      .partial()
+      .strict(),
   })
   .partial()
   .strict();

@@ -110,7 +110,9 @@ export class Client {
   }
 }
 
-export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
+export const CRON_SECRET = "fixture-cron-secret-0123456789abcdef";
+
+export async function startHarness({ port = 0 } = {}) {
   const provider = await startMockPublik();
   Object.assign(process.env, {
     NODE_ENV: "test",
@@ -118,22 +120,18 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
     SPARROW_DATA_KEY: randomBytes(32).toString("hex"),
     PUBLIK_INSTALL_SECRET: randomBytes(32).toString("hex"),
     SPARROW_ADMIN_EMAILS: "admin@example.test",
+    CRON_SECRET,
   });
   delete process.env.SPARROW_AUTH_ORIGIN;
   // Tests run as if Sparrow has launched; the pre-launch test moves the date itself.
   process.env.SPARROW_LAUNCH_AT ??= "2020-01-01T00:00:00Z";
   const { PGlite } = await import("@electric-sql/pglite");
   const { createPgliteDriver, migrate } = await import("../../server/db/index.mjs");
-  const { readSeed, seedColleges: loadColleges } = await import("../../server/db/seed.mjs");
   const db = createPgliteDriver(new PGlite());
   await migrate(db);
-  const colleges = await readSeed("colleges.json");
-  const subset = [
-    ...colleges.colleges.filter((c) => ["Rice University", "The University of Texas at Austin", "Stanford University"].includes(c.name)),
-    ...colleges.colleges.filter((c) => c.state === "TX").slice(0, seedColleges / 2),
-    ...colleges.colleges.slice(0, seedColleges / 2),
-  ];
-  await loadColleges(db, { ...colleges, colleges: [...new Map(subset.map((c) => [c.id, c])).values()] });
+  // Emails go to this outbox instead of Resend; the clock can be moved for reminder tests.
+  const outbox = [];
+  const clock = { now: null };
   const pages = new Map();
   const videos = new Map();
   const texts = new Map();
@@ -154,6 +152,8 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
     fetchPage: async (url) => pages.get(url) ?? { ok: false, reason: "Sparrow couldn't reach that page." },
     readVideo: async (url) => videos.get(url) ?? { ok: false, reason: "Sparrow couldn't read that video." },
     readText: async (url) => (texts.has(url) ? { ok: true, url, text: texts.get(url) } : { ok: false, reason: "Sparrow couldn't reach that page." }),
+    sendEmails: async (emails) => emails.map((e) => (outbox.push(e), { id: "fixture-email-" + outbox.length })),
+    now: () => (clock.now ? new Date(clock.now) : new Date()),
   });
   await new Promise((r) => server.listen(port, "127.0.0.1", r));
   const origin = "http://127.0.0.1:" + server.address().port;
@@ -164,7 +164,11 @@ export async function startHarness({ seedColleges = 80, port = 0 } = {}) {
     pages,
     videos,
     texts,
+    outbox,
+    clock,
     server,
+    /** Calls a scheduled job the way Vercel Cron does. */
+    cron: (path) => fetch(origin + path, { headers: { authorization: "Bearer " + CRON_SECRET } }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) })),
     client: (email) => new Client(origin, email),
     async close() {
       await new Promise((r) => server.close(r));

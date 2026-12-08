@@ -19,7 +19,7 @@ const TABS = [
   ["Opportunities", "/app", "bookmark", (p) => p === "/app" || p.startsWith("/app/o/")],
   ["Answers", "/app/answers", "message", (p) => p.startsWith("/app/answers")],
   ["Ask Sparrow", "/app/ask", "sparkles", (p) => p.startsWith("/app/ask")],
-  ["Extracurriculars", "/app/extracurriculars", "compass", (p) => p.startsWith("/app/extracurriculars"), "Soon"],
+  ["Find more", "/app/find", "compass", (p) => p.startsWith("/app/find")],
 ];
 
 function AvatarMenu() {
@@ -60,10 +60,24 @@ function AvatarMenu() {
             <strong>{user.name || "Your account"}</strong>
             <span>{user.email}</span>
           </div>
+          <a href="/app/activities" role="menuitem">
+            <Icon name="list-ordered" />
+            Activities & honors
+          </a>
           <a href="/app/extension" role="menuitem">
             <Icon name="download" />
             Extension & phone
           </a>
+          <a href="/app/settings#reminders" role="menuitem">
+            <Icon name="bell" />
+            Reminders & calendar
+          </a>
+          {user.isAdmin && (
+            <a href="/app/admin" role="menuitem">
+              <Icon name="chart" />
+              Launch dashboard
+            </a>
+          )}
           <a href="/app/settings" role="menuitem">
             <Icon name="settings" />
             Settings

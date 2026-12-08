@@ -1,5 +1,5 @@
 // Deterministic, free matching between a student's profile and catalog records. No AI, no billing.
-import { BY_ID, PROGRAM_LABELS, regionOf, stateName } from "../shared/taxonomy.mjs";
+import { BY_ID, stateName } from "../shared/taxonomy.mjs";
 
 const gradesText = (grades) => {
   const g = [...grades].sort((a, b) => a - b);
@@ -77,57 +77,4 @@ export function scoreOpportunity(o, p, now = Date.now()) {
   }
   const label = !eligible ? "Check eligibility" : score >= 60 ? "Great match" : score >= 38 ? "Good match" : "Worth a look";
   return { score, label, reasons: reasons.slice(0, 3), eligible };
-}
-
-const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
-
-export function scoreCollege(c, p) {
-  let score = 0;
-  const reasons = [];
-  const fields = [...new Set(p.interests.flatMap((i) => BY_ID.interest[i]?.programs || []))];
-  const shares = c.program_shares || {};
-  let best = null;
-  for (const f of fields) {
-    const v = Number(shares[f]) || 0;
-    if (!best || v > best.v) best = { f, v };
-  }
-  if (best && best.v > 0) {
-    score += Math.min(40, best.v * 220);
-    if (best.v >= 0.04) reasons.push(`${Math.round(best.v * 100)}% of degrees are in ${PROGRAM_LABELS[best.f]?.toLowerCase() ?? best.f}`);
-  }
-  const where = p.studyLocation;
-  if (p.region && stateName(p.region)) {
-    if (c.state === p.region) {
-      score += where === "home_state" ? 35 : where === "region" ? 20 : 8;
-      if (where !== "anywhere") reasons.push(`In ${stateName(p.region)}`);
-    } else if (regionOf(c.state) && regionOf(c.state) === regionOf(p.region)) {
-      score += where === "region" ? 22 : where === "home_state" ? 2 : 3;
-      if (where === "region") reasons.push(`In the ${regionOf(c.state)}`);
-    } else if (where === "home_state" || where === "region") score -= 25;
-  }
-  if (Number.isFinite(c.net_price)) {
-    if (c.net_price <= 15_000) {
-      score += 10;
-      reasons.push(`Average net price ${money(c.net_price)} a year`);
-    } else if (c.net_price <= 25_000) score += 5;
-  }
-  if (Number.isFinite(c.completion_rate) && c.completion_rate >= 0.7) {
-    score += 6;
-    if (reasons.length < 3) reasons.push(`${Math.round(c.completion_rate * 100)}% of students finish within six years`);
-  }
-  return { score, reasons: reasons.slice(0, 3) };
-}
-
-/** Picks a varied top list: best scores first, alternating public and private where possible. */
-export function variedTop(items, count, key = (x) => x.ownership) {
-  const pool = [...items];
-  const out = [];
-  let last = null;
-  while (out.length < count && pool.length) {
-    const i = pool.findIndex((x) => key(x) !== last);
-    const next = pool.splice(i >= 0 && i < 4 ? i : 0, 1)[0];
-    out.push(next);
-    last = key(next);
-  }
-  return out;
 }

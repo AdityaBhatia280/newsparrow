@@ -2,7 +2,7 @@
   "name": "sparrow",
   "version": "1.0.0",
   "private": true,
-  "description": "Sparrow: extracurriculars, colleges and applications for high school students",
+  "description": "Sparrow: capture opportunities, plan them, and answer their questions from your own answer bank",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -11,12 +11,11 @@
     "test": "node tests/smoke.mjs",
     "test:integration": "node --test \"tests/unit/*.test.mjs\" \"tests/integration/*.test.mjs\"",
     "db:migrate": "node --use-system-ca --env-file-if-exists=.env scripts/db.mjs migrate",
-    "db:seed": "node --use-system-ca --env-file-if-exists=.env scripts/db.mjs seed",
-    "colleges:fetch": "node scripts/fetch-colleges.mjs",
     "test:extension": "node tests/extension.mjs",
     "test:firefox": "node tests/extension-firefox.mjs",
     "extension:package": "node scripts/package-extension.mjs",
-    "videos": "node scripts/record-videos.mjs"
+    "videos": "node scripts/record-videos.mjs",
+    "catalog:build": "node --use-system-ca scripts/catalog/build.mjs"
   },
   "engines": {
     "node": "22.x"

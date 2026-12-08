@@ -18,7 +18,7 @@ const browser = [
 if (!browser) throw new Error("Chrome/Edge unavailable; set CHROME_PATH.");
 if (!fs.existsSync(new URL("../sparrow/dist/app.js", import.meta.url))) throw new Error("Run npm run build first.");
 
-const h = await startHarness({ seedColleges: 120 });
+const h = await startHarness();
 const url = h.origin;
 const shots = process.env.SPARROW_SHOTS ? path.resolve(process.env.SPARROW_SHOTS) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -469,8 +469,50 @@ try {
   assert.equal(await ev(`document.documentElement.dataset.theme`), "sky", "and back to dark blue");
   passed.push("Light mode: top-bar toggle, Settings and account menu; applied at once and kept after a reload");
 
+  // ---------- Find more, results, activities, recommenders, sharing, calendar ----------
+  await click('.tabs a[href="/app/find"]');
+  await wait(`document.querySelectorAll(".find-card").length >= 6`, "Find more results");
+  assert.match(await ev(`document.querySelector("#main h1").textContent`), /Need more to apply to\?/);
+  await shot("23-find-more");
+  const firstFind = await ev(`document.querySelector(".find-card__title a").getAttribute("href")`);
+  await clickText(".tabs__item, .chip", "Scholarships");
+  await wait(`location.search.includes("type=scholarship") && [...document.querySelectorAll(".find-card__kind")].every((e) => e.textContent === "Scholarship")`, "scholarships only");
+  await go(firstFind);
+  await wait(`!!document.querySelector(".detail-head h1") && !!document.querySelector(".deadline-card")`, "a Find more entry");
+  await shot("24-find-entry");
+  await clickText("button", "Save to my list");
+  await wait(`location.pathname.startsWith("/app/o/")`, "saving opens it in the list");
+  await wait(`document.querySelectorAll(".step").length >= 2`, "saved with a checklist");
+
+  await go(`/app/o/${capture.id}`);
+  await wait(`!!document.querySelector(".detail-head__actions select")`, "opportunity page");
+  await type(".detail-head__actions select", "submitted");
+  await wait(`!!document.querySelector(".outcome")`, "did you hear back");
+  await clickText(".outcome .chip", "Got in");
+  await wait(`document.querySelector(".detail-head__actions select").value === "accepted"`, "getting in marks it accepted");
+  await clickText("button", "Add someone");
+  await type(".rec-form input", "Ms. Rivera");
+  await clickText(".rec-form ~ .row button, form button[type=submit]", "Save");
+  await wait(`!!document.querySelector(".rec") && document.querySelector(".rec").textContent.includes("Ms. Rivera")`, "recommender added");
+  assert.ok(await ev(`document.querySelector(".rec a[href^='mailto:']").getAttribute("href").includes("Recommendation")`), "a ready-to-send ask, sent by the student");
+  await clickText("button", "Get a link");
+  await wait(`!![...document.querySelectorAll("button")].find((b) => b.textContent.includes("Stop sharing"))`, "share link made");
+  await shot("25-opportunity-extras");
+  await clickText("button", "Add to my activities");
+  await wait(`location.pathname === "/app/activities" && document.querySelectorAll(".activity").length === 1`, "added to activities");
+  await shot("26-activities");
+
+  await go("/app/settings#reminders");
+  await clickText("#reminders button", "Get my calendar link");
+  await wait(`!!document.querySelector('#reminders a[href^="https://calendar.google.com/calendar/render?cid=webcal://"]')`, "Google Calendar link");
+  assert.match(await ev(`document.querySelector('#reminders a[href^="webcal://"]').getAttribute("href")`), /\/api\/cal\/[0-9a-f]{32}\.[A-Za-z0-9_-]+\.ics$/);
+  await shot("27-reminders");
+  await go("/app/admin");
+  await wait(`document.body.textContent.includes("Admins only")`, "the dashboard is for admins only");
+  passed.push("Find more, results, activities, recommenders, sharing and the calendar link");
+
   // ---------- every route at five widths ----------
-  const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/extension", "/app/settings", "/app/nope"];
+  const routes = ["/app", `/app/o/${capture.id}`, "/app/answers", "/app/find", firstFind, "/app/activities", "/app/extension", "/app/settings", "/app/nope"];
   for (const width of [1440, 1024, 768, 390, 320]) {
     await viewport(width);
     for (const r of routes) {

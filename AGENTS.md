@@ -5,7 +5,7 @@
 - Sign-in order: Sparrow's own sign-in (Google, directly: `server/auth/google.mjs`), then **Sign in with publik** before the first app page. There is no skip. `server/publik/publik.server.mjs` is publik's official hosted-web module (types stripped; keep `APP_SLUG = "newsparrow"`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in code). Every app API route enforces the gate with 428 `publik_sign_in`.
 - Per-user publik records live in Postgres (`publik_users`) through `server/publik/store.mjs`. The `pk_` key is encrypted with `SPARROW_DATA_KEY` and never reaches a browser, log or response. Never use a shared filesystem credential or a founder `PUBLIK_API_KEY` for visitors.
 - Telemetry: the module's `trackActive` runs on app requests (app_opened, then active_session every 30 minutes). The usage switch calls `setUsage`. Do not add a second telemetry SDK.
-- Server-only secrets: `PUBLIK_APP_TOKEN`, `PUBLIK_INSTALL_SECRET`, `SPARROW_SESSION_SECRET`, `SPARROW_DATA_KEY`, `DATABASE_URL`, `SPARROW_GOOGLE_CLIENT_SECRET`. Never print, log, expose to the frontend, or commit them.
+- Server-only secrets: `PUBLIK_APP_TOKEN`, `PUBLIK_INSTALL_SECRET`, `SPARROW_SESSION_SECRET`, `SPARROW_DATA_KEY`, `DATABASE_URL`, `SPARROW_GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `CRON_SECRET`. Never print, log, expose to the frontend, or commit them.
 - Every AI call goes through `server/ai/client.mjs`:
   - Zod input with `confirmed: true` and a `requestId`.
   - Per-user DB rate limits.
@@ -23,4 +23,8 @@
 - Extension tokens (`spx_`) are secrets too: stored only as a SHA-256 hash, accepted only on routes marked `token: true`, never logged.
 - Layout: the frontend is in `sparrow/src` (Preact + esbuild). `sparrow/dist` is build output and is not committed.
 - Facts: never invent opportunity details. A deadline read by AI is kept only with a quote from the page; questions must appear on the page or in its form; drafts use only the student's saved answers.
+- Find more (`server/catalog/catalog.json`) is built only by `npm run catalog:build` from `scripts/catalog/sources/`. Add entries there (real programs, official URLs), never by editing the JSON. The build uses an honest link-check user agent and never works around a site that refuses automated requests (no spoofed browsers, no retrying 401/403/429 in Chrome); headless Chrome only reads pages that answered but draw their text with JavaScript. Descriptions are the page's own; a deadline is kept only with the sentence it came from. Directory scrapes keep program names and links only, never contact names or phone numbers.
+- Email (Resend, `server/email/`) and the daily jobs (`/api/cron/*`, `CRON_SECRET`) never retry automatically; each email is claimed in `email_log` first so it goes out at most once. Every email has one-click unsubscribe. The calendar link is a signed, rotatable token; treat it like a password.
+- Results students report are shown only as counts, and only for groups of 3 or more. Share links (`/s/<token>`) expose a program's public facts only, never notes, answers, checklists or status. Sparrow never contacts recommenders; it only drafts a `mailto:` the student sends.
+- The launch dashboard (`/api/admin/*`) is for `SPARROW_ADMIN_EMAILS` and shows aggregates only; never add per-student data to it.
 - Before deploying, run `npm run build`, `npm run test:integration`, `npm test` and `npm run test:extension`. Tests use PGlite and local fakes only; never make billable test calls without the user's existing authorization.

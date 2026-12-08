@@ -8,6 +8,7 @@ import { Icon } from "../ui/icons.jsx";
 import { INTERESTS, STATES } from "../../../shared/taxonomy.mjs";
 import { Button, ChipGroup, Field, Glass, InterestsPicker, Notice, PageHead, Ring, Segmented, SelectField, Switch, TextField } from "../ui/kit.jsx";
 import { setTheme, theme } from "../lib/theme.js";
+import { RemindersCard } from "../ui/reminders.jsx";
 
 export function Settings() {
   useTitle("Settings");
@@ -120,6 +121,8 @@ export function Settings() {
             </Button>
           </div>
         </Glass>
+
+        <RemindersCard />
 
         <Glass pad="lg" class="stack" id="ai">
           <h2 class="h-sub">AI & publik</h2>

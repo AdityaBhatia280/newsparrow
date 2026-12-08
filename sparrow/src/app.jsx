@@ -8,8 +8,12 @@ import { Assistant } from "./screens/assistant.jsx";
 import { LaunchScreen, PublikGate, SignIn, Splash, Unavailable } from "./screens/entry.jsx";
 import { ExtensionPage } from "./screens/extension.jsx";
 import { Clip, hasClip } from "./screens/clip.jsx";
-import { Extracurriculars } from "./screens/soon.jsx";
+import { FindItem, FindMore } from "./screens/find.jsx";
+import { Activities } from "./screens/activities.jsx";
+import { Admin } from "./screens/admin.jsx";
+import { SharedSave, hasSharedToken } from "./screens/shared.jsx";
 import { navigate } from "./lib/router.js";
+import { api } from "./lib/api.js";
 import { NotFound } from "./screens/notfound.jsx";
 import { Onboarding } from "./screens/onboarding.jsx";
 import { Opportunities, Opportunity } from "./screens/opportunities.jsx";
@@ -20,7 +24,11 @@ const ROUTES = [
   ["/app/o/:id", (p) => <Opportunity key={p.id} id={p.id} />],
   ["/app/answers", () => <Answers />],
   ["/app/ask", () => <Assistant />],
-  ["/app/extracurriculars", () => <Extracurriculars />],
+  ["/app/find", () => <FindMore />],
+  ["/app/find/:slug", (p) => <FindItem key={p.slug} slug={p.slug} />],
+  ["/app/activities", () => <Activities />],
+  ["/app/admin", () => <Admin />],
+  ["/app/s/:token", (p) => <SharedSave key={p.token} token={p.token} />],
   ["/app/clip", () => <Clip />],
   ["/app/extension", () => <ExtensionPage />],
   ["/app/settings", () => <Settings />],
@@ -31,6 +39,17 @@ function Workspace() {
   // A page saved with the bookmark before signing in: pick it up once the person is in.
   useEffect(() => {
     if (path === "/app" && hasClip()) navigate("/app/clip", { replace: true });
+    // A friend's shared link opened before signing in.
+    else if (path === "/app" && hasSharedToken()) navigate("/app/s/" + hasSharedToken(), { replace: true });
+    // The old Extracurriculars address now lives at Find more.
+    if (path.startsWith("/app/extracurriculars")) navigate("/app/find", { replace: true });
+  }, []);
+  useEffect(() => {
+    // Reminders go out in the student's own time zone; keep it current, quietly.
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz && !session.value?.demo && session.value?.profile?.settings?.timezone !== tz) api.patch("/api/profile", { settings: { timezone: tz } }).catch(() => {});
+    } catch {}
   }, []);
   useEffect(() => {
     // Move focus to the new page's heading for screen readers and keyboard users.

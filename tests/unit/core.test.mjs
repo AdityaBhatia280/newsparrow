@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { checkUrl, createSafeFetch, guardedLookup, htmlToText, isPublicAddress } from "../../server/safe-fetch.mjs";
 import { buildCalendar } from "../../server/ics.mjs";
-import { matchProfile, scoreCollege, scoreOpportunity } from "../../server/match.mjs";
+import { matchProfile, scoreOpportunity } from "../../server/match.mjs";
 import { SECURITY_HEADERS } from "../../server/headers.mjs";
 import { splitStatements } from "../../server/db/index.mjs";
 import { cleanUrl, excerptIn, heuristicResume, normalizeUrl, redactContact } from "../../shared/text.mjs";
@@ -95,10 +95,6 @@ test("matching explains fit and respects eligibility", () => {
   const wrongGrade = scoreOpportunity({ interests: ["computing"], grades: [12], type: "competition", format: "virtual", cost: "free" }, p);
   assert.equal(wrongGrade.eligible, false);
   assert.equal(wrongGrade.label, "Check eligibility");
-  const home = scoreCollege({ state: "TX", program_shares: { computer: 0.2 }, net_price: 12000 }, p);
-  const away = scoreCollege({ state: "CA", program_shares: { computer: 0.2 }, net_price: 12000 }, p);
-  assert.ok(home.score > away.score);
-  assert.ok(home.reasons.some((r) => /computer science/.test(r)));
 });
 
 test("iCalendar output escapes text and folds long lines", () => {

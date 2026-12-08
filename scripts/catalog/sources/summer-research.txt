@@ -1,0 +1,181 @@
+# Selective summer programs and research programs for high school students.
+# name | organization | official URL | type | interests | attributes
+
+# Math
+Ross Mathematics Program | Ross Program | https://rossprogram.org/ | program | math | g9-12
+PROMYS | Boston University | https://promys.org/ | program | math | g9-12
+Canada/USA Mathcamp | Mathcamp | https://www.mathcamp.org/ | program | math | g9-12
+Hampshire College Summer Studies in Mathematics (HCSSiM) | HCSSiM | https://hcssim.org/ | program | math | g9-12
+MathILy | MathILy | https://www.mathily.org/ | program | math | g10-12
+Stanford University Mathematics Camp (SUMaC) | Stanford Pre-Collegiate Studies | https://spcs.stanford.edu/programs/stanford-university-mathematics-camp-sumac | program | math | g10-11
+Texas State Honors Summer Math Camp | Texas State University | https://www.txstate.edu/mathworks/camps/hsmc.html | program | math | g9-12
+Ohio State Ross Program | The Ohio State University | https://u.osu.edu/rossmath/ | program | math | g9-12
+AwesomeMath Summer Program | AwesomeMath | https://www.awesomemath.org/summer-program/ | program | math | g9-12 paid
+MIT PRIMES | MIT Department of Mathematics | https://math.mit.edu/research/highschool/primes/ | research | math,computing | g11-12 free
+MIT PRIMES-USA | MIT Department of Mathematics | https://math.mit.edu/research/highschool/primes/usa/ | research | math | g11 free online
+Berkeley Math Circle | Berkeley Math Circle | https://mathcircle.berkeley.edu/ | program | math | g9-12 st:CA
+Math Circles of Chicago | Math Circles of Chicago | https://mathcirclesofchicago.org/ | program | math | g9-12 st:IL
+Bay Area Math Olympiad (BAMO) | Bay Area Math Olympiad | https://www.bamo.org/ | competition | math | g9-12 st:CA
+Girls' Angle | Girls' Angle | https://www.girlsangle.org/ | program | math | g9-12 st:MA
+SPARC | Summer Program on Applied Rationality and Cognition | https://sparc-camp.org/ | program | math,computing | g10-12 free
+Idea Math | Idea Math | https://ideamath.org/ | program | math | g9-12 paid
+All Girls/All Math | University of Nebraska–Lincoln | https://math.unl.edu/programs/agam | program | math | g10-12
+
+# Science and research
+Research Science Institute (RSI) | Center for Excellence in Education | https://www.cee.org/programs/research-science-institute | research | biology,engineering,math,computing | g11 free
+Summer Science Program (SSP) | Summer Science Program | https://summerscience.org/ | research | biology,engineering | g10-11
+Garcia Summer Scholars Program | Stony Brook University | https://www.stonybrook.edu/commcms/garcia/summer_program/ | research | engineering | g10-12 st:NY
+Simons Summer Research Program | Stony Brook University | https://www.stonybrook.edu/simons/ | research | biology,math,engineering | g11 st:NY
+Clark Scholars Program | Texas Tech University | https://www.depts.ttu.edu/honors/academicsandenrichment/affiliatedandhighschool/clarks/ | research | engineering,biology | g11-12 free stipend
+Boston University RISE | Boston University | https://www.bu.edu/summer/high-school-programs/rise-internship-practicum/ | research | biology,engineering | g11 paid st:MA
+Boston University SAMS | Boston University | https://www.bu.edu/summer/high-school-programs/sams/ | program | biology,engineering | g10-11
+COSMOS | University of California | https://cosmos.ucop.edu/ | program | biology,engineering,math,computing | g9-12 st:CA
+UCSB Research Mentorship Program | UC Santa Barbara | https://summer.ucsb.edu/programs/research-mentorship-program | research | biology,engineering | g10-11 paid
+Secondary Student Training Program (SSTP) | University of Iowa | https://belinblank.education.uiowa.edu/students/sstp/ | research | biology,engineering | g10-11
+Stanford Institutes of Medicine Summer Research Program (SIMR) | Stanford Medicine | https://simr.stanford.edu/ | research | medicine,biology | g11-12 st:CA
+Stanford AI4ALL | Stanford University | https://ai4all.stanford.edu/ | program | computing | g9-11
+Science Internship Program (SIP) | UC Santa Cruz | https://sip.ucsc.edu/ | research | biology,engineering,computing | g10-12 paid
+Jackson Laboratory Summer Student Program | The Jackson Laboratory | https://www.jax.org/education-and-learning/high-school-students-and-undergraduates/learning-programs/summer-student-program | research | biology,medicine | g12 stipend
+Fred Hutch Summer High School Internship Program | Fred Hutch Cancer Center | https://www.fredhutch.org/en/about/about-the-hutch/diversity-equity-inclusion/students/summer-high-school-internship-program.html | internship | medicine,biology | g11-12 stipend st:WA
+Rockefeller University Summer Science Research Program | The Rockefeller University | https://www.rockefeller.edu/outreach/ssrp/ | research | biology,medicine | g11-12 st:NY
+City of Hope Summer Student Academy | City of Hope | https://www.cityofhope.org/education/summer-student-academy | research | medicine,biology | g11-12 stipend st:CA
+UChicago Research in the Biological Sciences (RIBS) | University of Chicago | https://summer.uchicago.edu/programs/research-biological-sciences | research | biology | g10-11 paid
+NYU ARISE | NYU Tandon School of Engineering | https://engineering.nyu.edu/academics/programs/k12-stem-education/arise | research | engineering,biology | g10-11 free stipend st:NY
+Columbia Science Honors Program | Columbia University | https://www.columbia.edu/cu/shp/ | program | biology,math,computing | g9-12 free st:NY,NJ,CT
+Mount Sinai Center for Excellence in Youth Education | Icahn School of Medicine at Mount Sinai | https://icahn.mssm.edu/about/departments/medical-education/ceye | program | medicine | g9-12 st:NY
+Johns Hopkins CTY | Johns Hopkins Center for Talented Youth | https://cty.jhu.edu/ | program | math,writing,biology | g9-12 paid
+Northwestern Center for Talent Development | Northwestern University | https://www.ctd.northwestern.edu/ | program | math,writing | g9-12 paid
+Carnegie Mellon Pre-College Programs | Carnegie Mellon University | https://www.cmu.edu/pre-college/ | program | computing,arts,engineering | g10-12 paid
+CMU Summer Academy for Math and Science (SAMS) | Carnegie Mellon University | https://www.cmu.edu/pre-college/academic-programs/sams.html | program | math,computing,engineering | g11-12 free
+MIT Beaver Works Summer Institute | MIT Lincoln Laboratory | https://beaverworks.ll.mit.edu/CMS/bw/bwsi | program | engineering,computing | g11-12 free
+MIT MITES Summer | MIT | https://mites.mit.edu/discover-mites/mites-summer/ | program | engineering,computing | g11 free
+MIT MITES Semester | MIT | https://mites.mit.edu/discover-mites/mites-semester/ | program | engineering,computing | g11 free online
+Notre Dame Summer Scholars | University of Notre Dame | https://precollege.nd.edu/summer-scholars/ | program | biology,engineering,policy | g11 paid
+Yale Young Global Scholars | Yale University | https://globalscholars.yale.edu/ | program | policy,biology | g10-11 paid
+Telluride Association Summer Seminar (TASS) | Telluride Association | https://www.tellurideassociation.org/our-programs/high-school-students/ | program | writing,policy | g10-11 free
+Bard College at Simon's Rock Young Writers Workshop | Bard College at Simon's Rock | https://simons-rock.edu/young-writers-workshop/ | program | writing | g9-12
+Iowa Young Writers' Studio | University of Iowa | https://iyws.clas.uiowa.edu/ | program | writing | g10-12
+Kenyon Review Young Writers Workshop | Kenyon Review | https://kenyonreview.org/workshops/young-writers/ | program | writing | g10-12
+Sewanee Young Writers' Conference | Sewanee: The University of the South | https://www.sewaneeconference.com/ywc | program | writing | g10-12
+Adroit Journal Summer Mentorship Program | The Adroit Journal | https://theadroitjournal.org/about/summer-mentorship-program/ | program | writing | g9-12 free online
+Juniper Institute for Young Writers | UMass Amherst | https://www.umass.edu/juniperinstitute/young-writers | program | writing | g10-12
+Interlochen Center for the Arts Summer Camp | Interlochen Center for the Arts | https://www.interlochen.org/camp | program | arts,music,writing | g9-12 paid
+Tanglewood Institute | Boston University | https://www.bu.edu/tanglewood/ | program | music | g9-12 paid
+Brevard Music Center Summer Institute | Brevard Music Center | https://brevardmusic.org/ | program | music | g9-12 paid
+National YoungArts Foundation | YoungArts | https://youngarts.org/ | award | arts,music,writing | g10-12 free
+California State Summer School for the Arts (CSSSA) | CSSSA | https://www.csssa.ca.gov/ | program | arts,music,writing | g9-12 st:CA
+Idyllwild Arts Summer Program | Idyllwild Arts | https://idyllwildarts.org/summer/ | program | arts,music | g9-12 paid
+RISD Pre-College | Rhode Island School of Design | https://precollege.risd.edu/ | program | arts | g10-12 paid
+SAIC Early College Program | School of the Art Institute of Chicago | https://www.saic.edu/continuing-studies/early-college-program | program | arts | g9-12 paid
+Pratt Pre-College | Pratt Institute | https://www.pratt.edu/continuing-and-professional-studies/precollege/ | program | arts | g10-12 paid
+Parsons Pre-College | Parsons School of Design | https://www.newschool.edu/parsons/pre-college/ | program | arts | g9-12 paid
+Juilliard Pre-College | The Juilliard School | https://www.juilliard.edu/music/pre-college | program | music | g9-12
+Berklee Summer Programs | Berklee College of Music | https://college.berklee.edu/summer | program | music | g9-12 paid
+Kode With Klossy | Kode With Klossy | https://www.kodewithklossy.com/ | program | computing | g9-12 free online
+Girls Who Code Summer Programs | Girls Who Code | https://girlswhocode.com/programs | program | computing | g9-12 free online
+Bank of America Student Leaders | Bank of America | https://about.bankofamerica.com/en/making-an-impact/student-leaders | internship | service,business | g11-12 free stipend
+NASA OSTEM Internships | NASA | https://intern.nasa.gov/ | internship | engineering,computing,biology | g11-12 free stipend
+NASA SEES | University of Texas at Austin Center for Space Research | https://www.csr.utexas.edu/stem/sees/ | research | engineering,environment | g10-11 free
+NIH High School Summer Internship Program | National Institutes of Health | https://www.training.nih.gov/research-training/hs/ | internship | medicine,biology | g12 stipend
+NIH HiSTEP | National Institutes of Health | https://www.training.nih.gov/research-training/hs/histep/ | internship | medicine,biology | g11 stipend st:MD,DC,VA
+Naval Research Laboratory SEAP | Naval STEM | https://seap.asee.org/ | internship | engineering,computing | g9-12 stipend
+AFRL Scholars Program | Air Force Research Laboratory | https://afrlscholars.usra.edu/ | internship | engineering,computing | g11-12 stipend
+Army Educational Outreach Program High School Apprenticeships (HSAP) | AEOP | https://www.uscaeop.org/ | internship | engineering,biology | g10-12 stipend
+NIST Summer High School Intern Program (SHIP) | National Institute of Standards and Technology | https://www.nist.gov/careers/student-opportunities/summer-high-school-intern-program | internship | engineering,computing | g11-12 free st:MD,CO
+Jefferson Lab High School Summer Honors Program | Thomas Jefferson National Accelerator Facility | https://www.jlab.org/stem/students/high-school | internship | engineering | g11-12 stipend st:VA
+Fermilab TARGET | Fermi National Accelerator Laboratory | https://ed.fnal.gov/programs/target/ | internship | engineering,computing | g10-12 stipend st:IL
+Brookhaven High School Research Program | Brookhaven National Laboratory | https://www.bnl.gov/education/programs/program.php?q=188 | research | engineering,biology | g10-12 st:NY
+Sandia National Laboratories Internships | Sandia National Laboratories | https://www.sandia.gov/careers/career-possibilities/students-and-postdocs/internships-co-ops/ | internship | engineering,computing | g11-12 stipend st:NM,CA
+Los Alamos National Laboratory High School Internship | Los Alamos National Laboratory | https://www.lanl.gov/careers/career-options/student-internships/high-school | internship | engineering,computing | g11-12 stipend st:NM
+Lawrence Livermore National Laboratory Internships | Lawrence Livermore National Laboratory | https://www.llnl.gov/join-our-team/careers/students | internship | engineering,computing | g11-12 stipend st:CA
+Smithsonian Youth Engagement Through Science (YES!) | National Museum of Natural History | https://naturalhistory.si.edu/education/teen-opportunities/youth-engagement-through-science-yes | internship | biology,environment | g10-12 stipend st:DC,MD,VA
+AMNH Science Research Mentoring Program | American Museum of Natural History | https://www.amnh.org/learn-teach/high-school/science-research-mentoring-program | research | biology,environment | g10-11 free stipend st:NY
+Monterey Bay Aquarium Teen Programs | Monterey Bay Aquarium | https://www.montereybayaquarium.org/for-educators/teacher-professional-learning/teen-programs | volunteering | environment,biology | g9-12 st:CA
+Student Conservation Association | Student Conservation Association | https://www.thesca.org/ | volunteering | environment,service | g9-12
+Youth Conservation Corps | U.S. National Park Service | https://www.nps.gov/subjects/youthprograms/ycc.htm | job | environment,service | g9-12 stipend
+Earthwatch Teen Expeditions | Earthwatch | https://earthwatch.org/ | program | environment,biology | g10-12 paid
+Broad Institute Summer Research Program | Broad Institute of MIT and Harvard | https://www.broadinstitute.org/partnerships/education/broad-summer-research-program | research | biology,computing | g11-12 stipend st:MA
+Pioneer Academics | Pioneer Academics | https://pioneeracademics.com/ | research | biology,policy,math | g10-12 paid online
+Wolfram Summer Research Program | Wolfram Research | https://education.wolfram.com/summer-research-program/ | research | computing,math | g10-12 paid
+Johns Hopkins Engineering Innovation | Johns Hopkins Whiting School of Engineering | https://ei.jhu.edu/ | program | engineering | g9-12 paid
+Penn Engineering Summer Academy (ESAP) | University of Pennsylvania | https://esap.seas.upenn.edu/ | program | engineering,computing | g10-12 paid
+Cornell Summer College | Cornell University | https://sce.cornell.edu/precollege | program | biology,engineering,policy | g10-12 paid
+Brown Pre-College Programs | Brown University | https://precollege.brown.edu/ | program | biology,writing,policy | g9-12 paid
+Harvard Pre-College Program | Harvard Summer School | https://summer.harvard.edu/high-school-programs/pre-college-program/ | program | biology,writing,policy | g10-11 paid
+Columbia Pre-College Programs | Columbia University | https://precollege.sps.columbia.edu/ | program | business,policy,writing | g9-12 paid
+Stanford Summer Humanities Institute | Stanford Pre-Collegiate Studies | https://spcs.stanford.edu/programs/stanford-summer-humanities-institute | program | writing,policy | g10-11 paid
+Stanford Pre-Collegiate Summer Institutes | Stanford Pre-Collegiate Studies | https://spcs.stanford.edu/programs/stanford-pre-collegiate-summer-institutes | program | math,writing | g9-11 paid
+Princeton Summer Journalism Program | Princeton University | https://psjp.princeton.edu/ | program | writing | g11 free
+University of Chicago Summer Session for High School Students | University of Chicago | https://summer.uchicago.edu/ | program | biology,writing,math | g9-12 paid
+Emory Pre-College Program | Emory University | https://precollege.emory.edu/ | program | medicine,policy | g10-11 paid
+Vanderbilt Programs for Talented Youth | Vanderbilt University | https://pty.vanderbilt.edu/ | program | math,writing | g9-12 paid
+University of Michigan Math and Science Scholars | University of Michigan | https://mmss.lsa.umich.edu/ | program | math,biology | g9-12 paid
+Michigan State High School Honors Science, Math and Engineering Program (HSHSP) | Michigan State University | https://gifted.msu.edu/programs/hshsp | research | math,engineering,biology | g11 paid
+Rose-Hulman Operation Catapult | Rose-Hulman Institute of Technology | https://www.rose-hulman.edu/academics/learning-outside-the-classroom/k-12-programs/operation-catapult.html | program | engineering | g11 paid
+Worcester Polytechnic Institute Frontiers | Worcester Polytechnic Institute | https://www.wpi.edu/academics/pre-collegiate-outreach/summer-programs/frontiers | program | engineering,computing | g10-12 paid
+Governor's School of New Jersey | Governor's School of New Jersey | https://www.gsnj.org/ | program | engineering,biology,arts | g11 free st:NJ
+Governor's Honors Program | Georgia Department of Education | https://www.gadoe.org/Curriculum-Instruction-and-Assessment/Curriculum-and-Instruction/Pages/Governors-Honors-Program.aspx | program | biology,arts,writing,math | g10-11 free st:GA
+North Carolina Governor's School | Public Schools of North Carolina | https://ncgovschool.org/ | program | arts,math,writing | g11 st:NC
+South Carolina Governor's School for Science and Mathematics Summer Programs | SC Governor's School for Science & Mathematics | https://www.scgssm.org/ | program | math,engineering | g9-12 st:SC
+Arkansas Governor's School | Arkansas Governor's School | https://ags.hendrix.edu/ | program | arts,math,writing | g11 free st:AR
+Kentucky Governor's Scholars Program | Governor's Scholars Program | https://www.gsp.ky.gov/ | program | arts,math,writing | g11 free st:KY
+Kentucky Governor's School for the Arts | Kentucky Performing Arts | https://www.kentuckyperformingarts.org/gsa | program | arts,music | g10-11 free st:KY
+Virginia Governor's School Summer Residential Programs | Virginia Department of Education | https://www.doe.virginia.gov/teaching-learning-assessment/specialized-instruction/gifted-education/governor-s-schools | program | arts,engineering,medicine | g10-12 st:VA
+Missouri Scholars Academy | University of Missouri | https://msa.missouri.edu/ | program | math,writing | g10 free st:MO
+Missouri Fine Arts Academy | Missouri State University | https://www.missouristate.edu/mfaa/ | program | arts,music | g10-11 free st:MO
+Mississippi Governor's School | Mississippi University for Women | https://www.muw.edu/govschool | program | arts,writing | g10-11 st:MS
+Tennessee Governor's Schools | Tennessee Department of Education | https://www.tn.gov/education/student-support/tn-governors-schools.html | program | arts,engineering,math | g10-12 st:TN
+Ohio Governor's Youth Art Exhibition | Ohio Arts Council | https://oac.ohio.gov/grants-programs/arts-learning/governors-youth-art-exhibition | competition | arts | g9-12 free st:OH
+West Virginia Governor's Honors Academy | West Virginia Department of Education | https://wvde.us/ | program | arts,math | g11 free st:WV
+Alabama Governor's School | Samford University | https://www.samford.edu/programs/governors-school/ | program | policy,arts | g11 st:AL
+New York State Summer School of the Arts (NYSSSA) | New York State Education Department | https://www.nysssa.nysed.gov/ | program | arts,music | g9-12 st:NY
+
+# Leadership, government and service
+Senate Page Program | U.S. Senate | https://www.senate.gov/reference/Index/Pages.htm | program | policy | g11 stipend
+Junior State of America Summer School | Junior State of America | https://jsa.org/summer/ | program | policy | g9-12 paid
+YMCA Youth and Government | YMCA | https://www.ymca.org/what-we-do/youth-development/youth-and-government | program | policy | g9-12
+American Legion Boys Nation | The American Legion | https://www.legion.org/programs/boys-nation | program | policy | g11 free
+American Legion Auxiliary Girls Nation | American Legion Auxiliary | https://www.legion-aux.org/girls-nation | program | policy | g11 free
+National Youth Science Camp | National Youth Science Foundation | https://www.nysc.org/ | program | engineering,biology,environment | g12 free
+Bezos Scholars Program | Bezos Family Foundation | https://www.bezosfamilyfoundation.org/bezos-scholars-program | program | service,policy | g11 free
+Hugh O'Brian Youth Leadership World Leadership Congress | HOBY | https://www.hoby.org/programs/world-leadership-congress | program | service | g10-11 paid
+Do Something | DoSomething.org | https://www.dosomething.org/ | volunteering | service | g9-12 free online
+Mikva Challenge | Mikva Challenge | https://mikvachallenge.org/ | program | policy | g9-12 free st:IL,CA,DC
+Close Up Foundation Washington High School Program | Close Up Foundation | https://www.closeup.org/ | program | policy | g9-12 paid
+Peace First Grants | Peace First | https://www.peacefirst.org/ | volunteering | service | g9-12 free online
+Diller Teen Tikkun Olam Awards | Helen Diller Family Foundation | https://dillerteenawards.org/ | award | service | g9-12 free
+Gloria Barron Prize for Young Heroes | Barron Prize | https://barronprize.org/ | award | service,environment | g9-12 free
+Earth Prize | The Earth Prize | https://www.theearthprize.org/ | competition | environment | g9-12 free online
+Brower Youth Awards | Earth Island Institute | https://broweryouthawards.org/ | award | environment,service | g9-12 free
+President's Environmental Youth Award | U.S. Environmental Protection Agency | https://www.epa.gov/education/presidents-environmental-youth-award | award | environment | g9-12 free
+Stockholm Junior Water Prize | Water Environment Federation | https://www.wef.org/resources/for-the-public/SJWP/ | competition | environment,engineering | g9-12 free
+
+# Language, exchange and travel
+National Security Language Initiative for Youth (NSLI-Y) | U.S. Department of State | https://www.nsliforyouth.org/ | program | policy | g9-12 free
+Kennedy-Lugar Youth Exchange and Study Abroad (YES Abroad) | U.S. Department of State | https://www.yesabroad.org/ | program | policy | g10-11 free
+Congress-Bundestag Youth Exchange (CBYX) | U.S. Department of State | https://usagermanyscholarship.org/ | program | policy | g10-12 free
+Rotary Youth Exchange | Rotary International | https://www.rotary.org/en/our-programs/youth-exchanges | program | service,policy | g9-12
+AFS-USA Study Abroad | AFS Intercultural Programs | https://www.afsusa.org/study-abroad/ | program | policy | g9-12 paid
+The Experiment in International Living | World Learning | https://www.experimentinternational.org/ | program | policy,service | g9-12 paid
+CIEE High School Summer Abroad | CIEE | https://www.ciee.org/go-abroad/high-school-study-abroad | program | policy | g9-12 paid
+Concordia Language Villages | Concordia College | https://www.concordialanguagevillages.org/ | program | education | g9-12 paid
+School Year Abroad | School Year Abroad | https://www.sya.org/ | program | policy | g11-12 paid
+STARTALK | National Foreign Language Center | https://startalk.umd.edu/ | program | education | g9-12 free
+Youth for Understanding USA | Youth For Understanding USA | https://yfu-usa.org/ | program | policy | g9-12 paid
+Global Glimpse | Global Glimpse | https://www.globalglimpse.org/ | program | service,policy | g10-12
+
+# College access, test prep and admissions programs
+Princeton University Preparatory Program (PUPP) | Princeton University | https://pupp.princeton.edu/ | program |  | g9-12 free st:NJ
+Upward Bound | U.S. Department of Education | https://www.ed.gov/grants-and-programs/grants-higher-education/trio/upward-bound-program | program |  | g9-12 free
+Upward Bound Math-Science | U.S. Department of Education | https://www.ed.gov/grants-and-programs/grants-higher-education/trio/upward-bound-math-science-program | program | math,biology | g9-12 free
+Talent Search | U.S. Department of Education | https://www.ed.gov/grants-and-programs/grants-higher-education/trio/talent-search-program | program |  | g9-12 free
+GEAR UP | U.S. Department of Education | https://www.ed.gov/grants-and-programs/grants-higher-education/gaining-early-awareness-and-readiness-undergraduate-programs-gear-up | program |  | g9-12 free
+Bowdoin Insight | Bowdoin College | https://www.bowdoin.edu/admissions/visit/insight.html | program |  | g12 free
+Williams College Windows on Williams | Williams College | https://admission.williams.edu/visit/windows-on-williams/ | program |  | g12 free
+College Horizons | College Horizons | https://www.collegehorizons.org/ | program |  | g11-12
+LEAD Summer Business Institute | LEAD Program | https://www.leadprogram.org/ | program | business | g10-11
+Economics for Leaders | Foundation for Teaching Economics | https://www.fte.org/students/economics-for-leaders/ | program | business,policy | g10-11
+National Economics Challenge | Council for Economic Education | https://www.councilforeconed.org/national-economics-challenge/ | competition | business | g9-12 free
+NFTE World Series of Innovation | Network for Teaching Entrepreneurship | https://www.nfte.com/world-series-of-innovation/ | competition | business | g9-12 free online
+Diamond Challenge | University of Delaware Horn Entrepreneurship | https://diamondchallenge.org/ | competition | business | g9-12 free
+Blue Ocean Competition | Blue Ocean Competition | https://www.blueoceancompetition.org/ | competition | business | g9-12 free online

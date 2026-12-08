@@ -7,13 +7,28 @@
   "cleanUrls": true,
   "functions": {
     "api/index.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "server/catalog/catalog.json"
     }
   },
+  "crons": [
+    {
+      "path": "/api/cron/page-checks",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "0 14 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "/api?__path=:path*"
+    },
+    {
+      "source": "/s/:token",
+      "destination": "/api?__path=share-page/:token"
     },
     {
       "source": "/app/:path*",

@@ -1,0 +1,105 @@
+# National scholarships and recognition programs for high school students.
+# name | organization | official URL | type | interests | attributes
+
+Coca-Cola Scholars Program | Coca-Cola Scholars Foundation | https://www.coca-colascholarsfoundation.org/ | scholarship | service | g12 free
+QuestBridge National College Match | QuestBridge | https://www.questbridge.org/high-school-students/national-college-match | scholarship |  | g12 free
+QuestBridge College Prep Scholars | QuestBridge | https://www.questbridge.org/high-school-students/college-prep-scholars | program |  | g11 free
+Jack Kent Cooke College Scholarship Program | Jack Kent Cooke Foundation | https://www.jkcf.org/our-scholarships/college-scholarship-program/ | scholarship |  | g12 free
+The Gates Scholarship | The Gates Scholarship | https://www.thegatesscholarship.org/ | scholarship |  | g12 free
+Dell Scholars Program | Michael & Susan Dell Foundation | https://www.dellscholars.org/ | scholarship |  | g12 free
+Elks Most Valuable Student Scholarship | Elks National Foundation | https://www.elks.org/scholars/scholarships/mvs.cfm | scholarship |  | g12 free
+Elks Legacy Awards | Elks National Foundation | https://www.elks.org/scholars/scholarships/Legacy.cfm | scholarship |  | g12 free
+Burger King Scholars Program | Burger King Foundation | https://www.bkmclamorefoundation.org/ | scholarship |  | g12 free
+Horatio Alger National Scholarship | Horatio Alger Association | https://scholars.horatioalger.org/ | scholarship |  | g11-12 free
+Ron Brown Scholar Program | CAP Charitable Foundation | https://www.ronbrown.org/ | scholarship | service,policy | g12 free
+Hispanic Scholarship Fund | Hispanic Scholarship Fund | https://www.hsf.net/ | scholarship |  | g12 free
+UNCF Scholarships | UNCF | https://uncf.org/scholarships | scholarship |  | g12 free
+APIA Scholars | Asian & Pacific Islander American Scholarship Fund | https://apiascholars.org/ | scholarship |  | g12 free
+Cobell Scholarship | Indigenous Education, Inc. | https://cobellscholar.org/ | scholarship |  | g12 free
+American Indian College Fund Scholarships | American Indian College Fund | https://collegefund.org/students/scholarships/ | scholarship |  | g12 free
+Point Foundation Scholarships | Point Foundation | https://pointfoundation.org/ | scholarship |  | g12 free
+Jackie Robinson Foundation Scholarship | Jackie Robinson Foundation | https://jackierobinson.org/ | scholarship | service | g12 free
+Thurgood Marshall College Fund Scholarships | Thurgood Marshall College Fund | https://www.tmcf.org/ | scholarship |  | g12 free
+Live Más Scholarship | Taco Bell Foundation | https://www.tacobellfoundation.org/live-mas-scholarship/ | scholarship | arts | g9-12 free
+Coolidge Scholarship | Calvin Coolidge Presidential Foundation | https://coolidgescholars.org/ | scholarship | policy | g11 free
+Equitable Excellence Scholarship | Equitable Foundation | https://equitable.com/foundation/equitable-excellence-scholarship | scholarship | service | g12 free
+GE-Reagan Foundation Scholarship Program | Ronald Reagan Presidential Foundation | https://www.reaganfoundation.org/education/scholarship-programs/ge-reagan-foundation-scholarship-program/ | scholarship | service,policy | g12 free
+Amazon Future Engineer Scholarship | Amazon | https://www.amazonfutureengineer.com/scholarships | scholarship | computing | g12 free
+Dr Pepper Tuition Giveaway | Dr Pepper | https://www.drpeppertuition.com/ | scholarship |  | g12 free
+National Merit Scholarship Program | National Merit Scholarship Corporation | https://www.nationalmerit.org/ | scholarship |  | g11-12 free
+National Recognition Programs | College Board | https://pages.collegeboard.org/national-recognition-programs | award |  | g10-11 free
+Wendy's High School Heisman | Wendy's | https://www.wendyshighschoolheisman.com/ | award | service | g12 free
+U.S. Presidential Scholars Program | U.S. Department of Education | https://www.ed.gov/programs/psp/index.html | award |  | g12 free
+United States Senate Youth Program | William Randolph Hearst Foundation | https://ussenateyouth.org/ | scholarship | policy | g11-12 free
+Society of Women Engineers Scholarships | Society of Women Engineers | https://swe.org/scholarships/ | scholarship | engineering | g12 free
+SHPE Scholarships | Society of Hispanic Professional Engineers | https://shpe.org/engage/programs/scholarships/ | scholarship | engineering | g12 free
+NSBE Scholarships | National Society of Black Engineers | https://nsbe.org/scholarships/ | scholarship | engineering | g12 free
+American Legion Legacy Scholarship | The American Legion | https://www.legion.org/scholarships | scholarship |  | g12 free
+Scholarships for Military Children | Fisher House Foundation | https://militaryscholar.org/ | scholarship |  | g12 free
+ThanksUSA Scholarships | ThanksUSA | https://www.thanksusa.org/ | scholarship |  | g12 free
+Marine Corps Scholarship Foundation | Marine Corps Scholarship Foundation | https://www.mcsf.org/ | scholarship |  | g12 free
+Folds of Honor Scholarships | Folds of Honor | https://foldsofhonor.org/ | scholarship |  | g12 free
+Army ROTC Scholarships | U.S. Army | https://www.goarmy.com/careers-and-jobs/find-your-path/army-officers/rotc/scholarships | scholarship |  | g12 free
+Air Force ROTC Scholarships | U.S. Air Force | https://www.afrotc.com/scholarships/ | scholarship |  | g12 free
+Naval ROTC Scholarship | U.S. Navy | https://www.netc.navy.mil/NSTC/NROTC/ | scholarship |  | g12 free
+Hagan Scholarship | Hagan Scholarship Foundation | https://haganscholarships.org/ | scholarship |  | g12 free
+Stamps Scholars | Stamps Scholars | https://www.stampsscholars.org/ | scholarship |  | g12 free
+Cameron Impact Scholarship | Bryan Cameron Education Foundation | https://www.bryancameroneducationfoundation.org/ | scholarship | service | g12 free
+Carson Scholars | Carson Scholars Fund | https://carsonscholars.org/ | scholarship | service | g9-11 free
+The NHS Scholarship | National Honor Society | https://www.nhs.us/students/the-nhs-scholarship/ | scholarship | service | g12 free
+National Beta Club Scholarships | National Beta Club | https://www.betaclub.org/scholarships | scholarship |  | g12 free
+FFA Scholarships | National FFA Organization | https://www.ffa.org/participate/scholarships/ | scholarship | environment,business | g12 free
+DECA Scholarships | DECA Inc. | https://www.deca.org/high-school-programs/scholarships | scholarship | business | g12 free
+DAR Scholarships | Daughters of the American Revolution | https://www.dar.org/national-society/scholarships | scholarship |  | g12 free
+DAR Good Citizens | Daughters of the American Revolution | https://www.dar.org/national-society/education/dar-good-citizens | award | policy,service | g12 free
+Hispanic Heritage Youth Awards | Hispanic Heritage Foundation | https://hispanicheritage.org/ | award |  | g12 free
+LULAC National Scholarship Fund | LULAC | https://lulac.org/programs/education/scholarships/ | scholarship |  | g12 free
+JACL Scholarships | Japanese American Citizens League | https://jacl.org/scholarships | scholarship |  | g12 free
+NAACP ACT-SO | NAACP | https://naacp.org/find-resources/naacp-act-so | competition | arts,biology,writing,engineering | g9-12 free
+McDonald's HACER National Scholarship | McDonald's | https://www.mcdonalds.com/us/en-us/community/hacer.html | scholarship |  | g12 free
+RMHC U.S. Scholarships | Ronald McDonald House Charities | https://www.rmhc.org/rmhc-us-scholarships | scholarship |  | g12 free
+Union Plus Scholarship | Union Plus | https://www.unionplus.org/benefits/money/union-plus-scholarship | scholarship |  | g12 free
+The Posse Foundation | The Posse Foundation | https://www.possefoundation.org/ | scholarship |  | g12 free
+Leadership Enterprise for a Diverse America (LEDA) | LEDA | https://ledascholars.org/ | program |  | g11 free
+SEO Scholars | Sponsors for Educational Opportunity | https://www.seo-usa.org/scholars/ | program |  | g9 free st:NY,CA
+Summer Search | Summer Search | https://www.summersearch.org/ | program |  | g10 free
+College Possible | College Possible | https://collegepossible.org/ | program |  | g11-12 free
+Matriculate | Matriculate | https://matriculate.org/ | program |  | g12 free online
+CollegePoint | CollegePoint | https://www.collegepoint.info/ | program |  | g11-12 free online
+ScholarMatch | ScholarMatch | https://scholarmatch.org/ | program |  | g11-12 free st:CA
+Thrive Scholars | Thrive Scholars | https://thrivescholars.org/ | program |  | g11 free
+Bottom Line | Bottom Line | https://www.bottomline.org/ | program |  | g12 free st:MA,NY,IL
+Rise | Schmidt Futures and the Rhodes Trust | https://www.risefortheworld.org/ | scholarship | service | g9-12 free online
+Global Citizen Year | Global Citizen Year | https://www.globalcitizenyear.org/ | program | service | g12
+Edison Scholars Program | Edison International | https://www.edison.com/community/edison-scholars | scholarship | engineering | g12 free st:CA
+Ford Opportunity and Ford Scholars | The Ford Family Foundation | https://www.tfff.org/scholarships | scholarship |  | g12 free st:OR
+Davis-Putter Scholarship Fund | Davis-Putter Scholarship Fund | https://www.davisputter.org/ | scholarship | policy,service | g12 free
+Doodle for Google Scholarship | Google | https://doodles.google.com/d4g/ | scholarship | arts | g9-12 free
+VFW Voice of Democracy Scholarship | Veterans of Foreign Wars | https://www.vfw.org/community/youth-and-education/youth-scholarships | scholarship | writing | g9-12 free
+Courageous Persuaders | Courageous Persuaders | https://www.courageouspersuaders.com/ | competition | arts | g9-12 free
+AFSA National High School Essay Contest | American Foreign Service Association | https://afsa.org/essay-contest | competition | writing,policy | g9-12 free
+AFSA Academic and Art Merit Awards | American Foreign Service Association | https://afsa.org/scholar | scholarship |  | g12
+National Society of Professional Engineers Scholarships | NSPE | https://www.nspe.org/resources/students/scholarships | scholarship | engineering | g12
+American Chemical Society Scholars Program | American Chemical Society | https://www.acs.org/funding/scholarships/acsscholars.html | scholarship | biology | g12
+Society of Exploration Geophysicists Scholarships | SEG Foundation | https://seg.org/programs/student-programs/scholarships/ | scholarship | environment | g12
+American Meteorological Society Scholarships | American Meteorological Society | https://www.ametsoc.org/index.cfm/ams/education-careers/scholarships-and-fellowships/ | scholarship | environment | g12
+National Italian American Foundation Scholarships | NIAF | https://www.niaf.org/programs/scholarships/ | scholarship |  | g12
+Sons of Norway Scholarships | Sons of Norway Foundation | https://www.sofn.com/ | scholarship |  | g12
+Korean American Scholarship Foundation | KASF | https://www.kasf.org/ | scholarship |  | g12
+Asian Pacific Fund Scholarships | Asian Pacific Fund | https://asianpacificfund.org/ | scholarship |  | g12 st:CA
+Chicana/Latina Foundation Scholarships | Chicana/Latina Foundation | https://chicanalatina.org/ | scholarship |  | g12 st:CA
+Gen and Kelly Tanabe Scholarship | Gen and Kelly Tanabe | https://www.genkellyscholarship.com/ | scholarship |  | g9-12 free
+American Indian Science and Engineering Society Scholarships | AISES | https://www.aises.org/scholarships | scholarship | engineering,biology | g12
+Navajo Nation Scholarship | Navajo Nation Office of Scholarship & Financial Assistance | https://onnsfa.org/ | scholarship |  | g12
+Doyon Foundation Scholarships | Doyon Foundation | https://www.doyonfoundation.com/ | scholarship |  | g12 st:AK
+Hawaii Community Foundation Scholarships | Hawaii Community Foundation | https://www.hawaiicommunityfoundation.org/scholarships | scholarship |  | g12 st:HI
+Kamehameha Schools Scholarships | Kamehameha Schools | https://www.ksbe.edu/college/ | scholarship |  | g12 st:HI
+Oregon Community Foundation Scholarships | Oregon Community Foundation | https://oregoncf.org/grants-and-scholarships/scholarships/ | scholarship |  | g12 st:OR
+Arkansas Community Foundation Scholarships | Arkansas Community Foundation | https://www.arcf.org/ | scholarship |  | g12 st:AR
+Central Indiana Community Foundation Scholarships | CICF | https://www.cicf.org/ | scholarship |  | g12 st:IN
+Greater Kanawha Valley Foundation Scholarships | The Greater Kanawha Valley Foundation | https://tgkvf.org/ | scholarship |  | g12 st:WV
+Community Foundation for Greater Atlanta Scholarships | Community Foundation for Greater Atlanta | https://cfgreateratlanta.org/ | scholarship |  | g12 st:GA
+Chicago Scholars | Chicago Scholars | https://www.chicagoscholars.org/ | program |  | g11-12 free st:IL
+Boys & Girls Clubs of America Youth of the Year | Boys & Girls Clubs of America | https://www.bgca.org/ | award | service | g9-12 free
+4-H Youth in Action Awards | National 4-H Council | https://4-h.org/ | award | service,environment | g9-12 free
+Rotary Youth Leadership Awards (RYLA) | Rotary International | https://www.rotary.org/en/our-programs/rotary-youth-leadership-awards | program | service | g9-12

@@ -7,13 +7,17 @@ async function exportData(ctx) {
   const uid = ctx.user.id;
   const q = (sql) => ctx.db.query(sql, [uid]);
   const [user] = await ctx.db.query("select email, display_name, created_at, terms_accepted_at from app_users where id = $1", [uid]);
-  const [profile, captures, steps, questions, answers, shortlist, extensions] = await Promise.all([
+  const [profile, captures, steps, questions, answers, activities, recommenders, shares, emails, suggestions, extensions] = await Promise.all([
     q("select * from profiles where user_id = $1"),
     q("select *, deadline::text as deadline from captures where user_id = $1 order by created_at"),
     q("select *, due::text as due from capture_steps where user_id = $1 order by capture_id, position"),
     q("select * from capture_questions where user_id = $1 order by capture_id, position"),
     q("select * from answers where user_id = $1 order by created_at"),
-    q("select s.*, c.name as college_name from college_shortlist s join colleges c on c.id = s.college_id where s.user_id = $1"),
+    q("select * from activities where user_id = $1 order by kind, sort"),
+    q("select *, asked_on::text as asked_on, due::text as due from recommenders where user_id = $1 order by capture_id, created_at"),
+    q("select capture_id, opens, saves, created_at from share_links where user_id = $1"),
+    q("select kind, status, subject, created_at from email_log where user_id = $1 order by created_at desc limit 500"),
+    q("select url, name, note, status, created_at from catalog_suggestions where user_id = $1 order by created_at"),
     q("select label, created_at, last_used_at from extension_tokens where user_id = $1"),
   ]);
   const strip = (rows) => rows.map(({ user_id, ...rest }) => rest);
@@ -26,7 +30,11 @@ async function exportData(ctx) {
       checklist: strip(steps),
       questions: strip(questions),
       answerBank: strip(answers),
-      collegeShortlist: strip(shortlist),
+      activitiesList: strip(activities),
+      recommenders: strip(recommenders),
+      sharedLinks: strip(shares),
+      emailsSent: emails,
+      findMoreSuggestions: suggestions,
       connectedBrowsers: extensions,
     },
     null,
