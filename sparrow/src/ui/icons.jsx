@@ -3,7 +3,7 @@ import {
   Calendar, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleAlert, CircleCheck, Clock, Code, Compass, Copy, Cpu,
   Download, ExternalLink, FileText, FlaskConical, Gift, Globe, GraduationCap, GripVertical, HeartHandshake, History, House, Info,
   KeyRound, Kanban, Landmark, LayoutGrid, Leaf, Lightbulb, Link, List, ListChecks, LoaderCircle, Lock, LogOut, Mail, MapPin, Medal,
-  MessageSquare, Moon, Music, Palette, PartyPopper, PenTool, Pencil, Plus, Printer, RefreshCw, Rocket, Search, Send, Settings, Shield,
+  MessageSquare, Mic, Moon, Music, Palette, PartyPopper, PenTool, Pencil, Plus, Printer, RefreshCw, Rocket, Search, Send, Settings, Shield,
   SlidersHorizontal, Sparkles, Star, Stethoscope, Sun, Target, Telescope, Trash2, TriangleAlert, Trophy, Upload, User, Users, Wallet, WandSparkles, X,
 } from "lucide-preact";
 
@@ -16,7 +16,7 @@ const ICONS = {
   globe: Globe, "graduation-cap": GraduationCap, grip: GripVertical, "heart-handshake": HeartHandshake, history: History, house: House,
   info: Info, key: KeyRound, kanban: Kanban, landmark: Landmark, grid: LayoutGrid, leaf: Leaf, lightbulb: Lightbulb, link: Link, list: List,
   "list-checks": ListChecks, loader: LoaderCircle, lock: Lock, "log-out": LogOut, mail: Mail, "map-pin": MapPin, medal: Medal,
-  message: MessageSquare, moon: Moon, music: Music, palette: Palette, party: PartyPopper, "pen-tool": PenTool, pencil: Pencil, plus: Plus,
+  message: MessageSquare, mic: Mic, moon: Moon, music: Music, palette: Palette, party: PartyPopper, "pen-tool": PenTool, pencil: Pencil, plus: Plus,
   printer: Printer, refresh: RefreshCw, rocket: Rocket, search: Search, send: Send, settings: Settings, shield: Shield, sun: Sun,
   sliders: SlidersHorizontal, sparkles: Sparkles, star: Star, stethoscope: Stethoscope, target: Target, telescope: Telescope,
   trash: Trash2, warning: TriangleAlert, trophy: Trophy, upload: Upload, user: User, users: Users, wallet: Wallet, wand: WandSparkles, x: X, video: Clapperboard,

@@ -60,6 +60,20 @@ export async function startMockPublik() {
         picks: ops.map((o, i) => ({ index: o.index, url: i === 0 ? o.results[0]?.url ?? null : i === 1 ? "https://invented.example/apply" : null })),
       };
     }
+    if (system.includes("You are Sparrow's assistant")) {
+      const said = (user.conversation || []).filter((m) => m.role === "user").map((m) => m.content).join(" ");
+      if (/find/i.test(said) && !user.searchResults && !(user.linkedPages || []).some((p) => p.text)) return { reply: "Let me look.", search: "fixture research programs", opportunities: [], answers: [] };
+      const urls = [...(user.searchResults || []).map((r) => r.url), ...(user.linkedPages || []).flatMap((p) => (p.text || "").match(/https:\/\/[^\s,]+/g) || []), ...(said.match(/https?:\/\/[^\s)]+[^\s).,]/g) || [])];
+      return {
+        reply: "Here is what I found.",
+        search: null,
+        opportunities: [...urls.map((url) => ({ url, title: "Fixture", why: "fits" })), { url: "https://invented.example/program", title: "Made up", why: "x" }],
+        answers: [
+          { category: "activity", title: "Robotics captain", body: "I captain my robotics team.", quote: "I captain my school's robotics team" },
+          { category: "activity", title: "Invented", body: "I won gold.", quote: "words the student never wrote" },
+        ],
+      };
+    }
     if (system.includes("turn a high school student's resume")) {
       const t = user.resumeText || "";
       const line = t.split("\n").find((l) => /robotics/i.test(l)) || "";

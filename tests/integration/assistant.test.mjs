@@ -1,0 +1,52 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { startHarness } from "../support/harness.mjs";
+
+let h;
+before(async () => {
+  h = await startHarness();
+});
+after(() => h.close());
+
+const confirm = () => ({ requestId: crypto.randomUUID(), confirmed: true });
+const say = (content, extra = {}) => ({ messages: [{ role: "user", content }], ...extra, ...confirm() });
+
+test("Ask Sparrow needs confirmation, and only suggests links it was given and answers that quote the student", async () => {
+  const c = await h.client("chat@example.test").ready(h.provider);
+  assert.equal((await c.post("/api/assistant", { messages: [{ role: "user", content: "hi" }] })).status, 400, "no confirmation, no AI call");
+
+  h.pages.set("https://www.example.org/fixture-program", { ok: true, title: "Fixture Program", description: "", text: "A long enough fixture page about a summer research program for students. ".repeat(3) });
+  const r = await c.post("/api/assistant", say("Look at https://www.example.org/fixture-program. Also remember: I captain my school's robotics team."));
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.body.opportunities.map((o) => o.url), ["https://www.example.org/fixture-program"], "the invented link is dropped");
+  assert.deepEqual(r.body.answers.map((a) => a.title), ["Robotics captain"], "the answer without the student's words is dropped");
+  assert.equal(r.body.pages[0].ok, true);
+  const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1).user;
+  assert.match(sent.linkedPages[0].text, /summer research/);
+});
+
+test("Ask Sparrow searches once when asked to find opportunities, and suggests results", async () => {
+  const c = await h.client("finder@example.test").ready(h.provider);
+  const before = h.provider.calls.filter((x) => x.type === "search").length;
+  const r = await c.post("/api/assistant", say("Can you find research programs for me?"));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(h.provider.calls.filter((x) => x.type === "search").length, before + 1);
+  assert.equal(r.body.searched, "fixture research programs");
+  assert.ok(r.body.opportunities.some((o) => o.url === "https://www.example.org/fixture-program"));
+  assert.ok(r.body.opportunities.every((o) => !o.url.startsWith("javascript:") && !o.url.includes("invented")));
+});
+
+test("Google Sheets links are read as CSV; LinkedIn is explained, not fetched", async () => {
+  const { sheetCsvUrl } = await import("../../server/routes/assistant.mjs"); // after the harness sets publik up
+  assert.equal(sheetCsvUrl("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit#gid=42"), "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/export?format=csv&gid=42");
+  assert.equal(sheetCsvUrl("https://example.org/sheet"), null);
+  h.texts.set("https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/export?format=csv", "name,link\nFixture,https://www.example.org/fixture-program\n");
+  const c = await h.client("sheet@example.test").ready(h.provider);
+  const r = await c.post("/api/assistant", say("Here: https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit and https://www.linkedin.com/feed/"));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.pages[0].kind, "spreadsheet");
+  assert.equal(r.body.pages[0].ok, true);
+  assert.equal(r.body.pages[1].ok, false);
+  assert.match(r.body.pages[1].note, /LinkedIn/);
+  assert.ok(r.body.opportunities.some((o) => o.url === "https://www.example.org/fixture-program"), "links inside the sheet can be suggested");
+});

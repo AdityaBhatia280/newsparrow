@@ -4,6 +4,7 @@ import { session } from "./lib/store.js";
 import { ConfirmHost, Toasts } from "./ui/kit.jsx";
 import { TopBar } from "./ui/shell.jsx";
 import { Answers } from "./screens/answers.jsx";
+import { Assistant } from "./screens/assistant.jsx";
 import { LaunchScreen, PublikGate, SignIn, Splash, Unavailable } from "./screens/entry.jsx";
 import { ExtensionPage } from "./screens/extension.jsx";
 import { Clip, hasClip } from "./screens/clip.jsx";
@@ -18,6 +19,7 @@ const ROUTES = [
   ["/app", () => <Opportunities />],
   ["/app/o/:id", (p) => <Opportunity key={p.id} id={p.id} />],
   ["/app/answers", () => <Answers />],
+  ["/app/ask", () => <Assistant />],
   ["/app/extracurriculars", () => <Extracurriculars />],
   ["/app/clip", () => <Clip />],
   ["/app/extension", () => <ExtensionPage />],

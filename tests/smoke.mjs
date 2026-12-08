@@ -191,6 +191,16 @@ try {
   await shot("02f-demo-opportunity");
   await click('.tabs a[href="/app/answers"]');
   await wait(`document.querySelectorAll(".answer").length === 3`, "demo answers");
+  await click('.tabs a[href="/app/ask"]');
+  await wait(`!!document.querySelector("#assistant-input") && document.querySelectorAll(".assistant__starters .chip").length >= 3`, "Ask Sparrow");
+  await shot("02g-ask-empty");
+  await type("#assistant-input", "Find me research programs");
+  await click(".composer .consent input");
+  await click('.composer button[type="submit"]');
+  await wait(`document.querySelectorAll(".bubble--user").length === 1 && document.querySelectorAll(".bubble--assistant:not(.bubble--busy)").length === 1`, "Ask Sparrow answers");
+  assert.equal(await ev(`document.querySelector("#assistant-input").value`), "", "the composer clears after sending");
+  await shot("02h-ask-chat");
+  passed.push("Ask Sparrow: a chat page with files, talking and suggestions to save");
   assert.equal((await h.db.query("select count(*)::int as n from captures"))[0].n, capturesBefore, "the demo never writes to the server");
   await clickText(".demo-bar button", "Create your free account");
   await wait(`document.body.innerText.includes("Continue with Google")`, "leaving the demo goes to sign-in");

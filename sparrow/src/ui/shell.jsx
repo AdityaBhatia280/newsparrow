@@ -18,6 +18,7 @@ function leaveDemo() {
 const TABS = [
   ["Opportunities", "/app", "bookmark", (p) => p === "/app" || p.startsWith("/app/o/")],
   ["Answers", "/app/answers", "message", (p) => p.startsWith("/app/answers")],
+  ["Ask Sparrow", "/app/ask", "sparkles", (p) => p.startsWith("/app/ask")],
   ["Extracurriculars", "/app/extracurriculars", "compass", (p) => p.startsWith("/app/extracurriculars"), "Soon"],
 ];
 

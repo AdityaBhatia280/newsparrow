@@ -150,6 +150,15 @@ async function answer(method, path, body) {
   if (p === "/api/extension/connections") return { connections: [] };
   if (p.startsWith("/api/extension")) fail(400, "Create a free account to connect the extension. The demo can't save captures.");
 
+  if (p === "/api/assistant" && method === "POST")
+    return {
+      reply: "This is the demo, so Ask Sparrow gives a sample answer. With a free account, Sparrow reads your messages, files, links and shared Google Sheets, finds opportunities, and suggests what to save.",
+      opportunities: [],
+      answers: [],
+      pages: [],
+      searched: null,
+    };
+
   // Opportunities
   if (p === "/api/captures" && method === "GET") return { items: state.captures.map(summary) };
   if (p === "/api/captures/link" && method === "POST") {

@@ -1,7 +1,7 @@
-// Launch: not scheduled yet ("coming soon"). Until launch only the landing page and the demo are open; the server
-// refuses sign-in and the app to everyone but Sparrow's admins (SPARROW_ADMIN_EMAILS).
-// To open Sparrow, set LAUNCH_AT_ISO to an ISO time (e.g. "2026-12-20T23:00:00Z"), or set SPARROW_LAUNCH_AT on the server.
-export const LAUNCH_AT_ISO = null;
+// Launch: Sparrow opened to everyone on December 8, 2026. Before LAUNCH_AT_ISO only the landing page and the demo were open;
+// the server refused sign-in and the app to everyone but Sparrow's admins (SPARROW_ADMIN_EMAILS).
+// SPARROW_LAUNCH_AT (an ISO time, server only) overrides it; a future time closes the app again until then.
+export const LAUNCH_AT_ISO = "2026-12-08T00:00:00Z";
 
 /** The launch time in ms, or null while no date is set. */
 export function launchAt() {

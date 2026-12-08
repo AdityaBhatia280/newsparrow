@@ -8,7 +8,7 @@ import { createAuthHandler } from "./auth/google.mjs";
 import { defaultDb } from "./db/index.mjs";
 import { ensureUser, trackActive, useStore } from "./publik/publik.server.mjs";
 import { createPublikStore } from "./publik/store.mjs";
-import { safeFetchPage } from "./safe-fetch.mjs";
+import { createSafeRead, safeFetchPage } from "./safe-fetch.mjs";
 import { readVideo } from "./video.mjs";
 import { hashToken } from "./routes/extension.mjs";
 import routes from "./routes/index.mjs";
@@ -23,6 +23,8 @@ function compile(list) {
   });
 }
 
+const safeRead = createSafeRead();
+
 export function createApp(deps = {}) {
   const db = deps.db === undefined ? defaultDb() : deps.db;
   if (db) useStore(createPublikStore(db));
@@ -32,6 +34,8 @@ export function createApp(deps = {}) {
   const services = {
     fetchPage: deps.fetchPage || safeFetchPage,
     readVideo: deps.readVideo || readVideo,
+    // A published or shared Google Sheet as CSV, for the assistant.
+    readText: deps.readText || ((url) => safeRead(url, { maxBytes: 1_500_000, accept: /^text\/(csv|plain)\b/i })),
     now: deps.now || (() => new Date()),
     authConfig: deps.auth?.configuration || googleAuth,
   };
