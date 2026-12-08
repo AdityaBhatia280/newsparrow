@@ -60,3 +60,36 @@ test("the extension's helper drafts only for questions on the page and cites onl
   assert.deepEqual(r.body.drafts[0].usedAnswerIds, [saved.body.id], "unknown answer ids are dropped");
   assert.equal((await c.post("/api/extension/assist", { url: "https://x.example", messages: [{ role: "user", content: "hi" }], ...confirm() })).status, 200, "the signed-in site can use it too");
 });
+
+test("Fill this page: the extension gets the student's basics, and AI drafts only for the questions asked to be filled", async () => {
+  const c = await h.client("fill@example.test").ready(h.provider);
+  await c.patch("/api/profile", { firstName: "Maya", grade: 11, region: "TX" });
+  await c.post("/api/answers", { category: "challenge", title: "Hard semester", body: "I rebuilt my study plan after a rough semester." });
+  const ext = await connectExtension(h, c);
+  const basics = await ext.request("GET", "/api/extension/fill-profile");
+  assert.equal(basics.status, 200, basics.text);
+  assert.equal(basics.body.firstName, "Maya");
+  assert.equal(basics.body.email, "fill@example.test");
+  assert.equal(basics.body.grade, 11);
+  assert.equal(basics.body.state, "Texas");
+  assert.equal(basics.body.stateCode, "TX");
+  const now = new Date();
+  assert.equal(basics.body.gradYear, (now.getUTCMonth() >= 7 ? now.getUTCFullYear() + 1 : now.getUTCFullYear()) + 1, "an 11th grader graduates after next June");
+  assert.equal((await h.client("nobody@example.test").get("/api/extension/fill-profile")).status, 401, "not without signing in");
+
+  const r = await ext.request("POST", "/api/extension/assist", {
+    url: "https://apply.example.org/rsi",
+    title: "Apply",
+    pageText: "Application.",
+    questions: [
+      { index: 0, prompt: "Why research?" },
+      { index: 1, prompt: "Tell us about a challenge." },
+      { index: 2, prompt: "Anything else?" },
+    ],
+    fill: [1, 2, 7],
+    messages: [{ role: "user", content: "Fill this page for review." }],
+    ...confirm(),
+  });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.body.drafts.map((d) => d.index), [1, 2], "only the empty questions the student asked to fill, and only ones on the page");
+});

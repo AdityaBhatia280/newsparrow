@@ -27,6 +27,9 @@ const page = http.createServer((req, res) => {
     <form>
       <label for="n">First name</label><input id="n" autocomplete="given-name">
       <label for="e">Email address</label><input id="e" type="email">
+      <label for="st">State</label><select id="st"><option value="">Choose one</option><option value="CA">California</option><option value="TX">Texas</option></select>
+      <label for="g">Current grade</label><select id="g"><option value="">Choose one</option><option>10th grade</option><option>11th grade</option></select>
+      <label for="pe">Parent or guardian email</label><input id="pe" type="email">
       <label for="q1">What problem does your invention solve? (200 words)</label><textarea id="q1"></textarea>
       <div><p>Tell us about your team.</p><textarea maxlength="1500"></textarea></div>
     </form></main></body></html>`);
@@ -196,7 +199,27 @@ try {
   assert.ok((await ev("window.__typed")) >= 1, "the page sees it as typing");
   assert.equal(await ev("location.href"), pageUrl, "nothing was submitted");
 
+  // "Fill this page for review": fills only the empty boxes (profile basics, then AI drafts), marks them, and stops.
+  await c.patch("/api/profile", { firstName: "Maya", grade: 11, region: "TX" });
+  const report = await inWorld("window.__sparrowHelper.fill(true)");
+  assert.ok(Array.isArray(report), JSON.stringify(report));
+  assert.equal(await ev("document.getElementById('n').value"), "Maya", "first name from the profile");
+  assert.equal(await ev("document.getElementById('e').value"), "extension-e2e@example.test", "the student's own email");
+  assert.equal(await ev("document.getElementById('st').value"), "TX", "the state dropdown");
+  assert.equal(await ev("document.getElementById('g').value"), "11th grade", "the grade dropdown");
+  assert.equal(await ev("document.getElementById('pe').value"), "", "a parent's email is never filled");
+  assert.equal(await ev("document.getElementById('q1').value"), "My invention filters river water.", "what the student already wrote is kept");
+  assert.match(await ev("document.querySelector('textarea[maxlength]').value"), /^Fixture answer for: Tell us about your team/, "the empty question gets an AI draft");
+  assert.equal(await ev("document.querySelector('textarea[maxlength]').style.outlineStyle"), "dashed", "filled boxes are marked for review");
+  assert.ok(report.some((x) => x.status === "kept" && /invention/.test(x.prompt)), "the report says what it kept");
+  if (process.env.SPARROW_SHOTS) {
+    await sleep(600);
+    fs.writeFileSync(path.join(process.env.SPARROW_SHOTS, "ext-fill.png"), Buffer.from((await S("Page.captureScreenshot", { format: "png" })).data, "base64"));
+  }
+  assert.equal(await ev("location.href"), pageUrl, "and still nothing was submitted");
+
   console.log("PASS The application helper opens on request, drafts from the page's questions, reads saved answers, and Insert fills one box without submitting");
+  console.log("PASS Fill this page for review fills only empty boxes (profile basics and AI drafts), skips a parent's email, marks what it filled, and never submits");
   console.log("PASS The real extension loads, announces itself on Sparrow's site, and a double backslash captures the page with its questions");
   console.log("PASS Contact fields are skipped; a slow or single backslash, Ctrl+backslash and typing in a field don't trigger a capture");
 } finally {

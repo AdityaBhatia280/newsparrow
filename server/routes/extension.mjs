@@ -2,6 +2,7 @@
 // extension once; only its SHA-256 is stored. Tokens end when revoked, or when the person signs out everywhere.
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
+import { stateName } from "../../shared/taxonomy.mjs";
 import { redactAiText } from "../../shared/text.mjs";
 import { callModel } from "../ai/client.mjs";
 import { requirePlan } from "../ai/plan.mjs";
@@ -47,6 +48,30 @@ async function me(ctx) {
   return { name: p?.first_name || ctx.user.name || null, aiCapture: p?.settings?.aiCapture === true, captures: n };
 }
 
+/** The basics "Fill this page for review" puts into an application's name, email, grade and state boxes. */
+async function fillProfile(ctx) {
+  const [p] = await ctx.db.query("select first_name, grade, region from profiles where user_id = $1", [ctx.user.id]);
+  const full = String(ctx.user.name || "").trim();
+  const firstName = p?.first_name?.trim() || full.split(/\s+/)[0] || null;
+  const rest = full.split(/\s+/).slice(1).join(" ");
+  const lastName = rest && firstName && full.toLowerCase().startsWith(firstName.toLowerCase()) ? rest : null;
+  const grade = p?.grade ?? null;
+  const now = new Date();
+  // The school year ends in June: from August on, a senior graduates next calendar year.
+  const gradYear = grade ? (now.getUTCMonth() >= 7 ? now.getUTCFullYear() + 1 : now.getUTCFullYear()) + (12 - grade) : null;
+  const state = p?.region && p.region !== "INTL" ? p.region : null;
+  return {
+    firstName,
+    lastName,
+    fullName: lastName ? `${firstName} ${lastName}` : full || firstName,
+    email: ctx.user.email || null,
+    grade,
+    gradYear,
+    state: state ? stateName(state) : null,
+    stateCode: state,
+  };
+}
+
 /** The extension disconnects itself (for example, "Disconnect" in its popup). */
 async function forget(ctx) {
   const token = /^Bearer (\S+)$/.exec(String(ctx.req.headers.authorization || ""))?.[1];
@@ -71,7 +96,8 @@ Rules:
 - Drafts use only the student's saved answers and what they said in this conversation. Never invent experiences, people, numbers, awards or results. Where something is missing, leave a short bracketed note such as "[Add a specific example]".
 - Write drafts in the first person, in the student's voice, within the question's limit when one is given.
 - Write drafts only when the student asks for help with a question or asks you to draft; otherwise drafts is []. "index" must be one of the questions given. At most 10 drafts.
-- You can't click, submit or fill anything yourself. The student inserts a draft into the form with the Insert button, then reviews it and submits on their own.`;
+- When "fillPage" is given, the student pressed "Fill this page for review": write a draft for each question listed in fillPage.questions that their saved answers or the conversation can support (up to 30 drafts). Skip short factual boxes you have nothing for (school name, phone, address, ID numbers, recommender details): leave them out rather than guess. Keep the reply to one or two sentences saying what you drafted and what's left for them.
+- You can't click, submit or fill anything yourself. The student puts drafts into the form with Insert or "Fill this page for review", then reads everything and submits on their own.`;
 
 const assistBody = z.object({
   url: z.string().trim().max(2000),
@@ -79,6 +105,7 @@ const assistBody = z.object({
   pageText: z.string().max(60_000).default(""),
   questions: z.array(z.object({ index: z.number().int().min(0).max(99), prompt: z.string().max(700), limit: z.string().max(60).nullish() })).max(60).default([]),
   focus: z.number().int().min(0).max(99).nullish(),
+  fill: z.array(z.number().int().min(0).max(99)).max(60).nullish(),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(6000) })).min(1).max(24),
   requestId: z.uuid(),
   confirmed: z.literal(true),
@@ -97,15 +124,16 @@ async function assist(ctx) {
     page: { url: body.url, title: body.title, text: redactAiText(body.pageText).slice(0, 20_000) },
     questions: body.questions.map((q) => ({ index: q.index, prompt: q.prompt, limit: q.limit || null })),
     lookingAt: body.focus ?? null,
+    ...(body.fill ? { fillPage: { questions: body.fill } } : {}),
     conversation: body.messages.map((m) => ({ role: m.role, content: redactAiText(m.content) })),
     savedAnswers: answers.map((a) => ({ id: a.id, title: a.title, body: redactAiText(a.body).slice(0, 2000) })),
   };
-  const { data } = await callModel(ctx, { kind: "assist", requestId: body.requestId, tier: "balanced", system: ASSIST_SYSTEM, user, schema: assistOutput, maxTokens: 4000, temperature: 0.4 });
-  const indexes = new Set(body.questions.map((q) => q.index));
+  const { data } = await callModel(ctx, { kind: "assist", requestId: body.requestId, tier: "balanced", system: ASSIST_SYSTEM, user, schema: assistOutput, maxTokens: body.fill ? 9000 : 4000, temperature: 0.4 });
+  const indexes = new Set(body.fill ? body.fill.filter((i) => body.questions.some((q) => q.index === i)) : body.questions.map((q) => q.index));
   const ids = new Set(answers.map((a) => a.id));
   const drafts = (data.drafts || [])
     .filter((d) => indexes.has(d.index) && d.text.trim())
-    .slice(0, 10)
+    .slice(0, body.fill ? 30 : 10)
     .map((d) => ({ index: d.index, text: d.text.trim(), usedAnswerIds: (d.usedAnswerIds || []).filter((id) => ids.has(id)) }));
   return { reply: data.reply.trim() || (drafts.length ? "Here's a draft." : "I'm not sure. Try asking another way."), drafts };
 }
@@ -115,6 +143,7 @@ export default [
   { method: "GET", path: "/api/extension/connections", access: "app", handler: list },
   { method: "DELETE", path: "/api/extension/connections/:id", access: "app", handler: revoke },
   { method: "GET", path: "/api/extension/me", access: "app", token: true, handler: me },
+  { method: "GET", path: "/api/extension/fill-profile", access: "app", token: true, handler: fillProfile },
   { method: "POST", path: "/api/extension/assist", access: "app", token: true, handler: assist, limit: 120_000 },
   { method: "POST", path: "/api/extension/disconnect", access: "user", token: true, handler: forget },
 ];

@@ -37,7 +37,7 @@ async function render() {
     <p>Hi${name}. Save this page with its deadline and questions.</p>
     <button class="btn" id="save" type="button">Save this page</button>
     <button class="btn btn--soft" id="helper" type="button">Help me apply on this page</button>
-    <p class="muted">Lists the page's questions, your saved answers and AI drafts. You choose what goes in each box; Sparrow never submits. Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>A</kbd>.</p>
+    <p class="muted">Lists the page's questions with your saved answers and AI drafts, and can fill the empty boxes for you to review. Sparrow never submits. Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>A</kbd>.</p>
     <div class="card">
       <label class="switch"><span>Keyboard shortcut</span><input id="double" type="checkbox" ${s.doubleTap !== false ? "checked" : ""} /></label>
       <label class="switch"><span>Shortcut</span>

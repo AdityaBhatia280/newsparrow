@@ -113,6 +113,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         return capture(message.payload);
       case "sparrow:answers":
         return call("/api/answers");
+      case "sparrow:fill-profile":
+        return call("/api/extension/fill-profile");
       case "sparrow:assist":
         return call("/api/extension/assist", { method: "POST", body: { ...message.payload, confirmed: true, requestId: crypto.randomUUID() } }).then((r) =>
           r.ok || !r.error ? r : { ...r, error: { ...r.error } },

@@ -1,7 +1,9 @@
 // Sparrow's application helper: a panel on the right of an application page, opened only by the student (the toolbar
 // menu, Alt+Shift+A, or "Help me answer" after saving a page). It lists the page's questions, shows the student's saved
 // answers, drafts with AI from those answers when asked, and puts the text the student picks into the box they choose.
-// It never clicks buttons, never submits, and never fills a box on its own: each Insert is one press by the student.
+// "Fill this page for review" fills the page's empty boxes at once (profile basics, saved answers, AI drafts), marks each
+// one, and stops so the student reads them. It never clicks buttons, ticks boxes, uploads, pays or submits, never
+// overwrites what the student already typed, and fills nothing until the student presses Insert or Fill.
 (() => {
   if (window.__sparrowHelper) return;
 
@@ -10,18 +12,20 @@
   const words = (s) => (String(s || "").trim().match(/\S+/g) || []).length;
   const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-  /** Puts text into a form box the way typing would, so the page's own scripts notice. Never submits. */
-  function insertInto(el, text) {
+  /** Puts text into a form box (or picks a dropdown option) the way a person would, so the page's own scripts notice.
+   *  Never submits. `quiet` skips scrolling and the flash, for filling a whole page. */
+  function insertInto(el, text, { quiet = false } = {}) {
     if (!el?.isConnected) return false;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-    el.focus();
-    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
-      const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    if (!quiet) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT") {
+      const proto = { TEXTAREA: HTMLTextAreaElement, INPUT: HTMLInputElement, SELECT: HTMLSelectElement }[el.tagName].prototype;
+      if (!quiet) el.focus();
       Object.getOwnPropertyDescriptor(proto, "value").set.call(el, text);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
       // Rich-text boxes: select what's there and type over it.
+      el.focus({ preventScroll: quiet });
       const range = document.createRange();
       range.selectNodeContents(el);
       const sel = getSelection();
@@ -29,12 +33,60 @@
       sel.addRange(range);
       if (!document.execCommand("insertText", false, text)) el.textContent = text;
     }
-    const before = el.style.outline;
-    el.style.outline = "3px solid #2b7fff";
-    setTimeout(() => (el.style.outline = before), 1600);
+    if (!quiet) {
+      const before = el.style.outline;
+      el.style.outline = "3px solid #2b7fff";
+      setTimeout(() => (el.style.outline = before), 1600);
+    }
     return true;
   }
   const currentText = (el) => (el?.tagName === "TEXTAREA" || el?.tagName === "INPUT" ? el.value : el?.innerText || "").trim();
+  const isEmpty = (el) => (el.tagName === "SELECT" ? !el.value || el.selectedIndex <= 0 : !currentText(el));
+
+  // Boxes filled by "Fill this page" keep a dashed outline until the student types in them, undoes them, or closes Sparrow.
+  const marked = new Map(); // el → the outline it had
+  const mark = (el) => {
+    if (!marked.has(el)) marked.set(el, [el.style.outline, el.style.outlineOffset]);
+    el.style.outline = "2px dashed #2b7fff";
+    el.style.outlineOffset = "2px";
+  };
+  const unmark = (el) => {
+    if (!marked.has(el)) return;
+    [el.style.outline, el.style.outlineOffset] = marked.get(el);
+    marked.delete(el);
+  };
+  document.addEventListener("input", (e) => e.isTrusted && unmark(e.target), true);
+  document.addEventListener("change", (e) => e.isTrusted && e.target?.tagName === "SELECT" && unmark(e.target), true);
+
+  // What goes into a profile box, from the student's Sparrow profile. Null when Sparrow doesn't know it.
+  const CLASS_NAME = { 9: "freshman", 10: "sophomore", 11: "junior", 12: "senior" };
+  function profileValue(field, p) {
+    const { el, kind } = field;
+    if (el.tagName === "SELECT") {
+      const opts = [...el.options].filter((o) => !o.disabled && o.value !== "");
+      const low = (t) => String(t || "").trim().toLowerCase();
+      let hit;
+      if (kind === "state" && p.stateCode) hit = opts.find((o) => [o.text, o.value].some((t) => low(t) === low(p.state) || low(t) === low(p.stateCode)));
+      if (kind === "grade" && p.grade) {
+        const re = new RegExp(`\\b${p.grade}(th)?\\b|\\b${CLASS_NAME[p.grade]}\\b`, "i");
+        hit = opts.find((o) => re.test(o.text));
+      }
+      if (kind === "gradYear" && p.gradYear) hit = opts.find((o) => o.text.includes(String(p.gradYear)) || o.value === String(p.gradYear));
+      return hit ? { value: hit.value, shown: hit.text.trim() } : null;
+    }
+    const v = { email: p.email, firstName: p.firstName, lastName: p.lastName, fullName: p.fullName, grade: p.grade, gradYear: p.gradYear, state: p.state }[kind];
+    if (v == null || v === "") return null;
+    if (el.type === "number" && !/^\d+$/.test(String(v))) return null;
+    return { value: String(v), shown: String(v) };
+  }
+
+  // Whether a draft is longer than the question allows ("200 words", "1500 characters").
+  function overLimit(text, limit) {
+    const m = /^(\d[\d,]*) (words|characters)$/.exec(limit || "");
+    if (!m) return false;
+    const n = Number(m[1].replace(/,/g, ""));
+    return m[2] === "words" ? words(text) > n : text.length > n;
+  }
   const editable = (el) => !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|)$/i.test(el.getAttribute("type") || "")) || el.isContentEditable || el.getAttribute?.("role") === "textbox");
 
   let state = null; // the open panel
@@ -52,7 +104,11 @@
         <header><span class="mark">${BIRD}</span><strong>Sparrow</strong><span class="sub">Application helper</span>
           <button class="icon" data-min aria-label="Minimize">–</button><button class="icon" data-close aria-label="Close">×</button></header>
         <div class="body">
-          <p class="note">Pick a question, then insert a saved answer or an AI draft into its box. You review everything and submit it yourself; Sparrow never submits.</p>
+          <section class="fill">
+            <button class="btn wide" data-fill>Fill this page for review</button>
+            <p class="note">Fills the empty boxes with your profile, your saved answers and AI drafts, then stops so you can read each one. It never ticks boxes, uploads files, pays or submits. Or pick one question below and insert an answer.</p>
+            <div class="report" aria-live="polite" hidden></div>
+          </section>
           <section class="qs"></section>
           <section class="chat" aria-live="polite"></section>
         </div>
@@ -69,8 +125,11 @@
     const qsBox = $(".qs");
     const chatBox = $(".chat");
     const errBox = $(".err");
+    const reportBox = $(".report");
 
     const s = {
+      report: null, // what the last "Fill this page" did: [{ el, prompt, status, source, shown, prev, notes, over }]
+      filling: null, // a status line while filling
       fields: page.fields(), // [{ el, prompt, limit }]
       answers: null, // the answer bank, loaded once
       drafts: {}, // index → text
@@ -113,14 +172,18 @@
     }
 
     // Saved answers that look like they fit the question, best first.
-    const matches = (prompt) => {
+    const scored = (prompt) => {
       const q = new Set(norm(prompt).split(" ").filter((w) => w.length > 3));
       return (s.answers || [])
         .filter((a) => a.body?.trim())
-        .map((a) => ({ a, score: norm(a.title + " " + a.body.slice(0, 300)).split(" ").filter((w) => q.has(w)).length }))
-        .sort((x, y) => y.score - x.score)
-        .slice(0, 4)
-        .map((x) => x.a);
+        .map((a) => ({ a, score: new Set(norm(a.title + " " + a.body.slice(0, 300)).split(" ").filter((w) => q.has(w))).size }))
+        .sort((x, y) => y.score - x.score);
+    };
+    const matches = (prompt) => scored(prompt).slice(0, 4).map((x) => x.a);
+    // A saved answer close enough to use without AI: it shares at least three distinct words with the question.
+    const strongMatch = (prompt) => {
+      const [best] = scored(prompt);
+      return best && best.score >= 3 ? best.a : null;
     };
 
     function renderQuestions() {
@@ -161,17 +224,7 @@
       s.messages.push({ role: "user", content });
       s.busy = true;
       renderChat();
-      const r = await send({
-        type: "sparrow:assist",
-        payload: {
-          url: location.href.slice(0, 2000),
-          title: page.title(),
-          pageText: page.pageText(),
-          questions: s.fields.slice(0, 60).map((f, index) => ({ index, prompt: f.prompt.slice(0, 700), limit: f.limit })),
-          focus: focus ?? null,
-          messages: s.messages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 6000) })),
-        },
-      });
+      const r = await send({ type: "sparrow:assist", payload: payload(focus) });
       s.busy = false;
       if (!r?.ok) {
         s.messages.pop();
@@ -183,6 +236,150 @@
       if (r.data.drafts?.length) s.openIndex = r.data.drafts[0].index;
       renderChat();
       renderQuestions();
+    }
+
+    function payload(focus) {
+      return {
+        url: location.href.slice(0, 2000),
+        title: page.title(),
+        pageText: page.pageText(),
+        questions: s.fields.slice(0, 60).map((f, index) => ({ index, prompt: f.prompt.slice(0, 700), limit: f.limit })),
+        focus: focus ?? null,
+        messages: s.messages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 6000) })),
+      };
+    }
+
+    /** "Fill this page for review": fills only empty boxes, marks each, and reports what it did. Never submits. */
+    async function fill(useAi) {
+      if (s.filling || s.busy) return null;
+      error("");
+      s.filling = "Reading the page…";
+      renderReport();
+      s.fields = page.fields();
+      const profileFields = page.profileFields?.() || [];
+      const [answers, prof] = await Promise.all([loadAnswers(), send({ type: "sparrow:fill-profile" })]);
+      if (answers == null) {
+        s.filling = null;
+        renderReport();
+        return null;
+      }
+      const profile = prof?.ok ? prof.data : {};
+      const report = [];
+      const handled = new Set();
+
+      // 1. Name, email, grade, graduation year and state, from the student's Sparrow profile.
+      for (const f of profileFields) {
+        handled.add(f.el);
+        if (!isEmpty(f.el)) {
+          report.push({ el: f.el, prompt: f.prompt, status: "kept" });
+          continue;
+        }
+        const v = profileValue(f, profile);
+        if (!v) {
+          report.push({ el: f.el, prompt: f.prompt, status: "left", why: f.el.tagName === "SELECT" ? "No option matched your profile" : "Not in your Sparrow profile" });
+          continue;
+        }
+        const prev = f.el.value;
+        if (insertInto(f.el, v.value, { quiet: true })) {
+          mark(f.el);
+          report.push({ el: f.el, prompt: f.prompt, status: "filled", source: "Your profile", shown: v.shown, prev });
+        }
+      }
+
+      // 2. The questions: AI drafts from the saved answers (when the student allowed AI), or a close saved answer.
+      const qs = s.fields.map((f, index) => ({ ...f, index })).filter((f) => !handled.has(f.el));
+      const empty = qs.filter((f) => isEmpty(f.el));
+      for (const f of qs) if (!isEmpty(f.el)) report.push({ el: f.el, prompt: f.prompt, status: "kept" });
+      const texts = {};
+      const sources = {};
+      let aiFailed = false;
+      if (empty.length && useAi) {
+        s.filling = `Drafting ${empty.length} answer${empty.length === 1 ? "" : "s"} from your saved answers…`;
+        renderReport();
+        s.messages.push({ role: "user", content: "Fill this page for review: draft the empty questions from my saved answers." });
+        s.busy = true;
+        renderChat();
+        const r = await send({ type: "sparrow:assist", payload: { ...payload(null), fill: empty.map((f) => f.index) } });
+        s.busy = false;
+        if (!r?.ok) {
+          s.messages.pop();
+          aiFailed = true;
+          error(r?.error?.message || "The AI drafts didn't come back.", r?.error?.topUpUrl);
+        } else {
+          s.messages.push({ role: "assistant", content: r.data.reply });
+          for (const d of r.data.drafts || []) {
+            texts[d.index] = d.text;
+            const used = (s.answers || []).find((a) => d.usedAnswerIds?.includes(a.id));
+            sources[d.index] = used ? `AI draft from “${used.title}”` : "AI draft";
+          }
+        }
+        renderChat();
+      }
+      for (const f of empty) {
+        if (texts[f.index] == null) {
+          const saved = strongMatch(f.prompt);
+          if (saved) {
+            texts[f.index] = saved.body;
+            sources[f.index] = `Saved answer “${saved.title}”`;
+          }
+        }
+        const text = texts[f.index];
+        if (text == null) {
+          report.push({ el: f.el, prompt: f.prompt, status: "left", why: useAi && !aiFailed ? "Nothing in your saved answers fits" : "Check the AI box below to draft it" });
+          continue;
+        }
+        if (insertInto(f.el, text, { quiet: true })) {
+          mark(f.el);
+          s.drafts[f.index] = text;
+          report.push({ el: f.el, prompt: f.prompt, status: "filled", source: sources[f.index], shown: text, prev: "", notes: /\[[^\]]{3,}\]/.test(text), over: overLimit(text, f.limit) });
+        }
+      }
+
+      s.report = report;
+      s.filling = null;
+      renderReport();
+      renderQuestions();
+      $(".body").scrollTop = 0;
+      const first = report.find((x) => x.status === "filled");
+      first?.el.scrollIntoView({ block: "center", behavior: "smooth" });
+      return report.map(({ prompt, status, source }) => ({ prompt, status, source: source || null }));
+    }
+
+    function undo(item) {
+      if (item.status !== "filled" || !item.el.isConnected) return;
+      insertInto(item.el, item.prev ?? "", { quiet: true });
+      unmark(item.el);
+      item.status = "undone";
+    }
+
+    function renderReport() {
+      const fillBtn = $("[data-fill]");
+      fillBtn.disabled = !!s.filling;
+      fillBtn.textContent = s.filling ? "Filling…" : s.report ? "Fill empty boxes again" : "Fill this page for review";
+      if (s.filling) {
+        reportBox.hidden = false;
+        reportBox.innerHTML = `<p class="muted busy"><span class="spin"></span> ${esc(s.filling)}</p>`;
+        return;
+      }
+      if (!s.report) return void (reportBox.hidden = true);
+      const filled = s.report.filter((x) => x.status === "filled");
+      const left = s.report.filter((x) => x.status === "left");
+      const kept = s.report.filter((x) => x.status === "kept").length;
+      const row = (x) => {
+        const k = s.report.indexOf(x);
+        const flags = [x.notes ? `<span class="flag">Has [notes] for you to fill in</span>` : "", x.over ? `<span class="flag">Over the limit</span>` : ""].join("");
+        return `<div class="fr"><div class="fr__top"><span class="tag">${esc(x.source)}</span><button class="link" data-show="${k}">Show</button><button class="link" data-undo="${k}">Undo</button></div>
+          <p class="fr__q">${esc(x.prompt.slice(0, 120))}</p>${x.el.tagName === "SELECT" || x.shown.length < 60 ? `<p class="fr__v">${esc(x.shown)}</p>` : ""}${flags}</div>`;
+      };
+      reportBox.hidden = false;
+      reportBox.innerHTML = `
+        <p class="sum"><strong>${filled.length ? `Filled ${filled.length} box${filled.length === 1 ? "" : "es"}.` : "Nothing was filled."}</strong>
+          ${filled.length ? "They have a dashed blue outline on the page. Read each one, fix what's off, then submit it yourself." : ""}</p>
+        ${filled.map(row).join("")}
+        ${left.length ? `<p class="lbl">Left for you</p>${left.map((x) => `<div class="fr left"><button class="link" data-show="${s.report.indexOf(x)}">${esc(x.prompt.slice(0, 120))}</button><span class="muted">${esc(x.why)}</span></div>`).join("")}` : ""}
+        ${kept ? `<p class="muted">Kept ${kept} box${kept === 1 ? "" : "es"} you'd already filled in.</p>` : ""}
+        <p class="muted">Sparrow didn't tick any boxes, upload anything or submit.</p>
+        ${filled.length ? `<button class="ghost" data-undo-all>Undo all</button>` : ""}`;
     }
 
     function doInsert(i) {
@@ -218,6 +415,26 @@
         if (a) s.drafts[Number(t.dataset.use)] = a.body;
         return renderQuestions();
       }
+      if (t.matches("[data-fill]")) return fill($(".ok-ai").checked);
+      if (t.dataset.show != null) {
+        const el = s.report?.[Number(t.dataset.show)]?.el;
+        if (el?.isConnected) {
+          el.scrollIntoView({ block: "center", behavior: "smooth" });
+          el.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (t.dataset.undo != null) {
+        const item = s.report?.[Number(t.dataset.undo)];
+        if (item) undo(item);
+        if (item) s.report.splice(s.report.indexOf(item), 1);
+        return renderReport();
+      }
+      if (t.matches("[data-undo-all]")) {
+        for (const item of s.report || []) undo(item);
+        s.report = null;
+        return renderReport();
+      }
       if (t.dataset.ai != null) return ask(`Help me answer question ${Number(t.dataset.ai) + 1}.`, Number(t.dataset.ai));
       if (t.dataset.insert != null) return doInsert(Number(t.dataset.insert));
       if (t.dataset.copy != null) {
@@ -249,17 +466,20 @@
 
     function close() {
       document.removeEventListener("focusin", onFocus, true);
+      for (const el of [...marked.keys()]) unmark(el);
       host.remove();
       state = null;
     }
 
+    s.fill = fill;
     renderQuestions();
     renderChat();
     loadAnswers().then(renderQuestions);
     return s;
   }
 
-  window.__sparrowHelper = { open, insertInto };
+  // Visible only to the extension's own scripts (and its tests), never to the page.
+  window.__sparrowHelper = { open, insertInto, fill: (useAi) => state?.fill(useAi) ?? null };
 
   const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 30 33 58 10 44 40 22 52 27 37Z" fill="currentColor"/><path d="M30 33 44 40 58 10Z" fill="currentColor" opacity=".55"/></svg>';
   const CSS = `
@@ -315,6 +535,21 @@
     .fab { position: fixed; right: 18px; bottom: 18px; width: 52px; height: 52px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
       background: linear-gradient(160deg, #1f6bff, #2b7fff 60%, #8fe1ff); box-shadow: 0 14px 30px -10px rgba(2,10,50,.6), 0 0 0 1px rgba(255,255,255,.4); }
     .fab svg { width: 26px; height: 26px; }
+    .fill { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); }
+    .wide { width: 100%; min-height: 40px; font-size: 14px; }
+    .btn:disabled { opacity: .7; cursor: progress; }
+    .report { display: grid; gap: 8px; }
+    .sum { margin: 0; font-size: 13px; }
+    .fr { padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.18); display: grid; gap: 3px; }
+    .fr.left { background: rgba(255,200,97,.1); border: 1px solid rgba(255,200,97,.3); }
+    .fr__top { display: flex; gap: 10px; align-items: center; }
+    .fr__top .tag { flex: 1; }
+    .tag { font-size: 11px; font-weight: 700; color: #8fd0ff; }
+    .fr__q { margin: 0; font-size: 12.5px; color: rgba(232,240,255,.9); }
+    .fr__v { margin: 0; font-size: 12.5px; font-weight: 600; }
+    .flag { font-size: 11.5px; color: #ffd88a; }
+    .link { border: 0; background: none; padding: 0; color: #fff; font: 600 12px system-ui, sans-serif; text-decoration: underline; cursor: pointer; text-align: left; }
+    .busy.muted { display: flex; }
     @keyframes in { from { opacity: 0; transform: translateX(24px); } }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sparrow: save and answer opportunities",
   "short_name": "Sparrow",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Save any program, competition or scholarship page with a double-tap of backslash, then answer its questions from your own saved answers.",
   "homepage_url": "https://www.sparrow.college/",
   "icons": {

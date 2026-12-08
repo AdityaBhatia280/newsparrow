@@ -137,11 +137,12 @@
     if (legend) return clip(legend.innerText, 700);
     // The nearest text just before the field, within a few levels.
     let node = el;
-    for (let depth = 0; depth < 4 && node; depth++) {
+    for (let depth = 0; depth < 4 && node && node !== document.body; depth++) {
       let prev = node.previousElementSibling;
       while (prev) {
         const t = clip(prev.innerText, 700);
-        if (t.length > 6 && !prev.matches("input, textarea, select, button")) return t;
+        // A block that holds its own form boxes (a whole form or section) is not this box's label.
+        if (t.length > 6 && !prev.matches("input, textarea, select, button") && !prev.querySelector("input, textarea, select, [contenteditable]")) return t;
         prev = prev.previousElementSibling;
       }
       node = node.parentElement;
@@ -174,6 +175,34 @@
     }
     return out;
   }
+  // The basic boxes "Fill this page for review" can fill from the student's profile. Text boxes and dropdowns only:
+  // never checkboxes, radio buttons, files or passwords.
+  const PROFILE_KINDS = [
+    ["email", (ac, l, type) => ac === "email" || type === "email" || /\be ?mail\b/.test(l)],
+    ["firstName", (ac, l) => ac === "given-name" || /\b(first|given|preferred) name\b/.test(l)],
+    ["lastName", (ac, l) => ac === "family-name" || /\b(last|family|sur) ?name\b/.test(l)],
+    ["gradYear", (ac, l) => /graduat\w* (year|class|date)|\bclass of\b|year of graduation|high school graduation/.test(l)],
+    ["grade", (ac, l) => /^(current |your |student'?s? )?grade( level)?\b|\bgrade level\b|year in (high )?school|current grade/.test(l)],
+    ["state", (ac, l) => ac === "address-level1" || /^(home |your )?state\b|state of residence|state ?\/ ?province/.test(l)],
+    ["fullName", (ac, l) => ac === "name" || /^(full |legal |your |student'?s? |applicant'?s? )?name\b/.test(l)],
+  ];
+  function profileFields() {
+    const out = [];
+    for (const el of document.querySelectorAll("input, select")) {
+      if (out.length >= 30) break;
+      if (el.closest("#sparrow-capture-root, #sparrow-helper-root") || el.disabled || el.readOnly || !visible(el)) continue;
+      const type = (el.getAttribute("type") || "text").toLowerCase();
+      if (el.tagName === "INPUT" && !["text", "email", "number"].includes(type)) continue;
+      const ac = (el.getAttribute("autocomplete") || "").toLowerCase().split(/\s+/).pop();
+      const label = clip([labelFor(el), el.getAttribute("name"), el.id].filter(Boolean).join(" ").replace(/[_-]+/g, " "), 200).toLowerCase();
+      if (!ac && label.length > 120) continue; // a long label is a question, not a name or email box
+      // Someone else's details (a parent's email, a teacher's name) are never the student's to fill in.
+      if (/parent|guardian|mother|father|recommend|teacher|counselor|mentor|referen|emergency|contact person|sibling/.test(label)) continue;
+      const kind = PROFILE_KINDS.find(([, test]) => test(ac, label, type))?.[0];
+      if (kind) out.push({ el, kind, prompt: clip(labelFor(el), 120) || kind });
+    }
+    return out;
+  }
   const questions = () => questionFields().map(({ prompt, limit }) => ({ prompt, limit }));
   // Visible only to this extension's own scripts (the content-script world), never to the page.
   window.__sparrowOpenHelper = () => openHelper();
@@ -183,6 +212,7 @@
     document.getElementById("sparrow-capture-root")?.remove();
     window.__sparrowHelper.open({
       fields: questionFields,
+      profileFields,
       pageText: () => pageText().slice(0, 20_000),
       title: () => clip(document.title || document.querySelector("h1")?.innerText, 300),
     });
