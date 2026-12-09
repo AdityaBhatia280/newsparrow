@@ -29,6 +29,32 @@ function load() {
   return [];
 }
 
+// The conversation and the request in flight live here, outside the screen, so going to another page while Sparrow
+// is thinking doesn't lose the reply: it lands here and shows when the student comes back. A reload or closed tab
+// does lose it (nothing is kept on the server), so a conversation that ends on an unanswered message says so.
+let thread = null; // { email, items, busy, failed: { error, text, files } | null, lost }
+const watchers = new Set();
+const warnOnLeave = (e) => (e.preventDefault(), (e.returnValue = ""));
+
+function getThread() {
+  const email = session.value?.user?.email;
+  if (!thread || thread.email !== email) {
+    const items = load();
+    thread = { email, items, busy: false, failed: null, lost: items.at(-1)?.role === "user" };
+  }
+  return thread;
+}
+
+function setThread(change) {
+  const was = thread.busy;
+  thread = { ...thread, ...change };
+  try {
+    sessionStorage.setItem(STORE, JSON.stringify({ email: thread.email, items: thread.items.slice(-40) }));
+  } catch {}
+  if (thread.busy !== was) (thread.busy ? addEventListener : removeEventListener)("beforeunload", warnOnLeave);
+  for (const fn of watchers) fn(thread);
+}
+
 async function readFile(file) {
   const name = file.name.toLowerCase();
   if (/\.(csv|tsv|txt|md|json)$/.test(name) || file.type.startsWith("text/")) {
@@ -90,12 +116,13 @@ function NeedsPlan({ topUpUrl }) {
 }
 
 function Chat({ onNeedsPlan }) {
-  const [items, setItems] = useState(load); // { role, content, files?, result? }
+  const [t, setT] = useState(getThread);
+  const { items, busy, failed, lost } = t; // items: { role, content, files?, result? }
+  const setItems = (change) => setThread({ items: typeof change === "function" ? change(thread.items) : change, lost: false });
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState([]); // { name, text }
   const [fileError, setFileError] = useState("");
   const [consent, setConsent] = useState(() => sessionStorage.getItem(STORE + ".consent") === "1");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(() => localStorage.getItem(STORE + ".speak") === "1");
@@ -104,11 +131,19 @@ function Chat({ onNeedsPlan }) {
   const input = useRef(null);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(STORE, JSON.stringify({ email: session.value?.user?.email, items: items.slice(-40) }));
-    } catch {}
-    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [items, busy]);
+    watchers.add(setT);
+    setT(thread);
+    return () => watchers.delete(setT);
+  }, []);
+  // A request that failed while the student was on another page: give back their message, files and the error.
+  useEffect(() => {
+    if (!failed) return;
+    setDraft(failed.text);
+    setFiles(failed.files);
+    setError(failed.error);
+    setThread({ failed: null });
+  }, [failed]);
+  useEffect(() => end.current?.scrollIntoView({ block: "end", behavior: "smooth" }), [items, busy]);
   useEffect(() => sessionStorage.setItem(STORE + ".consent", consent ? "1" : "0"), [consent]);
   useEffect(() => localStorage.setItem(STORE + ".speak", speak ? "1" : "0"), [speak]);
   useEffect(() => () => (recognizer.current?.abort(), window.speechSynthesis?.cancel()), []);
@@ -161,9 +196,9 @@ function Chat({ onNeedsPlan }) {
     if (!consent) return setError({ message: "Check the box below to send your message to AI." });
     recognizer.current?.stop();
     const content = text || "Here are my files.";
-    const next = [...items, { role: "user", content, files: files.map((f) => f.name) }];
-    setItems(next);
-    setBusy(true);
+    const base = thread.items;
+    const next = [...base, { role: "user", content, files: files.map((f) => f.name) }];
+    setThread({ items: next, busy: true, failed: null, lost: false });
     setError(null);
     const sentFiles = files;
     setDraft("");
@@ -175,19 +210,23 @@ function Chat({ onNeedsPlan }) {
         requestId: uuid(),
         confirmed: true,
       });
-      setItems((list) => [...list, { role: "assistant", content: r.reply, result: r }]);
-      say(r.reply);
+      setThread({ items: [...thread.items, { role: "assistant", content: r.reply, result: r }], busy: false });
+      if (watchers.size) say(r.reply);
     } catch (e) {
-      if (e.code === "needs_plan" && onNeedsPlan) return onNeedsPlan({ topUpUrl: e.topUpUrl });
-      // Keep the message and files, so nothing is lost.
-      setItems(items);
-      setDraft(text);
-      setFiles(sentFiles);
-      setError(e);
+      // Keep the message and files, so nothing is lost (handed back by the effect above, now or on return).
+      setThread({ items: base, busy: false, failed: { error: e, text, files: sentFiles } });
+      if (e.code === "needs_plan" && onNeedsPlan) onNeedsPlan({ topUpUrl: e.topUpUrl });
     } finally {
-      setBusy(false);
       input.current?.focus();
     }
+  };
+
+  // The last message never got its reply (the page was reloaded or closed while Sparrow was thinking).
+  const retryLost = () => {
+    const last = items.at(-1);
+    setThread({ items: items.slice(0, -1), lost: false });
+    setDraft(last.content);
+    input.current?.focus();
   };
 
   const update = (index, change) => setItems((list) => list.map((m, i) => (i === index ? { ...m, result: change(m.result) } : m)));
@@ -208,7 +247,7 @@ function Chat({ onNeedsPlan }) {
             </button>
           )}
           {items.length > 0 && (
-            <button type="button" class="chip" onClick={() => (setItems([]), setError(null))}>
+            <button type="button" class="chip" disabled={busy} onClick={() => (setItems([]), setError(null))}>
               <Icon name="refresh" size={15} /> New chat
             </button>
           )}
@@ -235,7 +274,15 @@ function Chat({ onNeedsPlan }) {
         ))}
         {busy && (
           <div class="bubble bubble--assistant bubble--busy" role="status">
-            <Icon name="loader" class="spin" size={16} /> Sparrow is thinking…
+            <Icon name="loader" class="spin" size={16} /> Sparrow is thinking… You can go to other pages; the reply will be here when you come back.
+          </div>
+        )}
+        {lost && !busy && (
+          <div class="bubble bubble--assistant" role="status">
+            <p>Sparrow's reply to this didn't arrive: the page was reloaded or closed before it finished. It may still have used part of your publik allowance.</p>
+            <Button variant="secondary" icon="refresh" onClick={retryLost}>
+              Put it back in the box
+            </Button>
           </div>
         )}
         <div ref={end} />
@@ -345,6 +392,16 @@ function Bubble({ message, onChange }) {
           {r.opportunities.filter((o) => !o.saved).length > 1 && <SaveAll items={r.opportunities} onChange={onChange} />}
         </div>
       )}
+      {r?.named?.length > 0 && (
+        <div class="suggest">
+          <p class="suggest__label">From what you pasted</p>
+          <p class="small">Add finds each one's official site by its name and reads it, using part of your publik allowance. What you pasted is kept as a note, not as its deadline.</p>
+          {r.named.map((n, i) => (
+            <AddNamed key={n.name} item={n} onAdded={(added) => onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, ...added } : x)) }))} />
+          ))}
+          {r.named.filter((n) => !n.saved && !n.skipped).length > 1 && <AddAllNamed items={r.named} onChange={onChange} />}
+        </div>
+      )}
       {r?.answers?.length > 0 && (
         <div class="suggest">
           <p class="suggest__label">For your answer bank</p>
@@ -431,6 +488,103 @@ function SaveAll({ items, onChange }) {
     >
       Save all
     </Button>
+  );
+}
+
+// An opportunity the student pasted without a link: Sparrow looks up its official site by name, then reads it.
+async function addNamed(item) {
+  const r = await api.post("/api/captures/posts/add", {
+    name: item.name,
+    organization: item.organization || null,
+    quote: item.quote || null,
+    read: true,
+    from: "chat",
+    requestId: uuid(),
+    confirmed: true,
+  });
+  return r.added ? { saved: true, id: r.item.id } : { skipped: r.reason };
+}
+
+// Stop adding the rest on errors that will repeat: no credit, rate limit, publik sign-in, or a request already sent.
+const STOP = (e) => [402, 409, 428, 429].includes(e?.status);
+
+function AddNamed({ item, onAdded }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  return (
+    <div class="suggest__item">
+      <div class="suggest__text">
+        <span class="suggest__title">{item.name}</span>
+        {item.organization && <span class="small">{item.organization}</span>}
+        {item.skipped && <span class="small suggest__error">{item.skipped}</span>}
+        {error && <span class="small suggest__error">{error.message}</span>}
+      </div>
+      {item.saved ? (
+        item.id ? (
+          <a class="btn btn--quiet btn--sm" href={`/app/o/${item.id}`}>
+            <Icon name="bookmark-check" size={15} /> Open
+          </a>
+        ) : (
+          <span class="tag">Saved</span>
+        )
+      ) : (
+        <Button
+          size="sm"
+          variant="quiet"
+          icon="plus"
+          loading={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              onAdded(await addNamed(item));
+            } catch (e) {
+              setError(e);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {item.skipped ? "Try again" : "Add"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function AddAllNamed({ items, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  return (
+    <>
+      {error && <p class="small suggest__error">{error.message}</p>}
+      <Button
+        size="sm"
+        variant="secondary"
+        icon="plus"
+        loading={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          for (const [i, n] of items.entries()) {
+            if (n.saved || n.skipped) continue;
+            try {
+              const added = await addNamed(n);
+              onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, ...added } : x)) }));
+            } catch (e) {
+              if (STOP(e)) {
+                setError(e);
+                break;
+              }
+              onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, skipped: e.message } : x)) }));
+            }
+          }
+          setBusy(false);
+        }}
+      >
+        Add all
+      </Button>
+    </>
   );
 }
 

@@ -51,6 +51,28 @@ test("Google Sheets links are read as CSV; LinkedIn is explained, not fetched", 
   assert.ok(r.body.opportunities.some((o) => o.url === "https://www.example.org/fixture-program"), "links inside the sheet can be suggested");
 });
 
+test("Ask Sparrow lists opportunities pasted without links, by name only from the student's words, and Add saves one", async () => {
+  const c = await h.client("pasted@example.test").ready(h.provider);
+  const pasted = "Add these. Pixel Forge Mega Jam: Open to anyone interested in making games. Due 2026-12-08. Cosmo Hacks: two divisions.";
+  const r = await c.post("/api/assistant", say(pasted));
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.body.named.map((n) => n.name), ["Pixel Forge Mega Jam", "Cosmo Hacks"], "duplicates and names the student never wrote are dropped");
+  assert.equal(r.body.named[0].quote, "Open to anyone interested in making games.");
+  assert.equal(r.body.named[1].quote, null, "a quote that isn't the student's words is dropped");
+  assert.equal(r.body.named[1].organization, null, "an organization the student didn't write is dropped");
+  assert.equal(r.body.named[0].saved, false);
+
+  const add = await c.post("/api/captures/posts/add", { name: "Pixel Forge Mega Jam", organization: "Pixel Forge", quote: r.body.named[0].quote, read: false, from: "chat", ...confirm() });
+  assert.equal(add.status, 200, add.text);
+  assert.equal(add.body.found, "search", "the official site is found by name");
+  const detail = (await c.get(`/api/captures/${add.body.item.id}`)).body;
+  assert.match(detail.note, /^From what you pasted in Ask Sparrow: “Open to anyone interested in making games\.”/);
+  assert.notEqual(detail.deadline, "2026-12-08", "a pasted date never becomes the deadline");
+
+  const again = await c.post("/api/assistant", say(pasted));
+  assert.equal(again.body.named.find((n) => n.name === "Pixel Forge Mega Jam").saved, true, "already saved ones say so");
+});
+
 test("without a publik plan, Ask Sparrow refuses before any AI call", async () => {
   const c = await h.client("noplan@example.test").ready(h.provider);
   h.provider.setPlan("none");

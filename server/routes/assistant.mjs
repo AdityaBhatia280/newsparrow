@@ -5,6 +5,7 @@
 // suggested answer must quote the student's own words.
 import { z } from "zod";
 import { CATEGORY_IDS } from "../../shared/answers.mjs";
+import { normalizeForMatch } from "../../shared/text.mjs";
 
 import { callModel, webSearch } from "../ai/client.mjs";
 import { parseWith } from "../http.mjs";
@@ -24,11 +25,13 @@ Answer as JSON only:
   "reply": "your answer to the student, plain text, friendly and concise, short paragraphs or simple '- ' lists",
   "search": "a web search query, or null",
   "opportunities": [{ "url": "...", "title": "...", "why": "one short line" }],
+  "named": [{ "name": "...", "organization": "..." or null, "quote": "..." }],
   "answers": [{ "category": "...", "title": "...", "body": "...", "quote": "..." }]
 }
 
 Rules:
 - "opportunities": opportunity pages worth saving to Sparrow. Use only URLs that appear exactly in the messages, files, pages, spreadsheets or search results you were given. Never make up a URL. Prefer each program's own official page. At most 10.
+- "named": specific, named opportunities (programs, competitions, research, internships, scholarships, hackathons, jams) that the student pasted or wrote about without a link to them, when they want to save them or ask what to do with them. Sparrow finds each one's official site by its name when the student presses Add. "name" is the opportunity's name as their text gives it; "organization" who runs it, if their text says; "quote" the exact words from their message or file about it, copied word for word, at most two sentences. Leave out ones they already saved and ones you listed in "opportunities". At most 25, in the order they appear. Don't repeat their deadlines or other details in "reply" as facts; Sparrow reads each official page when it's added.
 - "answers": reusable facts about the student for their answer bank (activities, awards, skills, experiences, goals), only from what the student wrote or attached about themselves (for example their resume). "quote" must be copied exactly from that text. "body" is in the student's first person and adds nothing they didn't say. category is one of: ${CATEGORY_IDS.join(", ")}. At most 12. Only when the student shares something about themselves or asks you to remember it.
 - "search": only when the student asks you to find opportunities and you have no pages or results to work from yet. Write a focused query (for example "summer research programs for high school students biology 2027"). Otherwise null.
 - Never invent opportunity facts (deadlines, costs, eligibility). If you don't know, say so and suggest saving the page so Sparrow can read it.
@@ -48,6 +51,7 @@ const output = z.object({
   search: z.string().max(300).nullish(),
   opportunities: z.array(z.object({ url: z.string().max(2000), title: z.string().max(200).nullish(), why: z.string().max(300).nullish() })).max(20).nullish(),
   answers: z.array(z.object({ category: z.string().max(40), title: z.string().max(160), body: z.string().max(4000), quote: z.string().max(2000) })).max(20).nullish(),
+  named: z.array(z.object({ name: z.string().max(200), organization: z.string().max(200).nullish(), quote: z.string().max(1000).nullish() })).max(30).nullish(),
 });
 
 /** A Google Sheets link → its CSV export (works when the sheet is shared "anyone with the link" or published). */
@@ -125,7 +129,7 @@ async function chat(ctx) {
   const today = ctx.services.now().toISOString().slice(0, 10);
   const user = { ...(await context(ctx)), conversation: messages, attachedFiles: files, linkedPages: pages };
 
-  let { data } = await callModel(ctx, { kind: "assistant", requestId: input.requestId, tier: "balanced", system: SYSTEM(today), user, schema: output, maxTokens: 3000, temperature: 0.4 });
+  let { data } = await callModel(ctx, { kind: "assistant", requestId: input.requestId, tier: "balanced", system: SYSTEM(today), user, schema: output, maxTokens: 4000, temperature: 0.4 });
   let results = [];
   let searched = null;
   // One web search per message at most, then a second answer that can use the results.
@@ -161,10 +165,27 @@ async function chat(ctx) {
     .slice(0, 12)
     .map(({ category, title, body }) => ({ category, title: title.trim(), body: body.trim() }));
 
+  // Opportunities the student named without a link: kept only when the name (and quote) are in their own words.
+  const ownText = normalizeForMatch([...messages.filter((m) => m.role === "user").map((m) => m.content), ...files.map((f) => f.text)].join("\n"));
+  const mine = await ctx.db.query("select id, title, post_name from captures where user_id = $1", [ctx.user.id]);
+  const linked = new Set(opportunities.map((o) => normalizeForMatch(o.title)));
+  const named = [];
+  for (const n of data.named || []) {
+    const name = n.name.trim().slice(0, 140);
+    const key = normalizeForMatch(name);
+    if (key.length < 2 || !ownText.includes(key) || linked.has(key) || named.some((x) => normalizeForMatch(x.name) === key)) continue;
+    const quote = n.quote && ownText.includes(normalizeForMatch(n.quote)) ? n.quote.trim().slice(0, 400) : null;
+    const organization = n.organization?.trim() && ownText.includes(normalizeForMatch(n.organization)) ? n.organization.trim().slice(0, 120) : null;
+    const existing = mine.find((c) => normalizeForMatch(c.title) === key || (c.post_name && normalizeForMatch(c.post_name) === key));
+    named.push({ name, organization, quote, saved: !!existing, id: existing?.id ?? null });
+    if (named.length >= 25) break;
+  }
+
   return {
     reply: data.reply.trim() || "I couldn't come up with an answer to that. Try asking another way.",
     opportunities,
     answers,
+    named,
     pages: pages.map((p) => ({ url: p.url, kind: p.kind, ok: !!p.text, note: p.error || null })),
     searched: results.length ? searched : null,
   };

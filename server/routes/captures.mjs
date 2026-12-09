@@ -502,6 +502,8 @@ const postItem = z.object({
   quote: z.string().trim().max(400).nullable().optional(),
   // Read the program's page with AI for its deadline, steps and questions (agreed to on the same screen).
   read: z.boolean().default(false),
+  // Where the student pasted it: the "From posts" screen, or a message in Ask Sparrow.
+  from: z.enum(["post", "chat"]).default("post"),
   requestId: z.uuid(),
   confirmed: z.literal(true),
 });
@@ -544,7 +546,7 @@ async function addFromPost(ctx) {
     if (!url) return { added: false, reason: "Sparrow couldn't find its official site. Paste its link to add it." };
   }
   const { url: clean, privateLink } = inspectCaptureUrl(url);
-  const note = `From a post${body.quote ? `: “${body.quote}”` : "."}${found === "search" ? " Sparrow found the official site by searching for its name." : ""}`;
+  const note = `${body.from === "chat" ? "From what you pasted in Ask Sparrow" : "From a post"}${body.quote ? `: “${body.quote}”` : "."}${found === "search" ? " Sparrow found the official site by searching for its name." : ""}`;
   let result;
   if (privateLink) result = await finishCapture(ctx, { url: clean, title: body.name }, { source: "post", skipReason: PRIVATE_LINK_REASON });
   else {

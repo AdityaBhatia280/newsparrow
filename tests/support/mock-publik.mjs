@@ -106,6 +106,14 @@ export async function startMockPublik() {
           { category: "activity", title: "Robotics captain", body: "I captain my robotics team.", quote: "I captain my school's robotics team" },
           { category: "activity", title: "Invented", body: "I won gold.", quote: "words the student never wrote" },
         ],
+        named: /Pixel Forge/.test(said)
+          ? [
+              { name: "Pixel Forge Mega Jam", organization: "Pixel Forge", quote: "Open to anyone interested in making games." },
+              { name: "Cosmo Hacks", organization: "Made-up Org", quote: "a sentence the student never wrote" },
+              { name: "Pixel Forge Mega Jam", organization: null, quote: null },
+              { name: "Invented Olympiad", organization: null, quote: null },
+            ]
+          : [],
       };
     }
     if (system.includes("turn a high school student's resume")) {
