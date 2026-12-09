@@ -1,10 +1,10 @@
 // Records the landing page's videos from Sparrow's own demo (/app?demo=1) and the extension's own capture code on a
-// made-up program page (scripts/videos/example-program.html), in headless Chrome, and encodes them with
-// ffmpeg-static into sparrow/public/videos/*.mp4. Nothing leaves this computer: the demo answers every request in the
-// browser. Run after `npm run build`:  node scripts/record-videos.mjs
+// real, public program page (see the hero below), in headless Chrome, and encodes them with ffmpeg-static into
+// sparrow/public/videos/*.mp4. The only thing fetched from the web is that one page, as a visitor would load it (its
+// optional cookies declined); Sparrow's side runs in the demo, which answers every request in the browser.
+// Run after `npm run build`:  node scripts/record-videos.mjs
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
-import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,32 +23,78 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = createServer({});
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-// The hero: the extension's real capture code (swarm.js and content.js) on a made-up program page. A stand-in for the
-// extension's background answers the save and the acceptance-rate lookup with what that page itself says.
+// The hero: the extension's real capture code (swarm.js and content.js) on a real, public program page, Stanford Summer
+// Session's application page (Sparrow isn't affiliated with Stanford; the landing page says so under the video). A
+// stand-in for the extension's background answers the save with only what that page says: its essay questions and
+// steps, and no deadline (Stanford lists dates on a separate page). Then the video opens that program in Sparrow's demo.
+// The page is live, so if Stanford changes it, check SAVED below against it before recording again.
 const EXT = path.join(ROOT, "extension");
-const CHROME_STUB = String.raw`(() => {
+const PROGRAM_URL = "https://summer.stanford.edu/applying/application-process";
+const ESSAY = "300–400 words";
+const SAVED = {
+  id: "6f1c2a4e-8b3d-4c7a-9e21-5d0b7c3a9f10",
+  url: PROGRAM_URL,
+  source: "extension",
+  title: "Stanford Summer Session: High School Application",
+  organization: "Stanford University",
+  site: "summer.stanford.edu",
+  kind: "program",
+  deadline: null,
+  quote: null,
+  status: "saved",
+  summary: "Stanford courses for a summer quarter. High school applicants send transcripts, one essay and, if needed, proof of English proficiency.",
+  eligibility: null,
+  cost: null,
+  location: null,
+  requirements: ["High school transcripts and school profile", "One essay (300–400 words)", "English proficiency scores, if needed"],
+  steps: [
+    ["Register and create your account", false],
+    ["Choose residential or commuter", false],
+    ["Add parent or guardian information", false],
+    ["Upload your transcripts and school profile", false],
+    ["Write one 300–400 word essay", false],
+    ["Review and submit the application", false],
+  ],
+  questions: [
+    ["Reflect on a time when you questioned or challenged a belief or idea. What prompted your thinking? What was the outcome?", ESSAY],
+    ["Discuss an accomplishment, event, or realization that sparked a period of personal growth and a new understanding of yourself or others.", ESSAY],
+    ["Describe a topic, idea, or concept you find so engaging that it makes you lose all track of time. Why does it captivate you?", ESSAY],
+    ["Share an essay on any topic of your choice that helps us know a little bit more about you.", ESSAY],
+  ],
+};
+const CHROME_STUB = `(() => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const capture = { id: "6f1c2a4e-8b3d-4c7a-9e21-5d0b7c3a9f10", title: "Example Summer Research Program in Marine Biology", deadline: "2027-02-20", steps: [1, 2, 3, 4], questions: [1, 2], acceptance: { status: "unknown", lookups: true } };
+  // The overlay is opened here (an extension keeps it closed) only so the recording can point at the card's button.
+  const attach = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (init) {
+    return attach.call(this, { ...init, mode: "open" });
+  };
+  const capture = ${JSON.stringify({ id: SAVED.id, title: SAVED.title, deadline: null, steps: SAVED.steps, questions: SAVED.questions, acceptance: { status: "unknown", lookups: false } })};
   Object.defineProperty(window, "chrome", { configurable: true, value: {
     runtime: {
       getManifest: () => ({ version: "1.3.0" }),
       onMessage: { addListener() {} },
       async sendMessage(m) {
         if (m?.type === "sparrow:capture") return wait(3400).then(() => ({ ok: true, apiOrigin: "https://www.sparrow.college", data: { created: true, ai: { status: "done" }, capture } }));
-        // "Last summer we selected 36 students from 1,140 applicants."
-        if (m?.type === "sparrow:rate") return wait(2600).then(() => ({ ok: true, data: { acceptance: { status: "found", percent: 3.2, text: "About 3%" } } }));
         return { ok: false };
       },
     },
     storage: { local: { get: async (d) => d }, onChanged: { addListener() {} } },
   } });
 })();`;
-const pageHtml = fs
-  .readFileSync(path.join(ROOT, "scripts", "videos", "example-program.html"), "utf8")
-  .replace("</body>", () => `<script>${CHROME_STUB}</script><script>${fs.readFileSync(path.join(EXT, "swarm.js"), "utf8")}</script><script>${fs.readFileSync(path.join(EXT, "content.js"), "utf8")}</script></body>`);
-const pageServer = http.createServer((_, res) => (res.writeHead(200, { "content-type": "text/html; charset=utf-8" }), res.end(pageHtml)));
-await new Promise((r) => pageServer.listen(0, "127.0.0.1", r));
-const pageOrigin = `http://127.0.0.1:${pageServer.address().port}`;
+// The keys being pressed, drawn on the page (a video can't show a keyboard), and a pixel that changes every frame so
+// headless Chrome never stops sending frames.
+const KEYS = String.raw`(() => {
+  const s = document.createElement("style");
+  s.textContent = '#rec-keys{position:fixed;left:50%;top:22px;transform:translate(-50%,-10px);opacity:0;transition:opacity .25s,transform .25s;display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(10,20,40,.86);color:#fff;font:600 14px system-ui,sans-serif;z-index:2147483646;box-shadow:0 10px 30px rgba(0,0,0,.3)} #rec-keys.on{opacity:1;transform:translate(-50%,0)} #rec-keys kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:8px;background:#fff;color:#0b1d5c;font:700 18px ui-monospace,monospace;box-shadow:0 3px 0 #9fb0d0;transition:transform .08s,box-shadow .08s} #rec-keys kbd.down{transform:translateY(3px);box-shadow:0 0 0 #9fb0d0} #rec-tick{position:fixed;left:0;bottom:0;width:1px;height:1px;z-index:2147483646;background:#fff;animation:rec-tick .2s steps(2) infinite} @keyframes rec-tick{50%{background:#fefefe}}';
+  document.head.append(s);
+  const k = document.createElement("div");
+  k.id = "rec-keys";
+  k.innerHTML = "<kbd>\\</kbd><kbd>\\</kbd><span>Save to Sparrow</span>";
+  const t = document.createElement("div");
+  t.id = "rec-tick";
+  document.body.append(k, t);
+})()`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sparrow-rec-"));
 const child = spawn(browser, ["--headless=new", `--user-data-dir=${path.join(tmp, "profile")}`, "--remote-debugging-port=0", "--no-first-run", "--hide-scrollbars", "--force-device-scale-factor=1", "about:blank"], { stdio: "ignore", windowsHide: true });
 
@@ -150,18 +196,38 @@ const open = async (pathname) => {
   await sleep(700);
 };
 
+// The scene being recorded. Frames are timed by when they arrived, minus any stretch cut out of the video.
+let rec = null;
+const clock = () => performance.now() / 1000 - rec.skipped;
+const shot = async () => {
+  const file = path.join(rec.dir, `s${String(rec.frames.length).padStart(5, "0")}.jpg`);
+  fs.writeFileSync(file, Buffer.from((await S("Page.captureScreenshot", { format: "jpeg", quality: 92 })).data, "base64"));
+  rec.frames.push({ file, t: clock() });
+};
+// Leaves out of the video whatever happens in fn (a page loading), and picks up on a still of the screen after it.
+const cut = async (fn) => {
+  const start = performance.now() / 1000;
+  rec.skipping = true;
+  await fn();
+  rec.skipped += performance.now() / 1000 - start;
+  await shot();
+  rec.skipping = false;
+};
+
 // Screencast frames, each held for as long as it stayed on screen, encoded at a steady 30 fps.
 async function record(name, scene) {
   const dir = fs.mkdtempSync(path.join(tmp, name + "-"));
-  const frames = [];
+  rec = { dir, frames: [], skipped: 0, skipping: false };
+  const { frames } = rec;
   const onFrame = (m) => {
     if (m.method !== "Page.screencastFrame" || m.sessionId !== sessionId) return;
+    S("Page.screencastFrameAck", { sessionId: m.params.sessionId }).catch(() => {});
+    if (rec.skipping) return;
     const file = path.join(dir, `f${String(frames.length).padStart(5, "0")}.jpg`);
     fs.writeFileSync(file, Buffer.from(m.params.data, "base64"));
     // Timed by when each frame arrived: headless Chrome sometimes stops sending frames for a still-changing page, and
     // real time keeps the video as long as the scene.
-    frames.push({ file, t: performance.now() / 1000 });
-    S("Page.screencastFrameAck", { sessionId: m.params.sessionId }).catch(() => {});
+    frames.push({ file, t: clock() });
   };
   listeners.add(onFrame);
   await S("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
@@ -172,9 +238,8 @@ async function record(name, scene) {
   listeners.delete(onFrame);
   if (frames.length < 2) throw new Error("No frames for " + name);
   // The last moment, taken directly, so the video always ends on what the page really shows.
-  const last = path.join(dir, "last.jpg");
-  fs.writeFileSync(last, Buffer.from((await S("Page.captureScreenshot", { format: "jpeg", quality: 92 })).data, "base64"));
-  frames.push({ file: last, t: performance.now() / 1000 });
+  await shot();
+  rec = null;
   const list = frames
     .map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? f.t + 1.2) - f.t).toFixed(3)}`)
     .join("\n");
@@ -190,16 +255,40 @@ try {
   await S("Page.navigate", { url: origin + "/app?demo=1" });
   await wait(`!!document.querySelector(".opp-row")`, 200);
 
-  await S("Page.navigate", { url: pageOrigin + "/" });
-  await wait(`document.readyState === "complete" && !!window.__sparrowSwarm && !!window.__sparrowCapture`);
+  // The captured program, ready in the demo when the video opens it in Sparrow.
+  await S("Page.addScriptToEvaluateOnNewDocument", { source: `window.__sparrowDemoSeed = ${JSON.stringify({ captures: [SAVED] })};` });
+  // An extension's scripts aren't bound by a page's Content Security Policy; neither are these stand-ins for them.
+  await S("Page.setBypassCSP", { enabled: true });
+  await S("Page.navigate", { url: PROGRAM_URL });
+  await wait(`document.readyState === "complete" && !!document.querySelector("h1")`, 200);
+  await sleep(1500);
+  // Decline the site's optional cookies, as a visitor would.
+  await ev(`(document.getElementById("CybotCookiebotDialogBodyButtonDecline") || [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Deny"))?.click()`);
+  await sleep(900);
+  await ev(CHROME_STUB);
+  await ev(fs.readFileSync(path.join(EXT, "swarm.js"), "utf8"));
+  await ev(fs.readFileSync(path.join(EXT, "content.js"), "utf8"));
+  await ev(KEYS);
+  await ev("scrollTo(0, 0)");
+  await stage();
+  await sleep(600);
+  const essayTop = () => ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith("High school and gap year essay")); return Math.round(b.getBoundingClientRect().top + scrollY); })()`);
   await record("hero", async () => {
-    await sleep(1300);
-    // Backslash twice, the way a student presses it (the keys are drawn on the page, since a video can't show a keyboard).
-    await ev(`document.getElementById("keys").classList.add("on")`);
+    await sleep(1400);
+    // Down to the essay, which the student opens.
+    await scrollTo((await essayTop()) - 260, 1700);
+    await click("button", "High school and gap year essay");
+    // A mouse click leaves no focus ring; the recorder's scripted click would.
+    await ev(`document.activeElement?.blur()`);
     await sleep(500);
-    // Both taps run inside the page, so they land within the extension's 400 ms double-tap window.
+    await scrollTo((await essayTop()) - 70, 1000);
+    await ev(`document.getElementById("rec-cursor").style.transform = "translate(1040px, 300px)"`);
+    await sleep(700);
+    // Backslash twice. Both taps run inside the page, so they land within the extension's 400 ms double-tap window.
+    await ev(`document.getElementById("rec-keys").classList.add("on")`);
+    await sleep(500);
     await ev(`new Promise((done) => {
-      const keys = document.querySelectorAll("#keys kbd");
+      const keys = document.querySelectorAll("#rec-keys kbd");
       const tap = (i, then) => {
         keys[i].classList.add("down");
         dispatchEvent(new KeyboardEvent("keydown", { key: "\\\\", code: "Backslash", bubbles: true }));
@@ -212,12 +301,51 @@ try {
       tap(0, () => tap(1, done));
     })`);
     await sleep(700);
-    await ev(`document.getElementById("keys").classList.remove("on")`);
-    // The swarm reads the page while the card saves it; then the deadline, steps and questions, then the rate.
+    await ev(`document.getElementById("rec-keys").classList.remove("on")`);
+    // The swarm reads the page while the card saves it.
     await wait(`!!document.getElementById("sparrow-capture-root")`);
-    await sleep(9200);
+    await sleep(5200);
+    // "Open in Sparrow" on the card.
+    const btn = await ev(`(() => { const r = document.getElementById("sparrow-capture-root").shadowRoot.querySelector(".card a.btn").getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+    await ev(`document.getElementById("rec-cursor").style.transform = "translate(${btn.x}px, ${btn.y}px)"`);
+    await sleep(900);
+    await ev(`(() => { const r = document.createElement("div"); r.className = "rec-ripple"; r.style.left = "${btn.x}px"; r.style.top = "${btn.y}px"; document.body.append(r); })()`);
+    await sleep(350);
+    // The program in Sparrow: its four essay questions and its checklist, then a draft from the student's own answers.
+    // The app loading in between is cut, as if the tab opened at once.
+    await cut(async () => {
+      await S("Page.navigate", { url: `${origin}/app/o/${SAVED.id}` });
+      await wait(`!!document.querySelector(".question")`, 150);
+      await stage();
+      await ev(`(() => { const c = document.getElementById("rec-cursor"); c.style.transition = "none"; c.style.transform = "translate(${btn.x}px, ${btn.y}px)"; c.offsetWidth; c.style.transition = ""; })()`);
+      await sleep(300);
+    });
+    await sleep(1400);
+    await scrollTo((await ev(`document.querySelector(".question").getBoundingClientRect().top + scrollY - 200`)), 1200);
+    await sleep(500);
+    // The fourth prompt, which the student's "Tell us about yourself" answer fits.
+    const Q = 3;
+    await pointAt(".question__prompt", "know a little bit more about you");
+    await sleep(600);
+    await ev(`document.querySelectorAll(".question")[${Q}].scrollIntoView({ block: "center", behavior: "smooth" })`);
+    await sleep(700);
+    const draftBtn = `[...document.querySelectorAll(".question")[${Q}].querySelectorAll("button")].find((b) => /Draft/.test(b.textContent))`;
+    const pos = await ev(`(() => { const r = (${draftBtn}).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+    await ev(`document.getElementById("rec-cursor").style.transform = "translate(${pos.x}px, ${pos.y}px)"`);
+    await sleep(800);
+    await ev(`(${draftBtn}).click()`);
+    await wait(`!!document.querySelector("dialog[open] .consent input")`);
+    await sleep(700);
+    await click("dialog[open] .consent input");
+    await sleep(300);
+    await click("dialog[open] button", "Draft it");
+    await wait(`!document.querySelector("dialog[open]") && !!document.querySelectorAll(".question")[${Q}].querySelector("textarea")?.value`);
+    await sleep(600);
+    const text = await ev(`(() => { const r = document.querySelectorAll(".question")[${Q}].querySelector("textarea").getBoundingClientRect(); return { x: Math.round(r.left + 140), y: Math.round(r.top + 40) }; })()`);
+    await ev(`document.getElementById("rec-cursor").style.transform = "translate(${text.x}px, ${text.y}px)"`);
+    await sleep(2600);
   });
-  
+
   // The app loads before recording starts, so the video opens on the page, not the loading screen.
   await open("/app");
   await record("capture", async () => {
@@ -290,7 +418,6 @@ try {
   child.kill();
   ws.close();
   server.close();
-  pageServer.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 process.exit(0);

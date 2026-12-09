@@ -108,6 +108,12 @@ state.captures.push(
   }),
 );
 
+// Recording only: scripts/record-videos.mjs adds the page it just captured, so the landing video can open it here.
+for (const seed of globalThis.__sparrowDemoSeed?.captures || []) {
+  const { id, url, source, ...fields } = seed;
+  state.captures.unshift(Object.assign(capture(fields), { id, url, source }));
+}
+
 // Sample LinkedIn posts for "From LinkedIn posts" (all fictional), and what the demo finds in them.
 export const DEMO_POSTS = [
   "Riley Example",

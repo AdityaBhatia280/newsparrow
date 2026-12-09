@@ -247,6 +247,16 @@
   color: var(--od-60);
   font-size: 14px;
 }
+/* Where the hero video was recorded, right under it. */
+.stage__credit {
+  max-width: 64ch;
+  margin: -10px auto 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
 .stage__chips {
   display: flex;
   flex-wrap: wrap;
