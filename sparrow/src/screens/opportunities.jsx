@@ -6,7 +6,8 @@ import { STATUSES, KIND_LABELS, copyText, googleCalendarUrl, lengthLabel, status
 import { dayLabel, parseDay, plural, relativeDay, timeAgo } from "../lib/format.js";
 import { useApi, useAutosave, useTitle } from "../lib/hooks.js";
 import { navigate } from "../lib/router.js";
-import { confirmAction, session, toast } from "../lib/store.js";
+import { confirmAction, refreshSession, session, toast } from "../lib/store.js";
+import { selectivity } from "../../../shared/acceptance.mjs";
 import { AiConsent, AiError } from "../ui/ai.jsx";
 import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
@@ -379,6 +380,7 @@ export function Opportunity({ id }) {
         </div>
         <aside class="stack stack--lg">
           <DeadlineCard capture={c} onPatch={patch} />
+          <RateCard capture={c} setData={setData} />
           <Outcome capture={c} onPatch={patch} />
           <Details capture={c} />
           <ShareCard capture={c} setData={setData} />
@@ -853,6 +855,139 @@ function Notes({ capture: c }) {
         Notes
       </label>
       <textarea id="notes" class="textarea" rows={4} value={note} onInput={(e) => setNote(e.currentTarget.value)} maxLength={4000} placeholder="Who to ask for a recommendation, what to mention, anything else." />
+    </section>
+  );
+}
+
+// ---------- acceptance rate ----------
+
+const hostOf = (u) => {
+  try {
+    return new URL(u).hostname.replace(/^www./, "");
+  } catch {
+    return "";
+  }
+};
+
+/**
+ * The program's published acceptance rate, with the sentence it came from, or "Not published". Looked up in the
+ * background once the student turns lookups on. Never a personal chance.
+ */
+function RateCard({ capture: c, setData }) {
+  const a = c.acceptance || { status: "unknown" };
+  const [looking, setLooking] = useState(false);
+  const [error, setError] = useState(null);
+  const started = useRef(null);
+  const setAcceptance = (acceptance) => setData((d) => ({ ...d, acceptance }));
+
+  const run = async (again = false) => {
+    setLooking(true);
+    setError(null);
+    try {
+      const r = await api.post(`/api/captures/${c.id}/rate`, { requestId: uuid(), confirmed: true, again });
+      setAcceptance(r.acceptance);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLooking(false);
+    }
+  };
+  const turnOn = async () => {
+    setLooking(true);
+    try {
+      await api.patch("/api/profile", { settings: { rateLookups: true } });
+      await refreshSession();
+      setAcceptance({ ...a, lookups: true });
+      toast("Sparrow will look up acceptance rates for programs you save.", "ok");
+      await run();
+    } catch (e) {
+      setError(e);
+      setLooking(false);
+    }
+  };
+
+  // Lookups on and nothing known yet: look it up in the background, once per visit.
+  useEffect(() => {
+    if (started.current === c.id || !a.lookups || a.status !== "unknown" || a.looking) return;
+    started.current = c.id;
+    run();
+  }, [c.id, a.lookups, a.status, a.looking]);
+  // Already being looked up (from the extension or another tab): check back until it's done.
+  useEffect(() => {
+    if (!a.looking) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      const next = await api.get(`/api/captures/${c.id}`).catch(() => null);
+      if (next?.acceptance && (!next.acceptance.looking || tries > 20)) {
+        setAcceptance(next.acceptance);
+        clearInterval(timer);
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [c.id, a.looking]);
+
+  const busy = looking || a.looking;
+  const sourceHost = hostOf(a.sourceUrl);
+  const elsewhere = a.status === "found" && sourceHost && sourceHost !== hostOf(c.url);
+  const label = selectivity(a.percent);
+  return (
+    <section class="glass glass--pad stack rate-card" aria-labelledby="rate-title" aria-busy={busy ? "true" : "false"}>
+      <p class="kicker" id="rate-title">
+        Acceptance rate
+      </p>
+      {busy && a.status === "unknown" ? (
+        <div class="stack stack--sm" role="status">
+          <p class="rate-card__value rate-card__value--soft">Looking it up…</p>
+          <div class="rate-card__scan" aria-hidden="true" />
+          <p class="small muted">Searching for a rate the program publishes. Usually under a minute; you can leave this page.</p>
+        </div>
+      ) : a.status === "found" ? (
+        <>
+          <p class="rate-card__value">{a.text}</p>
+          <p class="small">
+            {[label, a.detail, a.year ? `as of ${a.year}` : null].filter(Boolean).join(" · ")}
+          </p>
+          <blockquote class="rate-card__quote">“{a.quote}”</blockquote>
+          <p class="tiny muted">
+            From <ExternalLink href={a.sourceUrl}>{sourceHost || "the source"}</ExternalLink>
+            {a.checkedAt ? ` · checked ${timeAgo(a.checkedAt)}` : ""}
+            {elsewhere ? ". Not the program's own site, so check it there too." : "."}
+          </p>
+        </>
+      ) : a.status === "not_published" ? (
+        <>
+          <p class="rate-card__value rate-card__value--soft">Not published</p>
+          <p class="small muted">Sparrow couldn't find an acceptance rate that this program publishes. Many don't share one.</p>
+          {a.lookups && (
+            <button type="button" class="link-btn" disabled={busy} onClick={() => run(true)}>
+              {busy ? "Looking again…" : "Look again"}
+            </button>
+          )}
+        </>
+      ) : a.lookups ? (
+        <>
+          <p class="rate-card__value rate-card__value--soft">Not looked up yet</p>
+          <Button size="sm" variant="secondary" icon="search" loading={busy} onClick={() => run()}>
+            Look it up
+          </Button>
+        </>
+      ) : (
+        <>
+          <p class="small">Sparrow can look up whether this program publishes an acceptance rate, and show the sentence it comes from.</p>
+          <Button size="sm" variant="secondary" icon="search" loading={busy} onClick={turnOn}>
+            Look up acceptance rates
+          </Button>
+          <p class="tiny muted">For each program you save: one publik web search and a short read, from your AI allowance. Turn it off any time in Settings.</p>
+        </>
+      )}
+      <AiError error={error} />
+      {a.reportedAccepted > 0 && (
+        <p class="small rate-card__reported">
+          <Icon name="party" /> {plural(a.reportedAccepted, "Sparrow student")} reported getting in.
+        </p>
+      )}
+      {a.status === "found" && <p class="tiny muted">The share of all applicants who got in, not your personal chances.</p>}
     </section>
   );
 }

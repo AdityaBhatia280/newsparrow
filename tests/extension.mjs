@@ -61,7 +61,7 @@ let ws;
 try {
   // Sign in, pass the publik gate, turn AI reading on, and connect a browser.
   const c = await h.client("extension-e2e@example.test").ready(h.provider);
-  await c.patch("/api/profile", { settings: { aiCapture: true } });
+  await c.patch("/api/profile", { settings: { aiCapture: true, rateLookups: true } });
   const token = (await c.post("/api/extension/connect", { label: "E2E Chrome" })).body.token;
   assert.match(token, /^spx_/);
 
@@ -153,7 +153,14 @@ try {
     ["Tell us about your team.", "1500 characters"],
   ]);
   assert.ok(!questions.some(([p]) => /First name|Email/.test(p)), "contact fields are never questions");
-  const sent = h.provider.calls.filter((x) => x.type === "chat").at(-1);
+  // With lookups on, the card then asks for the program's acceptance rate (this fixture page publishes none).
+  let rated;
+  for (let i = 0; i < 80 && !rated?.rate; i++) {
+    [rated] = await h.db.query("select rate from captures where id = $1", [row.id]);
+    if (!rated?.rate) await sleep(150);
+  }
+  assert.equal(rated?.rate?.status, "not_published", "the extension looked up the acceptance rate after saving");
+  const sent = h.provider.calls.filter((x) => x.type === "chat" && x.system.includes("a high school student saved")).at(-1);
   assert.match(sent.user.pageText, /Applications are due April 2, 2027/, "the page's own text was read");
 
   // A single backslash, two far apart, Ctrl+\, and two backslashes typed into a text field don't capture.

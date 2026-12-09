@@ -486,6 +486,12 @@ try {
 
   await go(`/app/o/${capture.id}`);
   await wait(`!!document.querySelector(".detail-head__actions select")`, "opportunity page");
+  // Acceptance rate: off until the student turns lookups on, then looked up and shown (or "Not published").
+  await wait(`!!document.querySelector(".rate-card")`, "acceptance rate card");
+  await clickText(".rate-card button", "Look up acceptance rates");
+  await wait(`/Not published|%/.test(document.querySelector(".rate-card .rate-card__value")?.textContent || "")`, "the acceptance rate was looked up");
+  await ev(`document.querySelector(".rate-card").scrollIntoView({ block: "center" })`);
+  await shot("24b-acceptance-rate");
   await type(".detail-head__actions select", "submitted");
   await wait(`!!document.querySelector(".outcome")`, "did you hear back");
   await clickText(".outcome .chip", "Got in");

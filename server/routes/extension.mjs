@@ -45,7 +45,7 @@ async function revoke(ctx) {
 async function me(ctx) {
   const [p] = await ctx.db.query("select first_name, settings from profiles where user_id = $1", [ctx.user.id]);
   const [{ n }] = await ctx.db.query("select count(*)::int as n from captures where user_id = $1", [ctx.user.id]);
-  return { name: p?.first_name || ctx.user.name || null, aiCapture: p?.settings?.aiCapture === true, captures: n };
+  return { name: p?.first_name || ctx.user.name || null, aiCapture: p?.settings?.aiCapture === true, rateLookups: p?.settings?.rateLookups === true, captures: n };
 }
 
 /** The basics "Fill this page for review" puts into an application's name, email, grade and state boxes. */

@@ -1,6 +1,7 @@
 // Find more: real programs, competitions, scholarships and awards, each checked against its official page.
 // Students search and filter, see why something fits them, and save it to their list with one tap.
 import { useEffect, useState } from "preact/hooks";
+import { selectivity } from "../../../shared/acceptance.mjs";
 import { INTERESTS, OPPORTUNITY_TYPES, STATES, stateName } from "../../../shared/taxonomy.mjs";
 import { api, query } from "../lib/api.js";
 import { KIND_LABELS } from "../lib/capture.js";
@@ -437,6 +438,19 @@ export function FindItem({ slug }) {
               </>
             )}
           </section>
+          {item.acceptance && (
+            <section class="glass glass--pad stack rate-card" aria-labelledby="find-rate">
+              <p class="kicker" id="find-rate">
+                Acceptance rate
+              </p>
+              <p class="rate-card__value">{item.acceptance.text}</p>
+              <p class="small">{[selectivity(item.acceptance.percent), item.acceptance.detail, item.acceptance.year ? `as of ${item.acceptance.year}` : null].filter(Boolean).join(" · ")}</p>
+              <blockquote class="rate-card__quote">“{item.acceptance.quote}”</blockquote>
+              <p class="tiny muted">
+                From <ExternalLink href={item.acceptance.from}>the official page</ExternalLink>. The share of all applicants who got in, not your personal chances.
+              </p>
+            </section>
+          )}
           <Button block size="lg" icon={item.saved ? "bookmark-check" : "bookmark"} loading={busy} onClick={save}>
             {item.saved ? "Open in my list" : "Save it with a checklist"}
           </Button>

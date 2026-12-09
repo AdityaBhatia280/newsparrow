@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findAcceptanceRate } from "../../shared/acceptance.mjs";
 
 const ROOT = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const SOURCES = path.join(ROOT, "scripts/catalog/sources");
@@ -568,6 +569,8 @@ async function main() {
     ids.add(id);
     const read = deadlineFor(page);
     const deadline = read ? { ...read, from: url } : r.listed && r.listed.date >= todayIso ? r.listed : null;
+    // A published acceptance rate, only when the program's own page states it (kept with its sentence).
+    const rate = page.text ? findAcceptanceRate(page.text) : null;
     kept.push({
       id,
       name: r.name,
@@ -582,6 +585,7 @@ async function main() {
       tags: r.tags || [],
       blurb: blurbFor(page),
       deadline,
+      ...(rate ? { acceptance: { percent: rate.percent, text: rate.text, detail: rate.detail, year: rate.year, quote: rate.quote, from: url } } : {}),
       checked: page.at ? page.at.slice(0, 10) : null,
       source: r.source,
     });
@@ -594,7 +598,7 @@ async function main() {
   const lines = [
     `# Find more build — ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
     "",
-    `Kept **${kept.length}** of ${records.length}. With a deadline read from the page or an official listing: ${kept.filter((k) => k.deadline).length}. With the site's own description: ${kept.filter((k) => k.blurb).length}.`,
+    `Kept **${kept.length}** of ${records.length}. With a deadline read from the page or an official listing: ${kept.filter((k) => k.deadline).length}. With a published acceptance rate: ${kept.filter((k) => k.acceptance).length}. With the site's own description: ${kept.filter((k) => k.blurb).length}.`,
     "",
     `Read directly: ${how.fetch}. Read in headless Chrome (pages drawn with JavaScript): ${how.chrome}. Moved to the site's home page: ${how.home}. Kept unchecked: ${how.unchecked}.`,
     "",

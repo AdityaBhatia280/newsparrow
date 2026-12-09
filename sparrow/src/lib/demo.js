@@ -68,6 +68,7 @@ function capture({ title, organization, site, kind, deadline, quote, status, sum
     id: uuid(), url: `https://${site}/apply`, site, title, organization, kind, summary, eligibility, cost, location,
     deadline, deadlineQuote: quote, requirements, status, note: "", aiStatus: "done", source: "extension",
     result: null, resultAt: null, catalogId: null, pageChangedAt: null, recommenders: [], share: null, pageChange: null,
+    acceptance: { status: "unknown", lookups: false, looking: false, stale: false, reportedAccepted: 0 },
     createdAt: now(), updatedAt: now(),
     steps: steps.map(([t, done, due], i) => ({ id: uuid(), title: t, due: due ?? null, done, position: i })),
     questions: questions.map(([prompt, limit, draft, status, answerIndex], i) => ({
@@ -282,6 +283,7 @@ async function answer(method, path, body) {
     }
     if (sub === "seen-change") return (c.pageChange = null), (c.pageChangedAt = null), c;
     if (sub === "share") fail(400, "Sharing links need a free account. Create one to send this to a friend.");
+    if (sub === "rate") fail(400, "Looking up acceptance rates needs a free account, since it searches the web for you.");
     if (sub === "activity") {
       const kind = ["award", "scholarship", "competition"].includes(c.kind) ? "honor" : "activity";
       const list = kind === "honor" ? state.honors : state.activities;

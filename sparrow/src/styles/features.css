@@ -398,3 +398,51 @@
     flex-direction: column;
   }
 }
+
+/* ---------- acceptance rate ---------- */
+.rate-card__value {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+.rate-card__value--soft {
+  font-size: 22px;
+  color: var(--ink-3);
+}
+.rate-card__quote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--outline);
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rate-card__reported {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+/* A thin bar that sweeps while the rate is looked up. */
+.rate-card__scan {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--outline) 20%, #8fd0ff 50%, var(--outline) 80%, transparent 100%) 0 0 / 200% 100%;
+  animation: rate-scan 1.4s linear infinite;
+}
+@keyframes rate-scan {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rate-card__scan {
+    animation: none;
+    background: var(--outline);
+  }
+}

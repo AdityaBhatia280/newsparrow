@@ -11,7 +11,7 @@ const SPARROW_ORIGINS = [
 ];
 
 const store = {
-  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleTap: true, tapKey: "Backslash" }),
+  get: () => chrome.storage.local.get({ token: null, apiOrigin: DEFAULT_ORIGIN, doubleTap: true, tapKey: "Backslash", swarm: true }),
   set: (values) => chrome.storage.local.set(values),
 };
 
@@ -71,7 +71,7 @@ async function captureTab(tab) {
     return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:run-capture" });
   } catch {
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["swarm.js", "content.js"] });
       return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:run-capture" });
     } catch {
       await flag(tab, "Chrome doesn't let extensions read this page. Paste its link into Sparrow instead.");
@@ -90,7 +90,7 @@ async function openHelperTab(tab) {
     return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:open-helper" });
   } catch {
     try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["helper.js", "content.js"] });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["helper.js", "swarm.js", "content.js"] });
       return await chrome.tabs.sendMessage(tab.id, { type: "sparrow:open-helper" });
     } catch {
       await flag(tab, "Chrome doesn't let extensions open on this page.");
@@ -111,6 +111,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     switch (message?.type) {
       case "sparrow:capture":
         return capture(message.payload);
+      case "sparrow:rate":
+        // The program's published acceptance rate, looked up after a save when the student turned lookups on in Sparrow.
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(message.id || "")) return { ok: false };
+        return call(`/api/captures/${message.id}/rate`, { method: "POST", body: { requestId: crypto.randomUUID(), confirmed: true } });
       case "sparrow:answers":
         return call("/api/answers");
       case "sparrow:fill-profile":
@@ -132,10 +136,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         return { ok: true };
       }
       case "sparrow:status": {
-        const { token, apiOrigin, doubleTap, tapKey } = await store.get();
-        if (!token) return { connected: false, apiOrigin, doubleTap, tapKey };
+        const { token, apiOrigin, doubleTap, tapKey, swarm } = await store.get();
+        if (!token) return { connected: false, apiOrigin, doubleTap, tapKey, swarm };
         const me = await call("/api/extension/me");
-        return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleTap, tapKey, error: me.ok ? null : me.error };
+        return { connected: me.ok || me.status === 428, publik: me.status === 428 ? "sign_in" : "ok", me: me.data ?? null, apiOrigin, doubleTap, tapKey, swarm, error: me.ok ? null : me.error };
       }
       case "sparrow:open": {
         // "Open in Sparrow": use a Sparrow tab that's already open (same account address) when there is one.
@@ -150,6 +154,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       case "sparrow:set-double-tap":
         await store.set({ doubleTap: !!message.on });
         return { ok: true };
+      case "sparrow:set-swarm":
+        await store.set({ swarm: !!message.on });
+        return { ok: true };
       case "sparrow:set-tap-key":
         if (["Backslash", "Control+Shift", "Control", "Shift", "Alt", "Meta"].includes(message.key)) await store.set({ tapKey: message.key });
         return { ok: true };
@@ -158,7 +165,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
         await store.set({ token: null });
         return { ok: true };
       case "sparrow:settings":
-        return store.get().then(({ doubleTap, tapKey, apiOrigin }) => ({ doubleTap, tapKey, apiOrigin }));
+        return store.get().then(({ doubleTap, tapKey, apiOrigin, swarm }) => ({ doubleTap, tapKey, apiOrigin, swarm }));
       default:
         return undefined;
     }

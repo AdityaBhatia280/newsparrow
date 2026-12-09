@@ -1,8 +1,8 @@
-# Find more build — 2026-12-08 21:35 UTC
+# Find more build — 2026-12-09 00:51 UTC
 
-Kept **1294** of 1447. With a deadline read from the page or an official listing: 286. With the site's own description: 688.
+Kept **1295** of 1447. With a deadline read from the page or an official listing: 286. With a published acceptance rate: 0. With the site's own description: 688.
 
-Read directly: 1178. Read in headless Chrome (pages drawn with JavaScript): 10. Moved to the site's home page: 39. Kept unchecked: 67.
+Read directly: 1179. Read in headless Chrome (pages drawn with JavaScript): 10. Moved to the site's home page: 39. Kept unchecked: 67.
 
 ## Kept unchecked (67)
 Curated entries whose site refuses automated checks or was down. Kept with no description or deadline; worth a look by hand.
@@ -31,7 +31,7 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - Prudential Emerging Visionaries — https://www.prudential.com/emergingvisionaries — HTTP 403 (competitions.txt:178)
 - President's Volunteer Service Award — https://presidentialserviceawards.gov/ — UND_ERR_CONNECT_TIMEOUT (competitions.txt:180)
 - Princeton Prize in Race Relations — https://pprize.princeton.edu/ — HTTP 403 (competitions.txt:185)
-- Burger King Scholars Program — https://www.bkmclamorefoundation.org/ — ECONNREFUSED (scholarships.txt:12)
+- Burger King Scholars Program — https://www.bkmclamorefoundation.org/ — UND_ERR_CONNECT_TIMEOUT (scholarships.txt:12)
 - Ron Brown Scholar Program — https://www.ronbrown.org/ — UND_ERR_SOCKET (scholarships.txt:14)
 - Dr Pepper Tuition Giveaway — https://www.drpeppertuition.com/ — HTTP 403 (scholarships.txt:28)
 - National Merit Scholarship Program — https://www.nationalmerit.org/ — TypeError (scholarships.txt:29)
@@ -75,7 +75,7 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - Williams College Windows on Williams — https://admission.williams.edu/visit/windows-on-williams/ — HTTP 403 (summer-research.txt:174)
 
 ## Kept by type
-- competition: 724
+- competition: 725
 - program: 288
 - scholarship: 143
 - award: 96
@@ -98,8 +98,8 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - girls-state: 45
 - ffa: 43
 - nhd: 42
+- pol: 41
 - boys-state: 40
-- pol: 40
 - envirothon: 38
 - hosa: 37
 - fccla: 34
@@ -107,7 +107,7 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - mock-trial: 27
 - aeop: 18
 
-## Dropped (153)
+## Dropped (152)
 - California Community Foundation Scholarships — http://www.calfund.org/ — HTTP 502 (community-foundations.json:community-foundations)
 - City of Muskogee Foundation Scholarships — http://www.cityofmuskogeefoundation.org/ — page doesn't mention “scholarship” (community-foundations.json:community-foundations)
 - The Philadelphia Foundation Scholarships — https://www.philafound.org/default.aspx — HTTP 404 (community-foundations.json:community-foundations)
@@ -122,7 +122,7 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - Cadillac Area Community Foundation Scholarships — http://www.cadillacfoundation.org/ — HTTP 403 (community-foundations.json:community-foundations)
 - Community Foundation for Muskegon County Scholarships — https://cffmc.org/ — ERR_TLS_CERT_ALTNAME_INVALID (community-foundations.json:community-foundations)
 - Eau Claire Community Foundation Scholarships — http://www.eccommunityfoundation.org/ — page doesn't mention “scholarship” (community-foundations.json:community-foundations)
-- Greater Tacoma Community Foundation Scholarships — https://www.gtcf.org/ — UND_ERR_CONNECT_TIMEOUT (community-foundations.json:community-foundations)
+- Greater Tacoma Community Foundation Scholarships — https://www.gtcf.org/ — page doesn't mention “scholarship” (community-foundations.json:community-foundations)
 - Greater Kanawha Valley Foundation Scholarships — https://tgkvf.org/ — UND_ERR_SOCKET (community-foundations.json:community-foundations)
 - Greater Milwaukee Foundation Scholarships — http://www.greatermilwaukeefoundation.org/ — page doesn't mention “scholarship” (community-foundations.json:community-foundations)
 - Community Foundation of Middlesex County Scholarships — https://middlesexcountycf.org/ — UND_ERR_SOCKET (community-foundations.json:community-foundations)
@@ -220,7 +220,6 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - Poetry Out Loud: Kentucky — http://artscouncil.ky.gov/KAC/Creativity/POLguidelines.htm — HTTP 404 (directories.json:pol)
 - Poetry Out Loud: New Hampshire — https://www.nh.gov/nharts/programservices/aiepolindex.htm — HTTP 403 (directories.json:pol)
 - Poetry Out Loud: North Carolina — https://ctcharlotte.org/Online/default.asp?doWork::WScontent::loadArticle=Load&BOparam::WScontent::loadArticle::article_id=7B6FF0B4-8142-41F8-BE57-9BB2D715CF9E&menu_id=2163C47D-C69D-4D89-A1A5-A757E39E7143 — HTTP 403 (directories.json:pol)
-- Poetry Out Loud: South Dakota — https://artscouncil.sd.gov/POL/index.aspx — TimeoutError (directories.json:pol)
 - Poetry Out Loud: Vermont — https://www.flynnvt.org/Education/poetry-out-loud — HTTP 403 (directories.json:pol)
 - Poetry Out Loud: Wyoming — https://wyoarts.state.wy.us/wac-program/poetry-out-loud/ — UND_ERR_SOCKET (directories.json:pol)
 - National Recognition Programs — https://pages.collegeboard.org/national-recognition-programs — page doesn't name it (“College Board - SAT, AP, College Search and Admission Tools”) (scholarships.txt:30)
@@ -246,7 +245,7 @@ Curated entries whose site refuses automated checks or was down. Kept with no de
 - Oklahoma High School Mock Trial — http://www.okbar.org/public/mocktrial — HTTP 404 (state-programs.json:mock-trial)
 - Oregon High School Mock Trial — http://www.classroomlaw.org/homepage/mock-trial-competition/ — HTTP 404 (state-programs.json:mock-trial)
 - Pennsylvania High School Mock Trial — https://www.pabar.org/site/For-the-Public/Mock-Trial-Competition — HTTP 404 (state-programs.json:mock-trial)
-- Tennessee High School Mock Trial — http://www.tba.org/mocktrial — ECONNRESET (state-programs.json:mock-trial)
+- Tennessee High School Mock Trial — http://www.tba.org/mocktrial — HTTP 403 (state-programs.json:mock-trial)
 - Utah High School Mock Trial — https://www.lawrelatededucation.org/programs/mock-trials — HTTP 503 (state-programs.json:mock-trial)
 - Sewanee Young Writers' Conference — https://www.sewaneeconference.com/ywc — ENOTFOUND (summer-research.txt:59)
 - Juniper Institute for Young Writers — https://www.umass.edu/juniperinstitute/young-writers — page doesn't name it (“UMass Amherst : UMass Amherst”) (summer-research.txt:61)

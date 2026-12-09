@@ -54,6 +54,14 @@ export async function startMockPublik() {
         ],
       };
     }
+    if (system.includes("Find the program's own published acceptance rate")) {
+      // Picks the first sentence about being chosen and works out its rate; "made-up" mode answers a number that isn't there.
+      const hit = (user.sentences || []).find((s) => /chose|selected|welcomed|admit/i.test(s.text));
+      if (!hit) return { found: false, page: null, quote: null, percent: null };
+      const nums = (hit.text.match(/\d[\d,]*/g) || []).map((n) => Number(n.replace(/,/g, ""))).filter((n) => n < 2010 || n > 2039);
+      const percent = state.rateMode === "made-up" ? 42 : nums.length >= 2 ? Math.round((Math.min(...nums) / Math.max(...nums)) * 1000) / 10 : null;
+      return { found: percent !== null, page: hit.page, quote: hit.text, percent };
+    }
     if (system.includes("the opportunity's own official page")) {
       const ops = user.opportunities || [];
       return {

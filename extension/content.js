@@ -38,13 +38,15 @@
   const DEFAULT_KEY = "Backslash";
   let doubleTap = true; // the shortcut is on (the setting keeps its first name)
   let tapKey = DEFAULT_KEY;
+  let swarmOn = true; // the capture animation (swarm.js), switched in the toolbar menu
   chrome.storage.local
-    .get({ doubleTap: true, tapKey: DEFAULT_KEY })
-    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey || DEFAULT_KEY)))
+    .get({ doubleTap: true, tapKey: DEFAULT_KEY, swarm: true })
+    .then((s) => ((doubleTap = s.doubleTap !== false), (tapKey = s.tapKey || DEFAULT_KEY), (swarmOn = s.swarm !== false)))
     .catch(() => {});
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.doubleTap) doubleTap = changes.doubleTap.newValue !== false;
     if (changes.tapKey) tapKey = changes.tapKey.newValue || DEFAULT_KEY;
+    if (changes.swarm) swarmOn = changes.swarm.newValue !== false;
   });
   // Backslash is a typing key: while the student types in a field, two backslashes are just text.
   const typing = (e) => {
@@ -234,47 +236,34 @@
     };
   }
 
-  // ---------- the sparrow ----------
+  // ---------- saving, with the swarm ----------
   let busy = false;
   async function run() {
     if (busy) return { ok: false };
     busy = true;
+    const payload = collect();
     const ui = overlay();
-    ui.saving();
+    const show = swarmOn && !!window.__sparrowSwarm && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ui.saving(show);
+    // The swarm is only a picture; the save starts at the same moment and never waits for it.
+    const swarm = show ? ui.swarm(window.__sparrowSwarm.findTargets(questionFields().map((f) => f.el))) : null;
+    let settled = false;
+    swarm?.ended.then(() => !settled && swarm.park());
     let result;
     try {
-      result = await chrome.runtime.sendMessage({ type: "sparrow:capture", payload: collect() });
+      result = await chrome.runtime.sendMessage({ type: "sparrow:capture", payload });
     } catch {
       result = { ok: false, status: 0, error: { message: "Sparrow was updated. Reload this page and try again." } };
     }
+    settled = true;
     busy = false;
+    if (swarm) {
+      await swarm.ended;
+      swarm.release();
+    }
     if (result?.ok) ui.done(result.data, result.apiOrigin);
     else ui.failed(result || {}, result?.apiOrigin);
     return { ok: !!result?.ok };
-  }
-
-  const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 24 30 33 58 10 44 40 22 52 27 37Z" fill="currentColor"/><path d="M30 33 44 40 58 10Z" fill="currentColor" opacity=".55"/></svg>';
-
-  function lightBackdrop(x, y, host) {
-    let remaining = 1;
-    const rgb = [0, 0, 0];
-    for (const element of document.elementsFromPoint(x, y)) {
-      if (element === host) continue;
-      const color = getComputedStyle(element).backgroundColor;
-      if (!/^rgba?\(/.test(color)) continue;
-      const channels = color.match(/[\d.]+/g);
-      const alpha = Number(channels[3] ?? 1);
-      for (let i = 0; i < rgb.length; i++) rgb[i] += Number(channels[i]) * alpha * remaining;
-      remaining *= 1 - alpha;
-      if (remaining === 0) break;
-    }
-    const canvas = getComputedStyle(document.documentElement).colorScheme.split(" ");
-    const darkCanvas = canvas.includes("dark") && (!canvas.includes("light") || matchMedia("(prefers-color-scheme: dark)").matches);
-    const luminance = rgb.map((channel) => {
-      const value = (channel + (darkCanvas ? 18 : 255) * remaining) / 255;
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    });
-    return luminance[0] * 0.2126 + luminance[1] * 0.7152 + luminance[2] * 0.0722 > 0.24;
   }
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -282,30 +271,28 @@
     const [y, m, d] = String(iso).split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: y === new Date().getFullYear() ? undefined : "numeric" });
   };
+  // How a published rate reads in words (the same scale as Sparrow's site). Never a personal chance.
+  const selectivity = (p) => (!(p > 0) ? "" : p <= 10 ? "Very selective" : p <= 25 ? "Selective" : p <= 50 ? "Somewhat selective" : "Most applicants get in");
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   function overlay() {
     document.getElementById("sparrow-capture-root")?.remove();
     const host = document.createElement("div");
     host.id = "sparrow-capture-root";
-    host.style.cssText = "all: initial; position: fixed; z-index: 2147483647; right: 20px; bottom: 20px;";
+    // The whole window, but it never takes the page's clicks: only the card does.
+    host.style.cssText = "all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;";
     const root = host.attachShadow({ mode: "closed" });
-    root.innerHTML = `<style>${CSS}</style><div class="bird">${BIRD}</div><section class="card" role="status" aria-live="polite"></section>`;
+    root.innerHTML = `<style>${CSS}${window.__sparrowSwarm?.CSS || ""}</style><div class="swarm"></div><div class="dock"><section class="card" role="status" aria-live="polite"></section></div>`;
     document.documentElement.append(host);
     const card = root.querySelector(".card");
-    const bird = root.querySelector(".bird");
-    // Follow the bird across page sections with different backgrounds.
-    const updateBirdColor = () => {
-      if (!host.isConnected || !bird.getAnimations().some((animation) => animation.playState === "running")) return;
-      const { left, top, width, height } = bird.getBoundingClientRect();
-      const x = left + width / 2;
-      const y = top + height / 2;
-      if (x >= 0 && x < innerWidth && y >= 0 && y < innerHeight) {
-        bird.classList.toggle("on-light", lightBackdrop(x, y, host));
-      }
-      setTimeout(updateBirdColor, 80);
-    };
+    const layer = root.querySelector(".swarm");
+    let playing = false;
     let timer = null;
+    let closed = false;
     const close = () => {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener("keydown", onKey, true);
       card.classList.add("out");
       setTimeout(() => host.remove(), 260);
     };
@@ -315,8 +302,9 @@
       card.onmouseenter = () => clearTimeout(timer);
       card.onmouseleave = () => (timer = setTimeout(close, 2500));
     };
-    const onKey = (e) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey, { once: true });
+    // Esc skips the swarm first; once it's over, Esc closes the card.
+    const onKey = (e) => e.key === "Escape" && !playing && close();
+    window.addEventListener("keydown", onKey, true);
     root.addEventListener("click", async (e) => {
       if (e.target.closest("[data-close]")) close();
       if (e.target.closest("[data-helper]")) {
@@ -332,14 +320,43 @@
       if (!r?.ok) window.open(open.href, "_blank", "noopener");
       close();
     });
+
+    /** The acceptance-rate line: what Sparrow knows, or a lookup that fills it in when it comes back. */
+    function rateLine(c) {
+      const a = c.acceptance;
+      if (!a) return "";
+      if (a.status === "found")
+        return `<p class="rate"><span class="rate__label">Acceptance rate</span> <strong>${esc(a.text)}</strong> <span class="soft">${esc(selectivity(a.percent))}</span></p>`;
+      if (a.status === "not_published") return `<p class="rate"><span class="rate__label">Acceptance rate</span> <span class="soft">Not published</span></p>`;
+      if (a.lookups && UUID.test(c.id)) return `<p class="rate" data-rate><span class="rate__label">Acceptance rate</span> <span class="soft">Looking it up…</span></p><div class="scan" data-rate-scan></div>`;
+      return "";
+    }
+    async function lookUpRate(c, origin) {
+      const line = card.querySelector("[data-rate]");
+      if (!line) return;
+      const r = await chrome.runtime.sendMessage({ type: "sparrow:rate", id: c.id }).catch(() => null);
+      card.querySelector("[data-rate-scan]")?.remove();
+      const a = r?.ok ? r.data?.acceptance : null;
+      if (a?.status === "found") line.innerHTML = `<span class="rate__label">Acceptance rate</span> <strong>${esc(a.text)}</strong> <span class="soft">${esc(selectivity(a.percent))}</span>`;
+      else if (a?.status === "not_published") line.innerHTML = `<span class="rate__label">Acceptance rate</span> <span class="soft">Not published</span>`;
+      else if (r && !r.ok && r.status === 402)
+        line.innerHTML = `<span class="warn">${esc(r.error?.message || "Your AI allowance is used up.")}${r.error?.topUpUrl ? ` <a href="${esc(r.error.topUpUrl)}" target="_blank" rel="noopener noreferrer">Open publik</a>` : ""}</span>`;
+      else line.innerHTML = `<span class="rate__label">Acceptance rate</span> <a href="${esc(origin)}/app/o/${esc(c.id)}" data-open="/app/o/${esc(c.id)}" target="_blank" rel="noopener">See it in Sparrow</a>`;
+      autoClose(r && !r.ok && r.status === 402 ? 14000 : 7000);
+    }
+
     return {
-      saving() {
-        bird.classList.add("fly");
-        updateBirdColor();
+      saving(withSwarm) {
+        if (withSwarm) card.classList.add("late");
         card.innerHTML = `<div class="row"><span class="spin"></span><strong>Saving to Sparrow…</strong></div><p class="muted">Reading the deadline and questions.</p>`;
       },
+      swarm(targets) {
+        playing = true;
+        const show = window.__sparrowSwarm.play({ layer, card, targets });
+        show.ended.then(() => (playing = false));
+        return show;
+      },
       done(data, origin) {
-        bird.classList.add("land");
         const c = data.capture;
         const facts = [
           c.deadline ? `<span>Due ${esc(dayLabel(c.deadline))}</span>` : `<span class="soft">No deadline found</span>`,
@@ -352,16 +369,23 @@
             : data.ai?.reason
               ? `<p class="muted">${esc(data.ai.reason)}</p>`
               : "";
+        const rate = rateLine(c);
         card.innerHTML = `
           <div class="row"><span class="ok">✓</span><strong>${data.created ? "Saved to Sparrow" : "Updated in Sparrow"}</strong><button class="x" data-close aria-label="Close">×</button></div>
           <p class="title">${esc(c.title)}</p>
           <div class="facts">${facts}</div>
+          ${rate}
           ${note}
           <div class="actions"><a class="btn" href="${esc(origin)}/app/o/${esc(c.id)}" data-open="/app/o/${esc(c.id)}" target="_blank" rel="noopener">Open in Sparrow</a>${c.questions?.length ? `<button class="btn ghost" data-helper>Help me answer</button>` : ""}</div>`;
-        autoClose(data.ai?.status === "failed" ? 14000 : 7000);
+        card.classList.remove("late");
+        card.classList.add("pop");
+        // While the rate is looked up the card stays open; it closes itself a few seconds after.
+        if (card.querySelector("[data-rate]")) {
+          clearTimeout(timer);
+          lookUpRate(c, origin);
+        } else autoClose(data.ai?.status === "failed" ? 14000 : 7000);
       },
       failed(result, origin) {
-        bird.classList.add("away");
         const code = result.error?.code;
         const base = origin || "https://www.sparrow.college";
         const action =
@@ -374,6 +398,7 @@
           <div class="row"><span class="bad">!</span><strong>Not saved</strong><button class="x" data-close aria-label="Close">×</button></div>
           <p>${esc(result.error?.message || "Something went wrong.")}</p>
           ${action ? `<div class="actions">${action}</div>` : ""}`;
+        card.classList.remove("late");
         autoClose(12000);
       },
     };
@@ -382,15 +407,17 @@
   const CSS = `
     :host { all: initial; }
     * { box-sizing: border-box; }
+    .dock { position: fixed; right: 20px; bottom: 20px; pointer-events: auto; }
     .card {
       width: 320px; max-width: calc(100vw - 40px); padding: 16px 18px; border-radius: 18px;
       background: linear-gradient(170deg, #08205f 0%, #1141b8 75%, #1f57d8 100%); color: #fff; font: 14px/1.45 system-ui, "Segoe UI", -apple-system, sans-serif;
       box-shadow: 0 24px 60px -20px rgba(2,10,50,.7), 0 0 0 1px rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.4);
-      animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden;
+      animation: rise .4s cubic-bezier(.165,.84,.44,1) both; position: relative; overflow: hidden; isolation: isolate;
     }
+    .card.late { animation-delay: .25s; }
+    .card.pop { animation: pop .35s cubic-bezier(.22,1,.36,1) both; }
     .card::before { content: ""; position: absolute; inset: auto -20% -70% -20%; height: 120%; z-index: -1; filter: blur(22px); opacity: .7;
       background: radial-gradient(40% 60% at 25% 70%, rgba(176,160,255,.4), transparent 70%), radial-gradient(40% 60% at 80% 80%, rgba(156,195,238,.45), transparent 70%); }
-    .card { isolation: isolate; }
     .card.out { animation: sink .25s ease both; }
     .row { display: flex; align-items: center; gap: 10px; }
     .row strong { font-weight: 500; flex: 1; }
@@ -398,10 +425,15 @@
     p { margin: 8px 0 0; }
     .muted { color: rgba(232,240,255,.8); font-size: 13px; }
     .warn { color: #ffd88a; font-size: 13px; }
-    .warn a { color: inherit; }
+    .warn a, .rate a { color: inherit; }
     .facts { display: flex; flex-wrap: wrap; gap: 6px; }
     .facts span { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12); font-size: 12px; }
     .facts .soft { color: rgba(232,240,255,.8); }
+    .rate { margin-top: 10px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+    .rate__label { color: rgba(232,240,255,.8); }
+    .rate strong { font-size: 15px; font-weight: 600; }
+    .rate .soft { color: rgba(232,240,255,.8); }
+    .scan { margin-top: 6px; height: 3px; border-radius: 999px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.25) 20%, #8fd0ff 50%, rgba(255,255,255,.25) 80%, transparent) 0 0 / 200% 100%; animation: scan 1.4s linear infinite; }
     .actions { margin-top: 12px; display: flex; gap: 8px; }
     .btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; background: #fff; color: #1a3aa3; font-weight: 700; font-size: 13px; text-decoration: none; }
     .btn:hover { filter: brightness(1.08); }
@@ -413,18 +445,11 @@
     .ok { background: #6ed6a0; color: #0e1110; }
     .bad { background: #ff6b6b; color: #0e1110; }
     .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.95); border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
-    .bird { position: fixed; right: 0; bottom: 0; width: 40px; color: #fff; pointer-events: none; opacity: 0; filter: drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 6px 12px rgba(2,10,50,.45)); }
-    .bird svg { width: 100%; height: auto; display: block; }
-    .bird.on-light { color: #08205f; filter: drop-shadow(0 0 5px rgba(255,255,255,.85)) drop-shadow(0 4px 8px rgba(2,10,50,.28)); }
-    .bird.fly { animation: fly 1.1s cubic-bezier(.165,.84,.44,1) both; }
-    .bird.land { animation: land .5s ease both; }
-    .bird.away { animation: away .5s ease both; }
-    @keyframes fly { 0% { transform: translate(-60vw, -60vh) rotate(-18deg) scale(.7); opacity: 0; } 20% { opacity: 1; } 70% { transform: translate(-120px, -140px) rotate(6deg) scale(1.1); opacity: 1; } 100% { transform: translate(-250px, -96px) rotate(0) scale(.9); opacity: 1; } }
-    @keyframes land { from { transform: translate(-250px, -96px) scale(.9); opacity: 1; } to { transform: translate(-268px, -78px) scale(.2); opacity: 0; } }
-    @keyframes away { from { transform: translate(-250px, -96px); opacity: 1; } to { transform: translate(40px, -60vh) rotate(-30deg); opacity: 0; } }
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+    @keyframes pop { 0% { transform: scale(.98); } 60% { transform: scale(1.015); } 100% { transform: none; } }
     @keyframes sink { to { opacity: 0; transform: translateY(10px); } }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .card, .bird { animation: none !important; } .bird { display: none; } }
+    @keyframes scan { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .card, .card.pop, .scan { animation: none !important; } }
   `;
 })();

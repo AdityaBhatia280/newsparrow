@@ -98,6 +98,8 @@ export function itemJson(item, { match = null, saved = null, accepted = 0 } = {}
     blurb: item.blurb || null,
     deadline: item.deadline ? { date: item.deadline.date, quote: item.deadline.quote, from: item.deadline.from || item.url } : null,
     checked: item.checked || null,
+    // Published by the program's own page, with the sentence it came from.
+    acceptance: item.acceptance ? { ...item.acceptance, from: item.acceptance.from || item.url } : null,
     match: match ? { label: match.label, reasons: match.reasons, score: match.score } : null,
     saved,
     // How many Sparrow students said they got in, shown only from three up so no one can be singled out.

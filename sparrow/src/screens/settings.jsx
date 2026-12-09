@@ -19,6 +19,7 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
   const [keyError, setKeyError] = useState("");
   const [aiCapture, setAiCapture] = useState(session.value?.profile?.settings?.aiCapture === true);
+  const [rateLookups, setRateLookups] = useState(session.value?.profile?.settings?.rateLookups === true);
   useEffect(() => setWallet(walletNow), [walletNow]);
   useEffect(() => {
     if (location.hash === "#ai") document.getElementById("ai")?.scrollIntoView({ block: "start" });
@@ -65,6 +66,17 @@ export function Settings() {
       toast(on ? "Sparrow will read pages you capture." : "Pages will be saved without AI.", "ok");
     } catch (err) {
       setAiCapture(!on);
+      toast(err.message, "bad");
+    }
+  };
+  const saveRateLookups = async (on) => {
+    setRateLookups(on);
+    try {
+      await api.patch("/api/profile", { settings: { rateLookups: on } });
+      await refreshSession();
+      toast(on ? "Sparrow will look up acceptance rates for programs you save." : "Acceptance rates won't be looked up.", "ok");
+    } catch (err) {
+      setRateLookups(!on);
       toast(err.message, "bad");
     }
   };
@@ -131,6 +143,12 @@ export function Settings() {
             onChange={saveAiCapture}
             label="Read captured pages with AI"
             description={`Fills in the deadline, steps and questions when you capture a page. Only pages you capture; contact details are removed first. Providers: ${wallet?.providers?.join(", ") || "publik's AI providers"}.`}
+          />
+          <Switch
+            checked={rateLookups}
+            onChange={saveRateLookups}
+            label="Look up acceptance rates"
+            description="For each program you save, Sparrow searches the web for an acceptance rate the program publishes and shows it with the sentence it came from. One publik search and a short read per program; rates another student already found on a program's own site are free."
           />
           {wallet?.reachable ? (
             <div class="row" style={{ gap: "14px" }}>

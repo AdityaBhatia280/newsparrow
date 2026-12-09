@@ -24,6 +24,8 @@ const profilePatch = z
       .object({
         effects: z.enum(["auto", "on", "off"]),
         aiCapture: z.boolean(),
+        // Look up published acceptance rates for saved programs (a publik search each, paid from the student's allowance).
+        rateLookups: z.boolean(),
         // Reminder emails and the weekly summary (both on unless turned off), in the student's time zone.
         emailReminders: z.boolean(),
         weeklyDigest: z.boolean(),

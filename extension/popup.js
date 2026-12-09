@@ -44,7 +44,9 @@ async function render() {
         <select id="key">${KEYS.map(([id, label]) => `<option value="${id}" ${id === (s.tapKey || "Backslash") ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
       </label>
       <span class="muted">Or press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd>. <a href="#" id="shortcuts">Change shortcut</a></span>
+      <label class="switch"><span>Capture animation</span><input id="swarm" type="checkbox" ${s.swarm !== false ? "checked" : ""} /></label>
     </div>
+    ${s.me && s.me.aiCapture && !s.me.rateLookups ? `<p class="muted">See acceptance rates when you save. <a href="${esc(s.apiOrigin)}/app/settings#ai" target="_blank" rel="noopener">Turn on lookups</a></p>` : ""}
     ${s.me && !s.me.aiCapture ? `<p class="muted">AI reading is off, so pages are saved without details. <a href="${esc(s.apiOrigin)}/app/settings#ai" target="_blank" rel="noopener">Turn it on</a></p>` : ""}
     <div class="links">
       <a href="${esc(s.apiOrigin)}/app" target="_blank" rel="noopener">Open Sparrow${s.me ? ` (${s.me.captures} saved)` : ""}</a>
@@ -60,6 +62,7 @@ async function render() {
     setTimeout(() => window.close(), 50);
   });
   document.getElementById("double").addEventListener("change", (e) => send({ type: "sparrow:set-double-tap", on: e.currentTarget.checked }));
+  document.getElementById("swarm").addEventListener("change", (e) => send({ type: "sparrow:set-swarm", on: e.currentTarget.checked }));
   document.getElementById("key").addEventListener("change", (e) => send({ type: "sparrow:set-tap-key", key: e.currentTarget.value }));
   document.getElementById("shortcuts").addEventListener("click", (e) => {
     e.preventDefault();

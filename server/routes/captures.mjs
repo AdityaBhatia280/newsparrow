@@ -10,6 +10,7 @@ import { HttpError, fail, parseWith, respond } from "../http.mjs";
 import { appOrigin } from "../config.mjs";
 import { buildCalendar } from "../ics.mjs";
 import { videoLink } from "../video.mjs";
+import { acceptanceFor, lookupRate, lookupsOn, rateFromCapturedText } from "../rates.mjs";
 
 const STATUSES = ["saved", "working", "submitted", "accepted", "closed"];
 export const RESULTS = ["accepted", "waitlisted", "not_accepted", "withdrew"];
@@ -126,7 +127,7 @@ export async function ownCapture(ctx, id) {
 export const shareUrl = (ctx, token) => `${appOrigin(ctx.req)}/s/${token}`;
 
 export async function detailJson(ctx, row) {
-  const [steps, questions, recommenders, share, change] = await Promise.all([
+  const [steps, questions, recommenders, share, change, acceptance] = await Promise.all([
     ctx.db.query("select *, due::text as due from capture_steps where capture_id = $1 order by position, created_at", [row.id]),
     ctx.db.query(
       `select q.*, a.title as answer_title from capture_questions q left join answers a on a.id = q.answer_id
@@ -136,6 +137,7 @@ export async function detailJson(ctx, row) {
     ctx.db.query("select *, asked_on::text as asked_on, due::text as due from recommenders where capture_id = $1 order by created_at", [row.id]),
     ctx.db.query("select token, opens, saves from share_links where capture_id = $1", [row.id]),
     row.page_changed_at ? ctx.db.query("select added, removed, changed_at from page_checks where url = $1", [row.url]) : [],
+    acceptanceFor(ctx, row),
   ]);
   return {
     ...captureJson(row),
@@ -144,6 +146,7 @@ export async function detailJson(ctx, row) {
     recommenders: recommenders.map(recommenderJson),
     share: share[0] ? { url: shareUrl(ctx, share[0].token), opens: share[0].opens, saves: share[0].saves } : null,
     pageChange: change[0] ? { changedAt: iso(change[0].changed_at), added: change[0].added || [], removed: change[0].removed || [] } : null,
+    acceptance,
   };
 }
 
@@ -258,6 +261,8 @@ async function finishCapture(ctx, body, { text = "", questions = [], source, ski
     if (await aiAllowed(ctx)) ai = await readWithAi(ctx, saved.id, { title: body.title, text, questions, requestId: body.requestId });
     else ai = { status: "skipped", reason: "Turn on AI reading in Sparrow's Settings to fill in details automatically." };
   }
+  // A rate the captured page states itself costs nothing to read.
+  if (text) await rateFromCapturedText(ctx, saved.id, body.url, text);
   const row = await ownCapture(ctx, saved.id);
   return { created: saved.created, ai, capture: await detailJson(ctx, row) };
 }
@@ -293,6 +298,16 @@ async function reread(ctx) {
   if (!page.ok) fail(422, page.reason + " Capture it again from the page with the Sparrow extension instead.");
   const ai = await readWithAi(ctx, row.id, { title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
   return { ai, capture: await detailJson(ctx, await ownCapture(ctx, row.id)) };
+}
+
+// ---------- acceptance rates ----------
+
+// Turned on once in Settings (or from the program page), which is the student's say-so for each lookup after it.
+async function lookupAcceptance(ctx) {
+  const body = parseWith(z.object({ requestId: z.uuid(), confirmed: z.literal(true), again: z.boolean().optional() }), await ctx.body(1000), "Confirm the AI request before sending it.");
+  const row = await ownCapture(ctx, ctx.params.id);
+  if (!(await lookupsOn(ctx))) fail(409, "Turn on acceptance-rate lookups first.", { code: "rate_lookups_off" });
+  return { acceptance: await lookupRate(ctx, row, body.requestId, { again: body.again === true }) };
 }
 
 // ---------- from a video ----------
@@ -766,6 +781,7 @@ export default [
   { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },
   { method: "DELETE", path: "/api/captures/:id", access: "app", handler: deleteCapture },
   { method: "POST", path: "/api/captures/:id/read", access: "app", handler: reread },
+  { method: "POST", path: "/api/captures/:id/rate", access: "app", token: true, handler: lookupAcceptance },
   { method: "POST", path: "/api/captures/:id/steps", access: "app", handler: addStep },
   { method: "PATCH", path: "/api/steps/:id", access: "app", handler: patchStep },
   { method: "DELETE", path: "/api/steps/:id", access: "app", handler: deleteStep },
