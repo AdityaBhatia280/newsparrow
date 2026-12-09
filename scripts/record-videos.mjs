@@ -196,14 +196,18 @@ const open = async (pathname) => {
   await sleep(700);
 };
 
-// The scene being recorded. Frames are timed by when they arrived, minus any stretch cut out of the video.
+// The scene being recorded. Frames are timed by when they arrived, minus any stretch cut out of the video, and play
+// back at the speed set with pace() when they arrived.
 let rec = null;
 const clock = () => performance.now() / 1000 - rec.skipped;
+const pace = (speed) => (rec.speed = speed);
 const shot = async () => {
   const file = path.join(rec.dir, `s${String(rec.frames.length).padStart(5, "0")}.jpg`);
   fs.writeFileSync(file, Buffer.from((await S("Page.captureScreenshot", { format: "jpeg", quality: 92 })).data, "base64"));
-  rec.frames.push({ file, t: clock() });
+  rec.frames.push({ file, t: clock(), speed: rec.speed });
 };
+// Only the scenes named on the command line (npm run videos -- hero), or all of them.
+const ONLY = process.argv.slice(2);
 // Leaves out of the video whatever happens in fn (a page loading), and picks up on a still of the screen after it.
 const cut = async (fn) => {
   const start = performance.now() / 1000;
@@ -216,8 +220,9 @@ const cut = async (fn) => {
 
 // Screencast frames, each held for as long as it stayed on screen, encoded at a steady 30 fps.
 async function record(name, scene) {
+  if (ONLY.length && !ONLY.includes(name)) return;
   const dir = fs.mkdtempSync(path.join(tmp, name + "-"));
-  rec = { dir, frames: [], skipped: 0, skipping: false };
+  rec = { dir, frames: [], skipped: 0, skipping: false, speed: 1 };
   const { frames } = rec;
   const onFrame = (m) => {
     if (m.method !== "Page.screencastFrame" || m.sessionId !== sessionId) return;
@@ -227,7 +232,7 @@ async function record(name, scene) {
     fs.writeFileSync(file, Buffer.from(m.params.data, "base64"));
     // Timed by when each frame arrived: headless Chrome sometimes stops sending frames for a still-changing page, and
     // real time keeps the video as long as the scene.
-    frames.push({ file, t: clock() });
+    frames.push({ file, t: clock(), speed: rec.speed });
   };
   listeners.add(onFrame);
   await S("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
@@ -241,7 +246,7 @@ async function record(name, scene) {
   await shot();
   rec = null;
   const list = frames
-    .map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? f.t + 1.2) - f.t).toFixed(3)}`)
+    .map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.01, ((frames[i + 1]?.t ?? f.t + 1.2) - f.t) / f.speed).toFixed(3)}`)
     .join("\n");
   const listFile = path.join(dir, "frames.txt");
   fs.writeFileSync(listFile, list + `\nfile '${frames.at(-1).file.replace(/\\/g, "/")}'\n`);
@@ -273,17 +278,21 @@ try {
   await stage();
   await sleep(600);
   const essayTop = () => ev(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith("High school and gap year essay")); return Math.round(b.getBoundingClientRect().top + scrollY); })()`);
+  // Pace: getting around plays fast; the capture itself (backslash twice, the swarm, the saved card) and the finished
+  // draft play near real time, so they're easy to follow.
   await record("hero", async () => {
-    await sleep(1400);
+    pace(2.2);
+    await sleep(1500);
     // Down to the essay, which the student opens.
     await scrollTo((await essayTop()) - 260, 1700);
     await click("button", "High school and gap year essay");
     // A mouse click leaves no focus ring; the recorder's scripted click would.
     await ev(`document.activeElement?.blur()`);
-    await sleep(500);
+    await sleep(300);
     await scrollTo((await essayTop()) - 70, 1000);
     await ev(`document.getElementById("rec-cursor").style.transform = "translate(1040px, 300px)"`);
     await sleep(700);
+    pace(1.5);
     // Backslash twice. Both taps run inside the page, so they land within the extension's 400 ms double-tap window.
     await ev(`document.getElementById("rec-keys").classList.add("on")`);
     await sleep(500);
@@ -320,13 +329,14 @@ try {
       await ev(`(() => { const c = document.getElementById("rec-cursor"); c.style.transition = "none"; c.style.transform = "translate(${btn.x}px, ${btn.y}px)"; c.offsetWidth; c.style.transition = ""; })()`);
       await sleep(300);
     });
-    await sleep(1400);
+    pace(2.3);
+    await sleep(1700);
     await scrollTo((await ev(`document.querySelector(".question").getBoundingClientRect().top + scrollY - 200`)), 1200);
-    await sleep(500);
+    await sleep(300);
     // The fourth prompt, which the student's "Tell us about yourself" answer fits.
     const Q = 3;
     await pointAt(".question__prompt", "know a little bit more about you");
-    await sleep(600);
+    await sleep(400);
     await ev(`document.querySelectorAll(".question")[${Q}].scrollIntoView({ block: "center", behavior: "smooth" })`);
     await sleep(700);
     const draftBtn = `[...document.querySelectorAll(".question")[${Q}].querySelectorAll("button")].find((b) => /Draft/.test(b.textContent))`;
@@ -340,10 +350,11 @@ try {
     await sleep(300);
     await click("dialog[open] button", "Draft it");
     await wait(`!document.querySelector("dialog[open]") && !!document.querySelectorAll(".question")[${Q}].querySelector("textarea")?.value`);
+    pace(1.25);
     await sleep(600);
     const text = await ev(`(() => { const r = document.querySelectorAll(".question")[${Q}].querySelector("textarea").getBoundingClientRect(); return { x: Math.round(r.left + 140), y: Math.round(r.top + 40) }; })()`);
     await ev(`document.getElementById("rec-cursor").style.transform = "translate(${text.x}px, ${text.y}px)"`);
-    await sleep(2600);
+    await sleep(1300);
   });
 
   // The app loads before recording starts, so the video opens on the page, not the loading screen.
