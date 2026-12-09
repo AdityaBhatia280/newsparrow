@@ -1,8 +1,10 @@
-// Records the landing page's videos from Sparrow's own demo (/app?demo=1) in headless Chrome, and encodes them with
+// Records the landing page's videos from Sparrow's own demo (/app?demo=1) and the extension's own capture code on a
+// made-up program page (scripts/videos/example-program.html), in headless Chrome, and encodes them with
 // ffmpeg-static into sparrow/public/videos/*.mp4. Nothing leaves this computer: the demo answers every request in the
 // browser. Run after `npm run build`:  node scripts/record-videos.mjs
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +23,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = createServer({});
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
+// The hero: the extension's real capture code (swarm.js and content.js) on a made-up program page. A stand-in for the
+// extension's background answers the save and the acceptance-rate lookup with what that page itself says.
+const EXT = path.join(ROOT, "extension");
+const CHROME_STUB = String.raw`(() => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const capture = { id: "6f1c2a4e-8b3d-4c7a-9e21-5d0b7c3a9f10", title: "Example Summer Research Program in Marine Biology", deadline: "2027-02-20", steps: [1, 2, 3, 4], questions: [1, 2], acceptance: { status: "unknown", lookups: true } };
+  Object.defineProperty(window, "chrome", { configurable: true, value: {
+    runtime: {
+      getManifest: () => ({ version: "1.3.0" }),
+      onMessage: { addListener() {} },
+      async sendMessage(m) {
+        if (m?.type === "sparrow:capture") return wait(3400).then(() => ({ ok: true, apiOrigin: "https://www.sparrow.college", data: { created: true, ai: { status: "done" }, capture } }));
+        // "Last summer we selected 36 students from 1,140 applicants."
+        if (m?.type === "sparrow:rate") return wait(2600).then(() => ({ ok: true, data: { acceptance: { status: "found", percent: 3.2, text: "About 3%" } } }));
+        return { ok: false };
+      },
+    },
+    storage: { local: { get: async (d) => d }, onChanged: { addListener() {} } },
+  } });
+})();`;
+const pageHtml = fs
+  .readFileSync(path.join(ROOT, "scripts", "videos", "example-program.html"), "utf8")
+  .replace("</body>", () => `<script>${CHROME_STUB}</script><script>${fs.readFileSync(path.join(EXT, "swarm.js"), "utf8")}</script><script>${fs.readFileSync(path.join(EXT, "content.js"), "utf8")}</script></body>`);
+const pageServer = http.createServer((_, res) => (res.writeHead(200, { "content-type": "text/html; charset=utf-8" }), res.end(pageHtml)));
+await new Promise((r) => pageServer.listen(0, "127.0.0.1", r));
+const pageOrigin = `http://127.0.0.1:${pageServer.address().port}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sparrow-rec-"));
 const child = spawn(browser, ["--headless=new", `--user-data-dir=${path.join(tmp, "profile")}`, "--remote-debugging-port=0", "--no-first-run", "--hide-scrollbars", "--force-device-scale-factor=1", "about:blank"], { stdio: "ignore", windowsHide: true });
 
@@ -130,7 +158,9 @@ async function record(name, scene) {
     if (m.method !== "Page.screencastFrame" || m.sessionId !== sessionId) return;
     const file = path.join(dir, `f${String(frames.length).padStart(5, "0")}.jpg`);
     fs.writeFileSync(file, Buffer.from(m.params.data, "base64"));
-    frames.push({ file, t: m.params.metadata.timestamp });
+    // Timed by when each frame arrived: headless Chrome sometimes stops sending frames for a still-changing page, and
+    // real time keeps the video as long as the scene.
+    frames.push({ file, t: performance.now() / 1000 });
     S("Page.screencastFrameAck", { sessionId: m.params.sessionId }).catch(() => {});
   };
   listeners.add(onFrame);
@@ -141,8 +171,12 @@ async function record(name, scene) {
   await S("Page.stopScreencast");
   listeners.delete(onFrame);
   if (frames.length < 2) throw new Error("No frames for " + name);
+  // The last moment, taken directly, so the video always ends on what the page really shows.
+  const last = path.join(dir, "last.jpg");
+  fs.writeFileSync(last, Buffer.from((await S("Page.captureScreenshot", { format: "jpeg", quality: 92 })).data, "base64"));
+  frames.push({ file: last, t: performance.now() / 1000 });
   const list = frames
-    .map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? f.t + 0.5) - f.t).toFixed(3)}`)
+    .map((f, i) => `file '${f.file.replace(/\\/g, "/")}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? f.t + 1.2) - f.t).toFixed(3)}`)
     .join("\n");
   const listFile = path.join(dir, "frames.txt");
   fs.writeFileSync(listFile, list + `\nfile '${frames.at(-1).file.replace(/\\/g, "/")}'\n`);
@@ -156,43 +190,62 @@ try {
   await S("Page.navigate", { url: origin + "/app?demo=1" });
   await wait(`!!document.querySelector(".opp-row")`, 200);
 
+  await S("Page.navigate", { url: pageOrigin + "/" });
+  await wait(`document.readyState === "complete" && !!window.__sparrowSwarm && !!window.__sparrowCapture`);
   await record("hero", async () => {
-    await open("/app");
-    await sleep(600);
-    await pointAt(".opp-row");
-    await click(".opp-row a.stretched");
-    await wait(`!!document.querySelector(".deadline-card, .question, .step")`);
-    await stage();
-    await sleep(900);
-    await pointAt(".deadline-card");
-    await sleep(700);
-    await scrollTo(520);
-    await click(".step__check, .step label", "");
-    await sleep(700);
-    await scrollTo(0, 1000);
-  });
-
-  await record("capture", async () => {
-    await open("/app");
-    await click(".add-link input");
-    await type(".add-link input", "https://www.cee.org/programs/research-science-institute", 35);
-    await sleep(300);
-    await click(".add-link button", "Save");
-    // Saved: Sparrow opens the new opportunity, ready for its checklist and deadline.
-    await wait(`document.querySelector("#main h1")?.textContent.includes("cee.org")`);
-    await stage();
-    await sleep(1200);
-    await pointAt(".step-add__input");
+    await sleep(1300);
+    // Backslash twice, the way a student presses it (the keys are drawn on the page, since a video can't show a keyboard).
+    await ev(`document.getElementById("keys").classList.add("on")`);
     await sleep(500);
-    await click(".opp-back, a[href='/app']", "All opportunities");
-    await wait(`!!document.querySelector(".opp-row")`);
+    // Both taps run inside the page, so they land within the extension's 400 ms double-tap window.
+    await ev(`new Promise((done) => {
+      const keys = document.querySelectorAll("#keys kbd");
+      const tap = (i, then) => {
+        keys[i].classList.add("down");
+        dispatchEvent(new KeyboardEvent("keydown", { key: "\\\\", code: "Backslash", bubbles: true }));
+        setTimeout(() => {
+          dispatchEvent(new KeyboardEvent("keyup", { key: "\\\\", code: "Backslash", bubbles: true }));
+          keys[i].classList.remove("down");
+          setTimeout(then, 130);
+        }, 90);
+      };
+      tap(0, () => tap(1, done));
+    })`);
+    await sleep(700);
+    await ev(`document.getElementById("keys").classList.remove("on")`);
+    // The swarm reads the page while the card saves it; then the deadline, steps and questions, then the rate.
+    await wait(`!!document.getElementById("sparrow-capture-root")`);
+    await sleep(9200);
+  });
+  
+  // The app loads before recording starts, so the video opens on the page, not the loading screen.
+  await open("/app");
+  await record("capture", async () => {
+    await click(".add-row button", "From LinkedIn posts");
+    await wait(`!!document.querySelector("dialog[open] #posts-text")`);
     await stage();
+    await sleep(700);
+    await click("dialog[open] .link-btn", "Use sample posts");
+    await sleep(1300);
+    await click("dialog[open] button", "Find opportunities");
+    await wait(`document.body.innerText.includes("opportunities found")`);
+    await sleep(1800);
+    await click("dialog[open] button", "Add 3 opportunities");
+    await wait(`document.body.innerText.includes("3 opportunities added")`);
+    await sleep(1400);
+    await click("dialog[open] button", "Done");
+    await wait(`!document.querySelector("dialog[open]")`);
+    await sleep(600);
+    // The three new programs in the list.
+    await scrollTo(await ev(`document.querySelector(".opp-list").getBoundingClientRect().top + scrollY - 150`), 1400);
+    await pointAt(".opp-row", "Example Ocean Science Camp");
     await sleep(1400);
   });
 
+  // The app loads before recording starts, so the video opens on the page, not the loading screen.
+  await open("/app");
   await record("plan", async () => {
-    await open("/app");
-    await click(".opp-row a.stretched");
+    await click(".opp-row a.stretched", "Summer Science Research Program");
     await wait(`!!document.querySelector(".step")`);
     await stage();
     await sleep(500);
@@ -210,11 +263,16 @@ try {
     await sleep(1000);
     await scrollTo(0, 900);
     await pointAt(".deadline-card button, .deadline-card a", "Calendar");
-    await sleep(900);
+    await sleep(700);
+    // The program's published acceptance rate, with the sentence it came from.
+    await scrollTo(await ev(`document.querySelector(".rate-card").getBoundingClientRect().top + scrollY - 260`), 1200);
+    await pointAt(".rate-card .rate-card__value");
+    await sleep(1800);
   });
 
+  // The app loads before recording starts, so the video opens on the page, not the loading screen.
+  await open("/app/answers");
   await record("answers", async () => {
-    await open("/app/answers");
     await sleep(500);
     await click(".starter");
     await wait(`!!document.querySelector("dialog[open] textarea")`);
@@ -232,6 +290,7 @@ try {
   child.kill();
   ws.close();
   server.close();
+  pageServer.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 process.exit(0);

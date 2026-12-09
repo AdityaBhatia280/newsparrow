@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Example Summer Research Institute</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 "Segoe UI",system-ui,sans-serif;background:#f6f4ef;color:#1f2328}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 56px;background:#14324f;color:#fff}
+header strong{font:700 17px Georgia,serif;letter-spacing:.2px}
+header nav a{color:#d6e2ee;margin-left:26px;text-decoration:none;font-size:14px}
+.hero{padding:40px 56px 28px;background:linear-gradient(120deg,#1d4a73,#2f6f8f 60%,#5a9a8a);color:#fff}
+.hero p.k{margin:0 0 8px;font:600 12px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ec}
+.hero h1{font:700 40px/1.12 Georgia,serif;margin:0;max-width:760px}
+main{display:grid;grid-template-columns:1fr 330px;gap:44px;max-width:1180px;margin:0 auto;padding:30px 56px 60px}
+main p{margin:0 0 14px}
+h2{font:700 20px Georgia,serif;margin:22px 0 8px}
+.facts{background:#fff;border:1px solid #e2ddd3;border-radius:12px;padding:20px 22px;font-size:15px;line-height:1.5;align-self:start}
+.facts dt{font-weight:700;margin-top:12px}.facts dt:first-child{margin-top:0}.facts dd{margin:2px 0 0;color:#444}
+.apply{display:block;text-align:center;margin-top:18px;background:#c0392b;color:#fff;padding:12px 22px;border-radius:8px;font-weight:600;text-decoration:none}
+label{display:block;font-weight:600;font-size:14.5px;margin-top:14px}
+textarea{width:100%;height:58px;margin-top:6px;border:1px solid #cfc9bd;border-radius:8px;background:#fff;font:inherit}
+.keys{position:fixed;left:50%;top:22px;transform:translate(-50%,-10px);opacity:0;transition:opacity .25s,transform .25s;display:flex;gap:10px;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(10,20,40,.82);color:#fff;font:600 14px system-ui;z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.keys.on{opacity:1;transform:translate(-50%,0)}
+.keys kbd{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:8px;background:#fff;color:#0b1d5c;font:700 18px ui-monospace,monospace;box-shadow:0 3px 0 #9fb0d0;transition:transform .08s,box-shadow .08s}
+/* A pixel that changes every frame, so the recorder never stops sending frames. */
+#tick{position:fixed;left:0;bottom:0;width:1px;height:1px;background:#f6f4ef;animation:tick .2s steps(2) infinite}
+@keyframes tick{50%{background:#f5f3ee}}
+.keys kbd.down{transform:translateY(3px);box-shadow:0 0 0 #9fb0d0}
+</style></head><body>
+<div id="tick" aria-hidden="true"></div>
+<div class="keys" id="keys"><kbd>\</kbd><kbd>\</kbd><span>Save to Sparrow</span></div>
+<header><strong>Example Summer Research Institute</strong><nav><a href="#">About</a><a href="#">Programs</a><a href="#">Families</a><a href="#">Apply</a></nav></header>
+<section class="hero"><p class="k">Summer 2027 · For high school students</p><h1>Example Summer Research Program in Marine Biology</h1></section>
+<main><div>
+<p>For six weeks, students join a working lab, design their own experiment and present it at our closing symposium. Every student is paired with a graduate mentor.</p>
+<p>Open to students in grades 10 and 11 who have completed a year of biology.</p>
+<p>Applications are due February 20, 2027. Decisions are released in early April.</p>
+<p>Last summer we selected 36 students from 1,140 applicants.</p>
+<h2>Application questions</h2>
+<label for="q1">Why do you want to spend your summer doing research? (300 words)</label><textarea id="q1"></textarea>
+<label for="q2">Describe a question you investigated on your own. (250 words)</label><textarea id="q2"></textarea>
+</div><aside class="facts"><dl>
+<dt>Cost</dt><dd>Free for all admitted students, with housing and a stipend.</dd>
+<dt>What to send</dt><dd>Two short essays, a transcript and one teacher recommendation.</dd>
+<dt>Where</dt><dd>On campus, June 22 to July 31.</dd></dl>
+<a class="apply" href="#">Start your application</a></aside></main>
+</body></html>

@@ -7,6 +7,7 @@ import { api, uuid } from "../lib/api.js";
 import { plural } from "../lib/format.js";
 import { MAX_PICK, MAX_TEXT, cleanPostsText, htmlToPostsText, linkCount, splitParts } from "../lib/posts.js";
 import { session } from "../lib/store.js";
+import { DEMO_POSTS, isDemo } from "../lib/demo.js";
 import { AiConsent, AiError } from "../ui/ai.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button, Check, Notice, Sheet } from "../ui/kit.jsx";
@@ -32,7 +33,9 @@ export function PostsSheet({ open, onClose, onAdded }) {
   const [error, setError] = useState(null);
   const [unread, setUnread] = useState(0); // parts not read because AI stopped
   const stopped = useRef(false);
-  const connected = session.value?.publik?.state === "claimed";
+  // The demo reads only its sample posts, in the browser, without AI.
+  const demo = isDemo();
+  const connected = demo || session.value?.publik?.state === "claimed";
 
   useEffect(() => {
     if (!open) {
@@ -152,7 +155,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
             <Button variant="quiet" onClick={onClose}>
               Cancel
             </Button>
-            <Button icon="sparkles" loading={phase === "finding"} disabled={!consent || !connected || !parts.length} onClick={find}>
+            <Button icon="sparkles" loading={phase === "finding"} disabled={(!consent && !demo) || !connected || !parts.length} onClick={find}>
               Find opportunities
             </Button>
           </>
@@ -192,6 +195,14 @@ export function PostsSheet({ open, onClose, onAdded }) {
             </li>
             <li>Click the box below and paste.</li>
           </ol>
+          {demo && (
+            <Notice tone="info">
+              This is the demo, so Sparrow uses sample posts and nothing goes to AI.{" "}
+              <button type="button" class="link-btn" onClick={() => setText(DEMO_POSTS)} disabled={busy}>
+                Use sample posts
+              </button>
+            </Notice>
+          )}
           {!connected && (
             <Notice tone="warn">
               This uses AI, which runs on publik. <a href="/app/settings#ai">Connect publik</a> to use it.
@@ -217,7 +228,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
                 : "Sparrow keeps the links in the posts and leaves out LinkedIn's buttons and counts. Nothing is saved until you choose what to add."}
             </span>
           </div>
-          <AiConsent checked={consent} onChange={setConsent} what={`the posts you pasted (${plural(parts.length || 1, "part")}), with emails and phone numbers removed,`} />
+          {!demo && <AiConsent checked={consent} onChange={setConsent} what={`the posts you pasted (${plural(parts.length || 1, "part")}), with emails and phone numbers removed,`} />}
           <AiError error={error} />
           {phase === "finding" && (
             <div class="row" role="status">

@@ -63,12 +63,12 @@ const CATALOG = [
   match: { label: "Great match", score: 80, reasons: ["Matches your interest in computer science and engineering"] },
 }));
 
-function capture({ title, organization, site, kind, deadline, quote, status, summary, eligibility, cost, location, requirements, steps, questions }) {
+function capture({ title, organization, site, kind, deadline, quote, status, summary, eligibility, cost, location, requirements, steps, questions, acceptance }) {
   return {
     id: uuid(), url: `https://${site}/apply`, site, title, organization, kind, summary, eligibility, cost, location,
     deadline, deadlineQuote: quote, requirements, status, note: "", aiStatus: "done", source: "extension",
     result: null, resultAt: null, catalogId: null, pageChangedAt: null, recommenders: [], share: null, pageChange: null,
-    acceptance: { status: "unknown", lookups: false, looking: false, stale: false, reportedAccepted: 0 },
+    acceptance: acceptance || { status: "unknown", lookups: false, looking: false, stale: false, reportedAccepted: 0 },
     createdAt: now(), updatedAt: now(),
     steps: steps.map(([t, done, due], i) => ({ id: uuid(), title: t, due: due ?? null, done, position: i })),
     questions: questions.map(([prompt, limit, draft, status, answerIndex], i) => ({
@@ -80,7 +80,8 @@ function capture({ title, organization, site, kind, deadline, quote, status, sum
 }
 state.captures.push(
   capture({
-    title: "Summer Science Research Program", organization: "Example University", site: "example.edu", kind: "research",
+    title: "Summer Science Research Program",
+    acceptance: { status: "found", percent: 4, text: "About 4%", detail: "40 of 1,000 applicants", year: 2026, quote: "Last summer we welcomed 40 students from about 1,000 applicants.", sourceUrl: "https://example.edu/apply", checkedAt: now(), shared: true, stale: false, looking: false, lookups: true, reportedAccepted: 0 }, organization: "Example University", site: "example.edu", kind: "research",
     deadline: day(19), quote: "Applications are due " + new Date(day(19) + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" }) + ".",
     status: "working", summary: "Six weeks in a university lab with a mentor, for rising juniors and seniors.", eligibility: "Grades 10–11",
     cost: "Free, with a stipend", location: "On campus", requirements: ["Transcript", "One teacher recommendation"],
@@ -106,6 +107,24 @@ state.captures.push(
     questions: [["Tell us about yourself.", "150 words", state.answers[0].body, "ready", 0]],
   }),
 );
+
+// Sample LinkedIn posts for "From LinkedIn posts" (all fictional), and what the demo finds in them.
+export const DEMO_POSTS = [
+  "Riley Example",
+  "Marine biologist at Example Aquarium",
+  "Our Example Ocean Science Camp is open to high schoolers this summer: two weeks of fieldwork on the coast, free for students. Apply here (https://lnkd.in/example-ocean)",
+  "Jordan Example",
+  "Excited to share that I'm starting a new role as a software engineer!",
+  "Priya Example",
+  "Know a junior who loves research? The Example Young Researchers Fellowship pairs students with a mentor for a year-long project. Details (https://example.org/young-researchers)",
+  "Sam Example",
+  "Registration for the Example Hackathon for Good is open for teams of 2–4 high school students, online and free.",
+].join("\n");
+const DEMO_POST_ITEMS = [
+  { name: "Example Ocean Science Camp", organization: "Example Aquarium", url: "https://lnkd.in/example-ocean", page: "https://example.org/ocean-camp", site: "example.org", kind: "program", deadline: day(33), summary: "Two weeks of coastal fieldwork for high school students, free.", quote: "Our Example Ocean Science Camp is open to high schoolers this summer: two weeks of fieldwork on the coast, free for students." },
+  { name: "Example Young Researchers Fellowship", organization: null, url: "https://example.org/young-researchers", page: "https://example.org/young-researchers", site: "example.org", kind: "research", deadline: day(52), summary: "A year-long research project with a mentor, for juniors.", quote: "The Example Young Researchers Fellowship pairs students with a mentor for a year-long project." },
+  { name: "Example Hackathon for Good", organization: null, url: null, page: "https://example.org/hackathon-for-good", site: "example.org", kind: "competition", deadline: day(12), summary: "An online hackathon for teams of high school students.", quote: "Registration for the Example Hackathon for Good is open for teams of 2–4 high school students, online and free." },
+].map((it) => ({ ...it, existingId: null }));
 
 // ---------- helpers ----------
 const findCapture = (id) => state.captures.find((c) => c.id === id) || fail(404, "That opportunity isn't in your list.");
@@ -194,7 +213,26 @@ async function answer(method, path, body) {
     state.captures.unshift(c);
     return { created: true, ai: { status: "skipped", reason: "The demo doesn't read real pages." }, capture: c };
   }
-  if (p.startsWith("/api/captures/posts")) fail(400, "Adding from LinkedIn posts needs a free account, since it reads them with AI through publik.");
+  // From LinkedIn posts: the demo knows only its own sample posts (a real paste needs AI, so an account).
+  if (p === "/api/captures/posts" && method === "POST") {
+    if (!String(body.text || "").includes("Example Ocean Science Camp")) fail(400, "The demo can only read its sample posts. Create a free account to add your own.");
+    const have = (name) => state.captures.find((c) => c.title === name)?.id ?? null;
+    return { items: DEMO_POST_ITEMS.map((it) => ({ ...it, existingId: have(it.name) })) };
+  }
+  if (p === "/api/captures/posts/add" && method === "POST") {
+    const it = DEMO_POST_ITEMS.find((x) => x.name === body.name) || fail(400, NOT_HERE);
+    const existing = state.captures.find((c) => c.title === it.name);
+    if (existing) return { added: true, created: false, found: "post", ai: { status: "skipped" }, item: { id: existing.id, title: existing.title, url: existing.url, site: existing.site, aiStatus: "done" } };
+    const c = capture({
+      title: it.name, organization: it.organization, site: it.site, kind: it.kind, deadline: it.deadline, quote: null, status: "saved",
+      summary: it.summary, eligibility: null, cost: null, location: null, requirements: [], steps: [["Read the official page", false], ["Submit the application", false, it.deadline]], questions: [],
+    });
+    c.url = it.page;
+    c.source = "post";
+    c.note = `From a post: “${it.quote}”`;
+    state.captures.unshift(c);
+    return { added: true, created: true, found: "post", ai: { status: body.read ? "done" : "skipped" }, item: { id: c.id, title: c.title, url: c.url, site: c.site, aiStatus: "done" } };
+  }
   if (seg[1] === "captures" && id) {
     const c = findCapture(id);
     const sub = seg[3];
