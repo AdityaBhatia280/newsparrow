@@ -10,6 +10,7 @@ import { ensureUser, trackActive, useStore } from "./publik/publik.server.mjs";
 import { createPublikStore } from "./publik/store.mjs";
 import { createSafeRead, safeFetchPage } from "./safe-fetch.mjs";
 import { readVideo } from "./video.mjs";
+import { createLinkResolver } from "./short-links.mjs";
 import { sendEmails } from "./email/send.mjs";
 import { hashToken } from "./routes/extension.mjs";
 import routes from "./routes/index.mjs";
@@ -35,6 +36,8 @@ export function createApp(deps = {}) {
   const services = {
     fetchPage: deps.fetchPage || safeFetchPage,
     readVideo: deps.readVideo || readVideo,
+    // Where a short link in a pasted post (lnkd.in, bit.ly…) leads.
+    resolveLink: deps.resolveLink || createLinkResolver(safeRead),
     // A published or shared Google Sheet as CSV, for the assistant.
     readText: deps.readText || ((url) => safeRead(url, { maxBytes: 1_500_000, accept: /^text\/(csv|plain)\b/i })),
     now: deps.now || (() => new Date()),

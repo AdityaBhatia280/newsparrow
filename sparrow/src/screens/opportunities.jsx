@@ -13,6 +13,7 @@ import { Bird } from "../ui/demo.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Button, Chip, Empty, ExternalLink, IconButton, Notice, Segmented, SelectField, Sheet, Skeleton, Tag, TextField } from "../ui/kit.jsx";
 import { VideoSheet, isVideoLink } from "./video.jsx";
+import { PostsSheet } from "./posts.jsx";
 import { bookmarklet } from "./clip.jsx";
 import { STORE_LINKS } from "./extension.jsx";
 
@@ -55,6 +56,7 @@ export function Opportunities() {
   });
   const connected = (connections.data?.connections || []).length > 0;
   const [video, setVideo] = useState({ open: false, url: "" });
+  const [posts, setPosts] = useState(false);
   const [shared, setShared] = useState(null);
   useEffect(() => {
     const link = takeShared();
@@ -89,8 +91,12 @@ export function Opportunities() {
         <Button variant="secondary" size="lg" icon="video" onClick={() => setVideo({ open: true, url: "" })}>
           From a video
         </Button>
+        <Button variant="secondary" size="lg" icon="inbox" onClick={() => setPosts(true)}>
+          From LinkedIn posts
+        </Button>
       </div>
       <VideoSheet open={video.open} initialUrl={video.url} onClose={() => setVideo({ open: false, url: "" })} onAdded={reload} />
+      <PostsSheet open={posts} onClose={() => setPosts(false)} onAdded={reload} />
 
       {error && <Notice tone="bad">{error.message}</Notice>}
 

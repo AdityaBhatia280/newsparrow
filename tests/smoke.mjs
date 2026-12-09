@@ -281,6 +281,45 @@ try {
   await shot("09-opportunity");
   passed.push("Pasting a link saves and reads the page");
 
+  // ---------- many at once, from copied LinkedIn posts ----------
+  h.links.set("https://lnkd.in/garcia1", "https://www.example.org/garcia");
+  h.pages.set("https://www.example.org/garcia", {
+    ok: true,
+    url: "https://www.example.org/garcia",
+    title: "Garcia Summer Program",
+    description: "",
+    text: "The Garcia Summer Program is a research program for high school students.\nApplications are due March 1, 2027.\nStudents work in a lab for seven weeks.",
+  });
+  await go("/app");
+  await clickText("button", "From LinkedIn posts");
+  await wait(`!!document.querySelector("#posts-text")`, "posts sheet");
+  // What a copy of LinkedIn's Reactions page carries: the real link behind each piece of text, plus buttons and labels.
+  await ev(`(() => {
+    const dt = new DataTransfer();
+    dt.setData("text/html", '<div><span>Jordan Example</span><span>• 2nd</span><p>Applications for the Garcia Summer Program are open until March 1. Apply here <a href="https://lnkd.in/garcia1">lnkd.in/garcia1</a></p><button>Like</button><span>Comment</span><p>Fixture Science Fair is taking entries now! <a href="https://www.example.org/fair">Details</a> <a href="https://www.linkedin.com/feed/hashtag/science">#science</a></p><span>12 comments</span></div>');
+    dt.setData("text/plain", "plain copy");
+    document.querySelector("#posts-text").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  })()`);
+  await wait(`document.querySelector("#posts-text").value.includes("Details (https://www.example.org/fair)")`, "links kept from the copied HTML");
+  const pastedPosts = await ev(`document.querySelector("#posts-text").value`);
+  assert.match(pastedPosts, /Apply here\s+https:\/\/lnkd\.in\/garcia1/);
+  assert.doesNotMatch(pastedPosts, /linkedin\.com\/feed\/hashtag/, "LinkedIn's own links are left out");
+  assert.match(await text(), /2 links kept/);
+  await shot("08b-posts-paste");
+  await ev(`document.querySelector("dialog[open] .consent input[type=checkbox]").click()`);
+  await clickText("dialog[open] button", "Find opportunities");
+  await wait(`document.body.innerText.includes("2 opportunities found")`, "posts reviewed", 150);
+  assert.match(await text(), /lnkd\.in/);
+  await shot("08c-posts-review");
+  await clickText("dialog[open] button", "Add 2 opportunities");
+  await wait(`document.body.innerText.includes("2 opportunities added") && [...document.querySelectorAll("dialog[open] button")].some((b) => b.textContent.trim() === "Done" && !b.disabled)`, "posts added", 200);
+  await shot("08d-posts-added");
+  await clickText("dialog[open] button", "Done");
+  const fromPosts = await h.db.query("select url, note from captures where source = 'post' order by url");
+  assert.deepEqual(fromPosts.map((r) => r.url), ["https://www.example.org/fair", "https://www.example.org/garcia"], "the short link was opened to its real page");
+  assert.match(fromPosts[1].note, /^From a post: “Applications for the Garcia Summer Program/);
+  passed.push("Copied LinkedIn posts: links kept, opportunities reviewed, then added");
+
   // ---------- connecting the extension ----------
   await go("/app/extension");
   await wait(`document.body.innerText.includes("Install the extension first")`, "extension not detected yet");
@@ -372,7 +411,7 @@ try {
 
   // ---------- drafting, copying, the checklist ----------
   await go("/app");
-  await wait(`document.querySelectorAll(".opp-row").length === 3`, "three opportunities");
+  await wait(`document.querySelectorAll(".opp-row").length === 5`, "five opportunities (three, plus two from posts)");
   await shot("14-list");
   await clickText(".add-row button", "From a video");
   await wait(`!!document.querySelector("dialog[open] #video-url") && !!document.querySelector("dialog[open] #video-text")`, "video sheet with a box for names on screen");
@@ -528,7 +567,7 @@ try {
     }
     if (width === 390) {
       await go("/app");
-      await wait(`document.querySelectorAll(".opp-row").length === 3`);
+      await wait(`document.querySelectorAll(".opp-row").length === 5`);
       await shot("21-list-phone");
       await go(`/app/o/${capture.id}`);
       await wait(`!!document.querySelector(".question")`);

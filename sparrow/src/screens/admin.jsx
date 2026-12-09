@@ -11,7 +11,7 @@ import { ExternalLink, Button, Empty, Notice, PageHead, Skeleton, Tag } from "..
 
 const n = (v) => (Number.isFinite(v) ? v.toLocaleString("en-US") : "0");
 const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : "–");
-const SOURCE = { extension: "Extension", link: "Pasted link", bookmarklet: "Bookmark", video: "From a video", catalog: "Find more", shared: "Shared link", assistant: "Ask Sparrow", manual: "Typed in" };
+const SOURCE = { extension: "Extension", link: "Pasted link", bookmarklet: "Bookmark", video: "From a video", post: "From posts", catalog: "Find more", shared: "Shared link", assistant: "Ask Sparrow", manual: "Typed in" };
 const STATUS = { saved: "Saved", working: "Working on it", submitted: "Submitted", accepted: "Accepted", closed: "Closed" };
 const RESULT = { accepted: "Accepted", waitlisted: "Waitlisted", not_accepted: "Not accepted", withdrew: "Withdrew" };
 const interestLabel = (id) => INTERESTS.find((i) => i.id === id)?.label || id;

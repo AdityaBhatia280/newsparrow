@@ -446,3 +446,44 @@
     background: var(--outline);
   }
 }
+
+/* ---------- from LinkedIn posts ---------- */
+.posts-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  color: var(--ink-2);
+}
+.posts-steps kbd {
+  font-size: 13px;
+}
+.posts-paste {
+  min-height: 160px;
+  font-size: 14px;
+}
+.posts-results li {
+  align-items: flex-start;
+}
+.posts-results__check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 4px 0;
+  accent-color: var(--accent, #2b7fff);
+  cursor: pointer;
+}
+.posts-results__quote {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-style: italic;
+}
+.posts-results .video-results__status[data-state="off"] {
+  opacity: 0.45;
+}
+.posts-results {
+  max-height: min(52vh, 520px);
+  overflow-y: auto;
+  padding-right: 4px;
+}

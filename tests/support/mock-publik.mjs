@@ -54,6 +54,18 @@ export async function startMockPublik() {
         ],
       };
     }
+    if (system.includes("social-media posts that a high school student copied")) {
+      // Finds the fixture programs the posts name, plus one invented program and one invented link.
+      const t = user.postsText || "";
+      const link = (re) => (t.match(re) || [])[0] || null;
+      const out = [];
+      if (/Garcia Summer Program/.test(t)) out.push({ name: "Garcia Summer Program", organization: "Stony Brook University", url: link(/https:\/\/lnkd\.in\/[A-Za-z0-9]+/), quote: "Applications for the Garcia Summer Program are open until March 1." });
+      if (/Fixture Science Fair/.test(t)) out.push({ name: "Fixture Science Fair", organization: null, url: link(/https:\/\/www\.example\.org\/fair[^\s)]*/), quote: "Fixture Science Fair is taking entries" });
+      if (/Coding Camp/.test(t)) out.push({ name: "Coding Camp", organization: null, url: "https://www.linkedin.com/in/someone", quote: null });
+      out.push({ name: "Invented Fellowship Nobody Posted", organization: null, url: "https://invented.example/apply", quote: "this is not in the posts" });
+      if (/Fixture Science Fair/.test(t)) out.push({ name: "Fixture Science Fair", organization: null, url: "https://made-up.example/fair", quote: null });
+      return { opportunities: out };
+    }
     if (system.includes("Find the program's own published acceptance rate")) {
       // Picks the first sentence about being chosen and works out its rate; "made-up" mode answers a number that isn't there.
       const hit = (user.sentences || []).find((s) => /chose|selected|welcomed|admit/i.test(s.text));

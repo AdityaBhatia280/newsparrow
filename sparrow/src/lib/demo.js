@@ -194,6 +194,7 @@ async function answer(method, path, body) {
     state.captures.unshift(c);
     return { created: true, ai: { status: "skipped", reason: "The demo doesn't read real pages." }, capture: c };
   }
+  if (p.startsWith("/api/captures/posts")) fail(400, "Adding from LinkedIn posts needs a free account, since it reads them with AI through publik.");
   if (seg[1] === "captures" && id) {
     const c = findCapture(id);
     const sub = seg[3];

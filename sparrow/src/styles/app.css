@@ -1247,11 +1247,19 @@
 }
 .add-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 10px;
   align-items: start;
 }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
+  .add-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .add-row > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
   .add-row {
     grid-template-columns: 1fr;
   }

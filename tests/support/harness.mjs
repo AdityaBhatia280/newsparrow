@@ -134,6 +134,7 @@ export async function startHarness({ port = 0 } = {}) {
   const clock = { now: null };
   const pages = new Map();
   const videos = new Map();
+  const links = new Map();
   const texts = new Map();
   const google = await startFakeGoogle();
   const { createServer } = await import("../../server/local.mjs");
@@ -151,6 +152,7 @@ export async function startHarness({ port = 0 } = {}) {
     },
     fetchPage: async (url) => pages.get(url) ?? { ok: false, reason: "Sparrow couldn't reach that page." },
     readVideo: async (url) => videos.get(url) ?? { ok: false, reason: "Sparrow couldn't read that video." },
+    resolveLink: async (url) => (links.has(url) ? { ok: true, url: links.get(url) } : { ok: false, reason: "The short link didn't open." }),
     readText: async (url) => (texts.has(url) ? { ok: true, url, text: texts.get(url) } : { ok: false, reason: "Sparrow couldn't reach that page." }),
     sendEmails: async (emails) => emails.map((e) => (outbox.push(e), { id: "fixture-email-" + outbox.length })),
     now: () => (clock.now ? new Date(clock.now) : new Date()),
@@ -163,6 +165,7 @@ export async function startHarness({ port = 0 } = {}) {
     provider,
     pages,
     videos,
+    links,
     texts,
     outbox,
     clock,

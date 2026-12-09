@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { cleanUrl, inspectCaptureUrl, normalizeForMatch, redactAiText } from "../../shared/text.mjs";
-import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, VIDEO_FRAMES_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, framesOutput, pickOutput, videoOutput } from "../ai/capture.mjs";
+import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, POSTS_SYSTEM, VIDEO_FRAMES_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, framesOutput, pickOutput, postsOutput, videoOutput } from "../ai/capture.mjs";
 import { callModel, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
@@ -11,6 +11,7 @@ import { appOrigin } from "../config.mjs";
 import { buildCalendar } from "../ics.mjs";
 import { videoLink } from "../video.mjs";
 import { acceptanceFor, lookupRate, lookupsOn, rateFromCapturedText } from "../rates.mjs";
+import { SHORTENER, SOCIAL } from "../short-links.mjs";
 
 const STATUSES = ["saved", "working", "submitted", "accepted", "closed"];
 export const RESULTS = ["accepted", "waitlisted", "not_accepted", "withdrew"];
@@ -253,12 +254,13 @@ async function readWithAi(ctx, id, { title, text, questions, requestId }) {
   }
 }
 
-async function finishCapture(ctx, body, { text = "", questions = [], source, skipReason }) {
+// consented: the student agreed to AI reading for this save in the same screen (adding many from posts).
+async function finishCapture(ctx, body, { text = "", questions = [], source, skipReason, consented = false }) {
   const saved = await saveRaw(ctx, { url: body.url, title: body.title, questions, source });
   let ai = { status: "skipped" };
   if (skipReason) ai.reason = skipReason;
   else if (body.useAi && text.trim().length >= 80) {
-    if (await aiAllowed(ctx)) ai = await readWithAi(ctx, saved.id, { title: body.title, text, questions, requestId: body.requestId });
+    if (consented || (await aiAllowed(ctx))) ai = await readWithAi(ctx, saved.id, { title: body.title, text, questions, requestId: body.requestId });
     else ai = { status: "skipped", reason: "Turn on AI reading in Sparrow's Settings to fill in details automatically." };
   }
   // A rate the captured page states itself costs nothing to read.
@@ -439,6 +441,130 @@ async function fromVideo(ctx) {
     added.push({ id: row.id, title: row.title, url: row.url, site: row.site, organization: row.organization, created: saved.created, aiStatus: row.ai_status });
   }
   return { video: info, found: programs.length, added, skipped };
+}
+
+// ---------- from posts the student copied (their LinkedIn likes, for example) ----------
+
+// The browser sends the copied text a part at a time (each part one AI request the student can see), with each link
+// written in parentheses after its words. Nothing is saved here: the student reviews the list first.
+const POSTS_PART = 16_000;
+const postsBody = z.object({ text: pageText(POSTS_PART).refine((t) => t.trim().length >= 40, "Paste the posts first."), requestId: z.uuid(), confirmed: z.literal(true) });
+
+/** Emails, phone numbers and addresses come out; links stay, since they lead to the opportunities (unless one carries an email). */
+function redactPosts(text) {
+  const links = [];
+  const held = text.replace(/https?:\/\/[^\s)]+/gi, (u) => `⟦${links.push(u) - 1}⟧`);
+  return redactAiText(held).replace(/⟦(\d+)⟧/g, (_, i) => (links[i].includes("@") ? "[link removed]" : links[i]));
+}
+
+const hostOf = (url) => {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
+async function fromPosts(ctx) {
+  const body = parseWith(postsBody, await ctx.body(40_000), "Confirm the AI request before sending it.");
+  const source = redactPosts(body.text).slice(0, POSTS_PART);
+  const { data } = await callModel(ctx, {
+    kind: "posts",
+    requestId: body.requestId,
+    tier: "balanced",
+    system: POSTS_SYSTEM,
+    user: { postsText: source },
+    schema: postsOutput(source),
+    maxTokens: 4000,
+    temperature: 0.1,
+  });
+  const mine = await ctx.db.query("select id, url, title, post_name, post_url from captures where user_id = $1", [ctx.user.id]);
+  const seen = new Set();
+  const items = [];
+  for (const p of data.opportunities) {
+    const key = normalizeForMatch(p.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // A link to a profile, hashtag or the post itself isn't the opportunity's page; a short link is opened later.
+    const h = p.url ? hostOf(p.url) : "";
+    const url = p.url && (!SOCIAL.test(h) || SHORTENER.test(h)) ? cleanUrl(p.url) : null;
+    // Already saved: by its page, the link in the post, or its name (as the post gave it, or as its page does).
+    const existing = mine.find((c) => (url && (cleanUrl(c.url) === url || c.post_url === url)) || normalizeForMatch(c.title) === key || (c.post_name && normalizeForMatch(c.post_name) === key));
+    items.push({ name: p.name, organization: p.organization, url, quote: p.quote, existingId: existing?.id ?? null });
+  }
+  return { items };
+}
+
+const postItem = z.object({
+  name: z.string().trim().min(2).max(140),
+  organization: z.string().trim().max(120).nullable().optional(),
+  url: httpUrl.nullable().optional(),
+  quote: z.string().trim().max(400).nullable().optional(),
+  // Read the program's page with AI for its deadline, steps and questions (agreed to on the same screen).
+  read: z.boolean().default(false),
+  requestId: z.uuid(),
+  confirmed: z.literal(true),
+});
+
+/** Finds an opportunity's official page by name: publik search, then one AI pick among the results (as for videos). */
+async function officialPage(ctx, name, organization) {
+  const q = `${name}${organization ? " " + organization : ""} official site apply high school`;
+  const { results } = await webSearch(ctx, { requestId: crypto.randomUUID(), q, count: 6 });
+  const candidates = [{ name, organization, results: results.filter((r) => !NOT_OFFICIAL.test(new URL(r.url).hostname)) }];
+  if (!candidates[0].results.length) return null;
+  const { data } = await callModel(ctx, {
+    kind: "posts-pick",
+    requestId: crypto.randomUUID(),
+    tier: "balanced",
+    system: PICK_SYSTEM,
+    user: { opportunities: [{ index: 0, name, organization, results: candidates[0].results.map(({ url, title, snippet, site }) => ({ url, title, snippet, site })) }] },
+    schema: pickOutput(candidates),
+    maxTokens: 600,
+    temperature: 0,
+  });
+  return data.picks.find((p) => p.index === 0)?.url || null;
+}
+
+/**
+ * Adds one opportunity the student ticked: its link (a short link is opened to see where it leads), or its official
+ * site found by name, then the page is read like a pasted link. What the post said stays as a note, never as a fact.
+ */
+async function addFromPost(ctx) {
+  const body = parseWith(postItem, await ctx.body(6000), "Confirm the AI request before sending it.");
+  let url = body.url || null;
+  let found = "post";
+  if (url && SHORTENER.test(hostOf(url))) {
+    const r = await ctx.services.resolveLink(url);
+    url = r.ok ? r.url : null;
+  }
+  if (url && SOCIAL.test(hostOf(url))) url = null;
+  if (!url) {
+    url = await officialPage(ctx, body.name, body.organization || null);
+    found = "search";
+    if (!url) return { added: false, reason: "Sparrow couldn't find its official site. Paste its link to add it." };
+  }
+  const { url: clean, privateLink } = inspectCaptureUrl(url);
+  const note = `From a post${body.quote ? `: “${body.quote}”` : "."}${found === "search" ? " Sparrow found the official site by searching for its name." : ""}`;
+  let result;
+  if (privateLink) result = await finishCapture(ctx, { url: clean, title: body.name }, { source: "post", skipReason: PRIVATE_LINK_REASON });
+  else {
+    const page = await ctx.services.fetchPage(clean);
+    if (!page.ok) {
+      const saved = await saveRaw(ctx, { url: clean, title: body.name, questions: [], source: "post" });
+      result = { created: saved.created, ai: { status: "skipped", reason: page.reason }, id: saved.id };
+    } else {
+      const text = [page.description, page.text].filter(Boolean).join("\n");
+      result = await finishCapture(ctx, { url: clean, title: body.name, useAi: body.read, requestId: body.requestId }, { text, source: "post", consented: true });
+    }
+  }
+  const id = result.id || result.capture.id;
+  await ctx.db.query(
+    `update captures set post_name = coalesce(post_name, $3), post_url = coalesce(post_url, $4)${result.created ? ", organization = coalesce(organization, $5), note = case when note = '' then $6 else note end" : ""}
+      where id = $1 and user_id = $2`,
+    [id, ctx.user.id, body.name, body.url ? cleanUrl(body.url) : null, ...(result.created ? [body.organization || null, note.slice(0, 4000)] : [])],
+  );
+  const row = await ownCapture(ctx, id);
+  return { added: true, created: result.created, found, ai: result.ai, item: { id: row.id, title: row.title, url: cleanUrl(row.url), site: row.site, aiStatus: row.ai_status } };
 }
 
 // ---------- the list and one opportunity ----------
@@ -776,6 +902,8 @@ export default [
   { method: "POST", path: "/api/captures", access: "app", token: true, handler: capture, limit: 200_000 },
   { method: "POST", path: "/api/captures/link", access: "app", handler: captureLink },
   { method: "POST", path: "/api/captures/video", access: "app", handler: fromVideo, limit: 4_200_000 },
+  { method: "POST", path: "/api/captures/posts", access: "app", handler: fromPosts, limit: 40_000 },
+  { method: "POST", path: "/api/captures/posts/add", access: "app", handler: addFromPost },
   { method: "GET", path: "/api/captures", access: "app", handler: list },
   { method: "GET", path: "/api/captures/:id", access: "app", handler: detail },
   { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },
