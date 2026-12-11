@@ -14,6 +14,9 @@ import { Button, Check, Notice, Sheet } from "../ui/kit.jsx";
 
 const SHORT = /^(lnkd\.in|bit\.ly|tinyurl\.com|t\.co|buff\.ly|ow\.ly|rebrand\.ly|shorturl\.at|tiny\.cc|rb\.gy|cutt\.ly|is\.gd|bl\.ink)$/i;
 const STOP = (e) => e?.status === 402 || e?.status === 429 || e?.status === 428 || e?.status === 409;
+// Who the post says an opportunity is for. Ones only for college or graduate students start unticked.
+const LEVEL = { high_school: "for high school students", college: "for college students", graduate: "for graduate students", open: "open to anyone" };
+const OLDER = (it) => it.level === "college" || it.level === "graduate";
 
 const hostOf = (url) => {
   try {
@@ -33,6 +36,8 @@ export function PostsSheet({ open, onClose, onAdded }) {
   const [error, setError] = useState(null);
   const [unread, setUnread] = useState(0); // parts not read because AI stopped
   const stopped = useRef(false);
+  const [pct, setPct] = useState(0); // how far through reading the pasted posts, 0–100
+  const progressRef = useRef(null);
   // The demo reads only its sample posts, in the browser, without AI.
   const demo = isDemo();
   const connected = demo || session.value?.publik?.state === "claimed";
@@ -68,6 +73,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
 
   const find = async () => {
     setError(null);
+    setPct(0);
     setPhase("finding");
     const found = [];
     const seen = new Set();
@@ -80,12 +86,13 @@ export function PostsSheet({ open, onClose, onAdded }) {
           const key = it.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
           if (seen.has(key)) continue;
           seen.add(key);
-          found.push({ ...it, key, picked: !it.existingId, state: "waiting" });
+          found.push({ ...it, key, picked: !it.existingId && !OLDER(it), state: "waiting" });
         }
       } catch (e) {
         setError(e);
         if (STOP(e)) break;
       }
+      setPct(Math.round(((i + 1) / parts.length) * 100));
     }
     if (stopped.current) return;
     setUnread(parts.length - i);
@@ -143,6 +150,39 @@ export function PostsSheet({ open, onClose, onAdded }) {
   const left = items.filter((it) => it.picked && it.state === "waiting").length;
   const added = items.filter((it) => it.state === "added").length;
 
+  // While a part is being read, the bar creeps toward the end of that part's share (never past it), so it moves
+  // during each AI request and jumps to the exact figure when the part comes back.
+  useEffect(() => {
+    if (phase !== "finding" || !part.of) return;
+    const ceiling = ((part.at - 0.1) / part.of) * 100;
+    const t = setInterval(() => setPct((p) => (p >= ceiling ? p : Math.min(ceiling, p + Math.max(0.3, (ceiling - p) * 0.06)))), 250);
+    return () => clearInterval(t);
+  }, [phase, part.at, part.of]);
+  // Press Find and the sheet scrolls up to the bar, so it's in view whatever was scrolled to.
+  useEffect(() => {
+    if (busy) progressRef.current?.closest(".sheet__body")?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [busy]);
+  const total = items.filter((it) => it.picked || it.state === "added" || it.state === "skipped").length;
+  const handled = items.filter((it) => it.state === "added" || it.state === "skipped").length;
+  const shown = phase === "finding" ? Math.floor(pct) : total ? Math.round((handled / total) * 100) : 0;
+  const progress = busy && (
+    <div class="posts-progress" ref={progressRef} role="status">
+      <div class="posts-progress__head">
+        <span class="spinner" aria-hidden="true" />
+        <strong>
+          {phase === "finding" ? `Reading part ${part.at} of ${part.of}` : `Adding ${Math.min(handled + 1, total)} of ${total}`}
+        </strong>
+        <span class="posts-progress__pct">{shown}%</span>
+      </div>
+      <div class="progress" role="progressbar" aria-label={phase === "finding" ? "Reading your posts" : "Adding opportunities"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown}>
+        <span style={{ width: `${shown}%` }} />
+      </div>
+      <span class="small muted">
+        {phase === "finding" ? "Sparrow's AI reads your posts a part at a time and lists the opportunities in them. You can keep this open." : "Each one: find its official page, then read it."}
+      </span>
+    </div>
+  );
+
   return (
     <Sheet
       open={open}
@@ -182,6 +222,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
         )
       }
     >
+      {progress}
       {phase === "paste" || phase === "finding" ? (
         <>
           <p>Liked a lot of opportunities on LinkedIn? Copy them all at once and Sparrow picks out each one.</p>
@@ -230,14 +271,6 @@ export function PostsSheet({ open, onClose, onAdded }) {
           </div>
           {!demo && <AiConsent checked={consent} onChange={setConsent} what={`the posts you pasted (${plural(parts.length || 1, "part")}), with emails and phone numbers removed,`} />}
           <AiError error={error} />
-          {phase === "finding" && (
-            <div class="row" role="status">
-              <span class="spinner" aria-hidden="true" />
-              <span class="muted">
-                Reading part {part.at} of {part.of}…
-              </span>
-            </div>
-          )}
         </>
       ) : (
         <div class="stack" aria-live="polite">
@@ -245,6 +278,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
             items.length ? (
               <p class="muted">
                 {plural(items.length, "opportunity", "opportunities")} found. Untick any you don't want.
+                {items.some(OLDER) ? " Ones the post says are only for college or graduate students start unticked; tick any you want." : ""}
                 {items.length > MAX_PICK ? ` You can add up to ${MAX_PICK} at a time.` : ""}
               </p>
             ) : (
@@ -288,6 +322,7 @@ export function PostsSheet({ open, onClose, onAdded }) {
                   <span class="tiny muted">
                     {[
                       it.organization,
+                      phase === "review" && LEVEL[it.level] && `${LEVEL[it.level]}, the post says`,
                       it.state === "added"
                         ? [it.site, it.found === "search" && "official site found by search", !it.created && "already in your list", it.readFailed && "couldn't read the page; open it to try again"].filter(Boolean).join(" · ")
                         : it.state === "skipped"

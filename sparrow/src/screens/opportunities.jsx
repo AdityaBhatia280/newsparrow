@@ -860,7 +860,7 @@ function Notes({ capture: c }) {
       <label class="field__label" for="notes">
         Notes
       </label>
-      <textarea id="notes" class="textarea" rows={4} value={note} onInput={(e) => setNote(e.currentTarget.value)} maxLength={4000} placeholder="Who to ask for a recommendation, what to mention, anything else." />
+      <textarea id="notes" class="textarea" rows={4} value={note} onInput={(e) => setNote(e.currentTarget.value)} maxLength={8000} placeholder="Who to ask for a recommendation, what to mention, anything else." />
     </section>
   );
 }

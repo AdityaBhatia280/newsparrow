@@ -1515,6 +1515,20 @@
 .suggest > .btn {
   justify-self: start;
 }
+.suggest__quote {
+  white-space: pre-line;
+  color: var(--ink-2);
+}
+.suggest__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+.bubble__meta .btn {
+  margin-left: 4px;
+}
 .composer {
   position: sticky;
   bottom: 12px;

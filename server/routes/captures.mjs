@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { cleanUrl, inspectCaptureUrl, normalizeForMatch, redactAiText } from "../../shared/text.mjs";
 import { CAPTURE_SYSTEM, DRAFT_SYSTEM, KINDS, PICK_SYSTEM, POSTS_SYSTEM, VIDEO_FRAMES_SYSTEM, VIDEO_SYSTEM, captureOutput, draftOutput, framesOutput, pickOutput, postsOutput, videoOutput } from "../ai/capture.mjs";
-import { callModel, webSearch } from "../ai/client.mjs";
+import { callModel, requireBudget, webSearch } from "../ai/client.mjs";
 import { pgArray } from "../db/index.mjs";
 import { HttpError, fail, parseWith, respond } from "../http.mjs";
 import { appOrigin } from "../config.mjs";
@@ -250,7 +250,7 @@ async function readWithAi(ctx, id, { title, text, questions, requestId }) {
   } catch (error) {
     await ctx.db.query("update captures set ai_status = 'failed' where id = $1 and ai_status = 'none'", [id]);
     if (!(error instanceof HttpError)) throw error;
-    return { status: "failed", error: { status: error.status, message: error.message, topUpUrl: error.extra?.topUpUrl ?? null } };
+    return { status: "failed", error: { status: error.status, message: error.message, topUpUrl: error.extra?.topUpUrl ?? null, insideUrl: error.extra?.insideUrl ?? null, code: error.extra?.code ?? null, retryAfter: error.extra?.retryAfter ?? null } };
   }
 }
 
@@ -296,6 +296,7 @@ async function captureLink(ctx) {
 async function reread(ctx) {
   const body = parseWith(z.object({ requestId: z.uuid(), confirmed: z.literal(true) }), await ctx.body(1000), "Confirm the AI request before sending it.");
   const row = await ownCapture(ctx, ctx.params.id);
+  await requireBudget(ctx, 1); // refused before the page is fetched, so Add all can wait and send it again
   const page = await ctx.services.fetchPage(cleanUrl(row.url));
   if (!page.ok) fail(422, page.reason + " Capture it again from the page with the Sparrow extension instead.");
   const ai = await readWithAi(ctx, row.id, { title: page.title || row.title, text: page.text, questions: [], requestId: body.requestId });
@@ -475,7 +476,7 @@ async function fromPosts(ctx) {
     system: POSTS_SYSTEM,
     user: { postsText: source },
     schema: postsOutput(source),
-    maxTokens: 4000,
+    maxTokens: 7000,
     temperature: 0.1,
   });
   const mine = await ctx.db.query("select id, url, title, post_name, post_url from captures where user_id = $1", [ctx.user.id]);
@@ -490,7 +491,7 @@ async function fromPosts(ctx) {
     const url = p.url && (!SOCIAL.test(h) || SHORTENER.test(h)) ? cleanUrl(p.url) : null;
     // Already saved: by its page, the link in the post, or its name (as the post gave it, or as its page does).
     const existing = mine.find((c) => (url && (cleanUrl(c.url) === url || c.post_url === url)) || normalizeForMatch(c.title) === key || (c.post_name && normalizeForMatch(c.post_name) === key));
-    items.push({ name: p.name, organization: p.organization, url, quote: p.quote, existingId: existing?.id ?? null });
+    items.push({ name: p.name, organization: p.organization, url, quote: p.quote, level: p.level, existingId: existing?.id ?? null });
   }
   return { items };
 }
@@ -499,7 +500,7 @@ const postItem = z.object({
   name: z.string().trim().min(2).max(140),
   organization: z.string().trim().max(120).nullable().optional(),
   url: httpUrl.nullable().optional(),
-  quote: z.string().trim().max(400).nullable().optional(),
+  quote: z.string().trim().max(1500).nullable().optional(),
   // Read the program's page with AI for its deadline, steps and questions (agreed to on the same screen).
   read: z.boolean().default(false),
   // Where the student pasted it: the "From posts" screen, or a message in Ask Sparrow.
@@ -532,7 +533,7 @@ async function officialPage(ctx, name, organization) {
  * site found by name, then the page is read like a pasted link. What the post said stays as a note, never as a fact.
  */
 async function addFromPost(ctx) {
-  const body = parseWith(postItem, await ctx.body(6000), "Confirm the AI request before sending it.");
+  const body = parseWith(postItem, await ctx.body(8000), "Confirm the AI request before sending it.");
   let url = body.url || null;
   let found = "post";
   if (url && SHORTENER.test(hostOf(url))) {
@@ -540,6 +541,8 @@ async function addFromPost(ctx) {
     url = r.ok ? r.url : null;
   }
   if (url && SOCIAL.test(hostOf(url))) url = null;
+  // Every AI call this needs (search and pick, then the read) must fit the limits before any of them starts.
+  await requireBudget(ctx, (url ? 0 : 2) + (body.read ? 1 : 0));
   if (!url) {
     url = await officialPage(ctx, body.name, body.organization || null);
     found = "search";
@@ -567,6 +570,20 @@ async function addFromPost(ctx) {
   );
   const row = await ownCapture(ctx, id);
   return { added: true, created: result.created, found, ai: result.ai, item: { id: row.id, title: row.title, url: cleanUrl(row.url), site: row.site, aiStatus: row.ai_status } };
+}
+
+// What the student pasted about a saved opportunity (in Ask Sparrow, for example research they did elsewhere), added
+// to its notes when they press the button. It stays a note in their words: never a deadline or another fact.
+const NOTE_MAX = 8000;
+async function appendNote(ctx) {
+  const body = parseWith(z.object({ text: z.string().trim().min(1).max(3000), from: z.enum(["chat"]).default("chat") }), await ctx.body(8000));
+  const row = await ownCapture(ctx, ctx.params.id);
+  const text = `From what you pasted in Ask Sparrow: “${body.text}”`;
+  if ((row.note || "").includes(body.text)) return { added: false, note: row.note };
+  const note = row.note ? `${row.note}\n\n${text}` : text;
+  if (note.length > NOTE_MAX) fail(422, "Its notes are full. Open it and make some room first.");
+  const [r] = await ctx.db.query("update captures set note = $3, updated_at = now() where id = $1 and user_id = $2 returning note", [row.id, ctx.user.id, note]);
+  return { added: true, note: r.note };
 }
 
 // ---------- the list and one opportunity ----------
@@ -600,7 +617,7 @@ const capturePatch = z
     summary: text(600).nullable(),
     deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
     status: z.enum(STATUSES),
-    note: text(4000),
+    note: text(8000),
     // What happened after applying, as the student tells it.
     result: z.enum(RESULTS).nullable(),
   })
@@ -609,7 +626,7 @@ const capturePatch = z
 const CAPTURE_COLUMNS = { title: "title", organization: "organization", summary: "summary", deadline: "deadline", status: "status", note: "note" };
 
 async function patchCapture(ctx) {
-  const patch = parseWith(capturePatch, await ctx.body(8000));
+  const patch = parseWith(capturePatch, await ctx.body(20_000));
   await ownCapture(ctx, ctx.params.id);
   const sets = [], params = [ctx.params.id];
   for (const [k, v] of Object.entries(patch)) {
@@ -911,6 +928,7 @@ export default [
   { method: "PATCH", path: "/api/captures/:id", access: "app", handler: patchCapture },
   { method: "DELETE", path: "/api/captures/:id", access: "app", handler: deleteCapture },
   { method: "POST", path: "/api/captures/:id/read", access: "app", handler: reread },
+  { method: "POST", path: "/api/captures/:id/note", access: "app", handler: appendNote },
   { method: "POST", path: "/api/captures/:id/rate", access: "app", token: true, handler: lookupAcceptance },
   { method: "POST", path: "/api/captures/:id/steps", access: "app", handler: addStep },
   { method: "PATCH", path: "/api/steps/:id", access: "app", handler: patchStep },

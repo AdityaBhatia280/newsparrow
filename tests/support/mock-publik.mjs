@@ -54,14 +54,14 @@ export async function startMockPublik() {
         ],
       };
     }
-    if (system.includes("social-media posts that a high school student copied")) {
+    if (system.includes("social-media posts that a student copied")) {
       // Finds the fixture programs the posts name, plus one invented program and one invented link.
       const t = user.postsText || "";
       const link = (re) => (t.match(re) || [])[0] || null;
       const out = [];
-      if (/Garcia Summer Program/.test(t)) out.push({ name: "Garcia Summer Program", organization: "Stony Brook University", url: link(/https:\/\/lnkd\.in\/[A-Za-z0-9]+/), quote: "Applications for the Garcia Summer Program are open until March 1." });
-      if (/Fixture Science Fair/.test(t)) out.push({ name: "Fixture Science Fair", organization: null, url: link(/https:\/\/www\.example\.org\/fair[^\s)]*/), quote: "Fixture Science Fair is taking entries" });
-      if (/Coding Camp/.test(t)) out.push({ name: "Coding Camp", organization: null, url: "https://www.linkedin.com/in/someone", quote: null });
+      if (/Garcia Summer Program/.test(t)) out.push({ name: "Garcia Summer Program", organization: "Stony Brook University", url: link(/https:\/\/lnkd\.in\/[A-Za-z0-9]+/), quote: "Applications for the Garcia Summer Program are open until March 1.", level: "high_school" });
+      if (/Fixture Science Fair/.test(t)) out.push({ name: "Fixture Science Fair", organization: null, url: link(/https:\/\/www\.example\.org\/fair[^\s)]*/), quote: "Fixture Science Fair is taking entries", level: "college" });
+      if (/Coding Camp/.test(t)) out.push({ name: "Coding Camp", organization: null, url: "https://www.linkedin.com/in/someone", quote: null, level: "kindergarten" });
       out.push({ name: "Invented Fellowship Nobody Posted", organization: null, url: "https://invented.example/apply", quote: "this is not in the posts" });
       if (/Fixture Science Fair/.test(t)) out.push({ name: "Fixture Science Fair", organization: null, url: "https://made-up.example/fair", quote: null });
       return { opportunities: out };
@@ -97,6 +97,26 @@ export async function startMockPublik() {
     if (system.includes("You are Sparrow's assistant")) {
       const said = (user.conversation || []).filter((m) => m.role === "user").map((m) => m.content).join(" ");
       if (/find/i.test(said) && !user.searchResults && !(user.linkedPages || []).some((p) => p.text)) return { reply: "Let me look.", search: "fixture research programs", opportunities: [], answers: [] };
+      const latest = (user.conversation || []).at(-1)?.content || "";
+      // A long pasted list: every "Fixture Program N" it names (more than the old cap of 25), with one bad item mixed in.
+      if (/Fixture Program 1\b/.test(latest)) {
+        const names = [...latest.matchAll(/Fixture Program \d+/g)].map((m) => ({ name: m[0], organization: null }));
+        return { reply: `I found ${names.length} programs.`, named: [...names, { name: 42 }], opportunities: [], answers: [] };
+      }
+      // Research the student pasted later about programs they already saved.
+      if (/^Research:/.test(latest)) {
+        const saved = user.savedOpportunities || [];
+        return {
+          reply: "Here is where that goes.",
+          updates: [
+            ...saved.filter((s) => latest.includes(s.title)).map((s) => ({ id: s.id, name: s.title })),
+            { id: "00000000-0000-4000-8000-000000000000", name: "Made-up Program" },
+          ],
+          named: [],
+          opportunities: [],
+          answers: [],
+        };
+      }
       const urls = [...(user.searchResults || []).map((r) => r.url), ...(user.linkedPages || []).flatMap((p) => (p.text || "").match(/https:\/\/[^\s,]+/g) || []), ...(said.match(/https?:\/\/[^\s)]+[^\s).,]/g) || [])];
       return {
         reply: "Here is what I found.",

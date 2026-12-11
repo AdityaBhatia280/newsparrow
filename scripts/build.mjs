@@ -26,6 +26,8 @@ async function addExtension(dir, prefix = "") {
 }
 await addExtension(at("extension"));
 const manifest = JSON.parse(new TextDecoder().decode(extFiles["manifest.json"]));
+// The Chrome Web Store refuses a description over 132 characters.
+if (manifest.description.length > 132) throw new Error(`Extension description is ${manifest.description.length} characters; the Chrome Web Store allows 132.`);
 const firefoxManifest = {
   ...manifest,
   background: { scripts: ["background.js"] },

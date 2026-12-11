@@ -58,7 +58,7 @@ test("Ask Sparrow lists opportunities pasted without links, by name only from th
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(r.body.named.map((n) => n.name), ["Pixel Forge Mega Jam", "Cosmo Hacks"], "duplicates and names the student never wrote are dropped");
   assert.equal(r.body.named[0].quote, "Open to anyone interested in making games.");
-  assert.equal(r.body.named[1].quote, null, "a quote that isn't the student's words is dropped");
+  assert.equal(r.body.named[1].quote, "Cosmo Hacks: two divisions.", "a quote that isn't the student's words is replaced by the sentence they wrote");
   assert.equal(r.body.named[1].organization, null, "an organization the student didn't write is dropped");
   assert.equal(r.body.named[0].saved, false);
 
@@ -85,4 +85,63 @@ test("without a publik plan, Ask Sparrow refuses before any AI call", async () =
   } finally {
     h.provider.setPlan("plan");
   }
+});
+
+test("Ask Sparrow lists more than 25 pasted opportunities, with each one's own words, and one bad item loses nothing", async () => {
+  const c = await h.client("biglist@example.test").ready(h.provider);
+  const lines = Array.from({ length: 40 }, (_, i) => `${i + 1}. Fixture Program ${i + 1}: deadline in week ${i + 1}.`);
+  const r = await c.post("/api/assistant", say(`Add all of these:\n${lines.join("\n")}`));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.named.length, 40);
+  assert.equal(r.body.named[11].name, "Fixture Program 12");
+  assert.equal(r.body.named[11].quote, "12. Fixture Program 12: deadline in week 12.", "the student's own line, not the AI's words");
+});
+
+test("research pasted later goes to the right saved opportunity's notes, in the student's words", async () => {
+  const c = await h.client("research@example.test").ready(h.provider);
+  const add = async (name) => (await c.post("/api/captures/posts/add", { name, read: false, from: "chat", ...confirm() })).body.item.id;
+  const first = await add("Fixture Alpha Camp");
+  await c.patch(`/api/captures/${first}`, { title: "Fixture Alpha Camp" });
+  const research = [
+    "Research: here's what I found.",
+    "",
+    "## Fixture Alpha Camp",
+    "- Deadline: March 3",
+    "- Open to grades 10-11, free.",
+    "",
+    "## Something Else",
+    "- Not saved yet.",
+  ].join("\n");
+  const r = await c.post("/api/assistant", say(research));
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.body.updates.length, 1, "a made-up id is dropped");
+  assert.equal(r.body.updates[0].id, first);
+  assert.equal(r.body.updates[0].text, "## Fixture Alpha Camp\n- Deadline: March 3\n- Open to grades 10-11, free.", "its section only, up to the next heading");
+
+  const note = await c.post(`/api/captures/${first}/note`, { text: r.body.updates[0].text });
+  assert.equal(note.status, 200, note.text);
+  assert.equal(note.body.added, true);
+  const detail = (await c.get(`/api/captures/${first}`)).body;
+  assert.match(detail.note, /From what you pasted in Ask Sparrow: “## Fixture Alpha Camp\n- Deadline: March 3/);
+  assert.notEqual(detail.deadline, "2027-03-03", "a pasted date stays a note");
+  assert.equal((await c.post(`/api/captures/${first}/note`, { text: r.body.updates[0].text })).body.added, false, "the same words aren't added twice");
+  const again = await c.post("/api/assistant", say(research));
+  assert.equal(again.body.updates[0].applied, true);
+  const other = await h.client("someone-else@example.test").ready(h.provider);
+  assert.equal((await other.post(`/api/captures/${first}/note`, { text: "hi" })).status, 404, "only the student's own opportunities");
+});
+
+test("Add checks Sparrow's per-minute AI limit before it starts, and says how long to wait", async () => {
+  const { LIMIT_PER_MINUTE } = await import("../../server/ai/client.mjs");
+  const { uuidFor } = await import("../support/harness.mjs");
+  const c = await h.client("budget@example.test").ready(h.provider);
+  const id = uuidFor("budget@example.test");
+  for (let i = 0; i < LIMIT_PER_MINUTE - 1; i++)
+    await h.db.query("insert into provider_requests (user_id, request_id, kind, created_at) values ($1, $2, 'test', now())", [id, crypto.randomUUID()]);
+  const searches = h.provider.calls.filter((x) => x.type === "search").length;
+  const r = await c.post("/api/captures/posts/add", { name: "Fixture Beta Camp", read: false, from: "chat", ...confirm() });
+  assert.equal(r.status, 429, r.text);
+  assert.equal(r.body.code, "ai_minute_limit");
+  assert.ok(Number(r.body.retryAfter) >= 1 && Number(r.body.retryAfter) <= 60);
+  assert.equal(h.provider.calls.filter((x) => x.type === "search").length, searches, "nothing was sent to publik");
 });

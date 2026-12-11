@@ -4,9 +4,10 @@ import { DEFAULT_BASE_URL, MODELS, resolveProvider, topUpUrlFrom402 } from "../p
 import { ownKeyFor } from "../publik/store.mjs";
 import { fail, publikLink, redact } from "../http.mjs";
 
-// A video can name up to a dozen programs, and each one is searched and then read, so the limits leave room for that.
-export const LIMIT_PER_MINUTE = 30;
-export const LIMIT_PER_DAY = 200;
+// A video can name up to a dozen programs, and a chat can name dozens, each searched, picked and then read, so the
+// limits leave room for that. Long runs (Add all) check the budget first and wait for the minute to pass.
+export const LIMIT_PER_MINUTE = 40;
+export const LIMIT_PER_DAY = 600;
 
 export function looseJson(content) {
   if (typeof content !== "string") return null;
@@ -63,18 +64,38 @@ async function provider(ctx) {
   return p;
 }
 
+async function usageOf(db, userId) {
+  const [usage] = await db.query(
+    `select count(*) filter (where created_at > statement_timestamp() - interval '1 minute')::int as minute,
+            count(*)::int as day,
+            ceil(extract(epoch from (min(created_at) filter (where created_at > statement_timestamp() - interval '1 minute')
+              + interval '1 minute' - statement_timestamp())))::int as frees_in
+       from provider_requests where user_id = $1 and created_at > statement_timestamp() - interval '1 day'`,
+    [userId],
+  );
+  return usage;
+}
+
+// Sparrow's own limits. A request refused here never reached publik, so the caller may wait (retryAfter) and send it then.
+function checkUsage(usage, needed) {
+  if (usage.day + needed > LIMIT_PER_DAY) fail(429, "You've reached today's AI limit in Sparrow. Try again tomorrow.", { code: "ai_day_limit" });
+  if (usage.minute + needed > LIMIT_PER_MINUTE)
+    fail(429, "Wait a minute before sending another AI request.", { code: "ai_minute_limit", retryAfter: String(Math.max(1, Math.min(60, usage.frees_in ?? 60))) });
+}
+
+/**
+ * Before work that makes several AI calls (search, pick, read), check that they all fit in this minute and today, so a
+ * long run (Add all) stops before a step starts instead of halfway through it.
+ */
+export async function requireBudget(ctx, needed) {
+  checkUsage(await usageOf(ctx.db, ctx.user.id), Math.min(needed, LIMIT_PER_MINUTE));
+}
+
 async function begin(ctx, kind, requestId) {
   return ctx.db.tx(async (t) => {
     // Serialize quota reservations for one account, then release the lock before calling publik.
     await t.query("select id from app_users where id = $1 for no key update", [ctx.user.id]);
-    const [usage] = await t.query(
-      `select count(*) filter (where created_at > statement_timestamp() - interval '1 minute')::int as minute,
-              count(*)::int as day
-         from provider_requests where user_id = $1 and created_at > statement_timestamp() - interval '1 day'`,
-      [ctx.user.id],
-    );
-    if (usage.minute >= LIMIT_PER_MINUTE) fail(429, "Wait a minute before sending another AI request.");
-    if (usage.day >= LIMIT_PER_DAY) fail(429, "You've reached today's AI limit in Sparrow. Try again tomorrow.");
+    checkUsage(await usageOf(t, ctx.user.id), 1);
     const rows = await t.query(
       `insert into provider_requests (user_id, request_id, kind, created_at) values ($1, $2, $3, statement_timestamp())
        on conflict (user_id, request_id) do nothing returning id`,

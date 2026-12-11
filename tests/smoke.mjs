@@ -310,7 +310,11 @@ try {
   await clickText("dialog[open] button", "Find opportunities");
   await wait(`document.body.innerText.includes("2 opportunities found")`, "posts reviewed", 150);
   assert.match(await text(), /lnkd\.in/);
+  assert.match(await text(), /for college students, the post says/);
   await shot("08c-posts-review");
+  // One only for college students starts unticked; "Tick all new" adds it.
+  await wait(`[...document.querySelectorAll("dialog[open] button")].some((b) => b.textContent.trim() === "Add 1 opportunity")`, "college-only post unticked");
+  await clickText("dialog[open] button", "Tick all new");
   await clickText("dialog[open] button", "Add 2 opportunities");
   await wait(`document.body.innerText.includes("2 opportunities added") && [...document.querySelectorAll("dialog[open] button")].some((b) => b.textContent.trim() === "Done" && !b.disabled)`, "posts added", 200);
   await shot("08d-posts-added");
@@ -464,6 +468,18 @@ try {
   // ---------- Ask Sparrow: open with a publik plan, locked without one ----------
   await go("/app/ask");
   await wait(`!!document.querySelector("#assistant-input")`, "Ask Sparrow with a plan");
+  // A pasted list without links: Add all finds, saves and reads each one, showing its progress, until every one opens.
+  const idsBefore = new Set((await h.db.query("select id from captures")).map((r) => r.id));
+  await type("#assistant-input", "Add these:\n1. Fixture Program 1: for juniors.\n2. Fixture Program 2: free.\n3. Fixture Program 3: online.");
+  await ev(`(() => { const c = document.querySelector(".composer .consent input"); if (!c.checked) c.click(); })()`);
+  await click('.composer button[type="submit"]');
+  await clickText(".suggest .btn", "Add all (3)");
+  await wait(`[...document.querySelectorAll(".suggest__item")].filter((i) => i.textContent.includes("Fixture Program")).every((i) => i.querySelector('a[href^="/app/o/"]'))`, "Add all saved every pasted program", 300);
+  await shot("18b-ask-add-all");
+  // Remove them again, so the later checks see the list they expect.
+  for (const { id } of await h.db.query("select id from captures")) if (!idsBefore.has(id)) await h.db.query("delete from captures where id = $1", [id]);
+  await ev(`sessionStorage.removeItem("sparrow.chat")`);
+  passed.push("Ask Sparrow: Add all saves every opportunity pasted without a link");
   h.provider.setPlan("none");
   await go("/app/answers");
   await go("/app/ask");

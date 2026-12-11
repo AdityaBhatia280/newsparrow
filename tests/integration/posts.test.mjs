@@ -48,6 +48,7 @@ test("from posts: AI lists the opportunities, links must be in the posts, nothin
   assert.equal(fair.url, "https://www.example.org/fair");
   assert.equal(camp.url, null, "a link to someone's profile is not the program's page");
   assert.equal(garcia.existingId, null);
+  assert.deepEqual([garcia.level, fair.level, camp.level], ["high_school", "college", null], "who the post says it is for; an unknown level is dropped");
   const sent = h.provider.calls.filter((x) => x.type === "chat").find((x) => x.user.postsText);
   assert.ok(!sent.user.postsText.includes("jordan@example.org"), "emails never reach AI");
   assert.equal((await c.get("/api/captures")).body.items.length, 0, "the student reviews before anything is saved");

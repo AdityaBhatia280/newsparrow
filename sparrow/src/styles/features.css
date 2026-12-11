@@ -487,3 +487,31 @@
   overflow-y: auto;
   padding-right: 4px;
 }
+
+/* "From posts": the progress bar at the top of the sheet while Sparrow reads the posts or adds what was ticked. */
+.posts-progress {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--r-lg);
+  background: var(--container-high);
+  backdrop-filter: blur(16px);
+}
+.posts-progress__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.posts-progress__pct {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.posts-progress .progress {
+  height: 8px;
+}

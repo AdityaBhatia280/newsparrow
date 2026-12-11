@@ -12,6 +12,7 @@ import { Button } from "../ui/kit.jsx";
 
 const STORE = "sparrow.chat";
 const MAX_FILES = 4;
+const LAST_MESSAGE = 30_000;
 const STARTERS = [
   "Here's my resume. Pull out my activities and awards for my answer bank.",
   "Find summer research programs that fit my interests.",
@@ -194,6 +195,8 @@ function Chat({ onNeedsPlan }) {
     text = text.trim();
     if ((!text && !files.length) || busy) return;
     if (!consent) return setError({ message: "Check the box below to send your message to AI." });
+    if (text.length > LAST_MESSAGE)
+      return setError({ message: `That's ${text.length.toLocaleString()} characters; one message can be up to ${LAST_MESSAGE.toLocaleString()}. Send it in two parts, or save it as a .txt file and attach it.` });
     recognizer.current?.stop();
     const content = text || "Here are my files.";
     const base = thread.items;
@@ -203,9 +206,11 @@ function Chat({ onNeedsPlan }) {
     const sentFiles = files;
     setDraft("");
     setFiles([]);
+    if (input.current) input.current.style.height = ""; // back to one line after a long paste
     try {
       const r = await api.post("/api/assistant", {
-        messages: next.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 6000) })),
+        // A long paste (a list of programs, or research done elsewhere) goes whole in the newest message; older ones are shortened.
+        messages: next.slice(-20).map((m, i, all) => ({ role: m.role, content: m.content.slice(0, i === all.length - 1 ? LAST_MESSAGE : 6000) })),
         files: sentFiles,
         requestId: uuid(),
         confirmed: true,
@@ -270,7 +275,7 @@ function Chat({ onNeedsPlan }) {
           </div>
         )}
         {items.map((m, i) => (
-          <Bubble key={i} message={m} onChange={(change) => update(i, change)} />
+          <Bubble key={i} message={m} onChange={(change) => update(i, change)} onSearch={i === items.length - 1 && !busy ? (q) => send(`Search the web for: ${q}`) : null} />
         ))}
         {busy && (
           <div class="bubble bubble--assistant bubble--busy" role="status">
@@ -365,8 +370,9 @@ function Chat({ onNeedsPlan }) {
   );
 }
 
-function Bubble({ message, onChange }) {
+function Bubble({ message, onChange, onSearch }) {
   const r = message.result;
+  const set = (list) => (i, change) => onChange((res) => ({ ...res, [list]: res[list].map((x, j) => (j === i ? { ...x, ...change } : x)) }));
   return (
     <div class={`bubble bubble--${message.role}`}>
       {message.content.split(/\n{2,}/).map((p, i) => (
@@ -377,30 +383,82 @@ function Bubble({ message, onChange }) {
           <Icon name="file-text" size={14} /> {message.files.join(", ")}
         </p>
       )}
-      {r?.searched && <p class="bubble__meta small">Searched the web for “{r.searched}”.</p>}
+      {r?.searched && <p class="bubble__meta small">Searched the web for “{r.searched}” and read the top results.</p>}
+      {r?.searchNext && (
+        <div class="bubble__meta small">
+          <span>Sparrow ran out of time to search for “{r.searchNext}” in this reply.</span>
+          {onSearch && (
+            <Button size="sm" variant="quiet" icon="search" onClick={() => onSearch(r.searchNext)}>
+              Search now
+            </Button>
+          )}
+        </div>
+      )}
       {r?.pages?.filter((p) => !p.ok).map((p) => (
         <p key={p.url} class="bubble__meta small">
           <Icon name="info" size={14} /> {p.note}
         </p>
       ))}
       {r?.opportunities?.length > 0 && (
-        <div class="suggest">
-          <p class="suggest__label">Opportunities to save</p>
-          {r.opportunities.map((o, i) => (
-            <SaveOpportunity key={o.url} item={o} onSaved={(saved) => onChange((res) => ({ ...res, opportunities: res.opportunities.map((x, j) => (j === i ? { ...x, ...saved } : x)) }))} />
-          ))}
-          {r.opportunities.filter((o) => !o.saved).length > 1 && <SaveAll items={r.opportunities} onChange={onChange} />}
-        </div>
+        <BatchList
+          label="Opportunities to save"
+          items={r.opportunities}
+          update={set("opportunities")}
+          pending={(o) => !o.saved}
+          doOne={saveLink}
+          one="Save"
+          all="Save all"
+          icon="bookmark"
+          render={(o) => (
+            <>
+              <a href={o.url} target="_blank" rel="noopener noreferrer" class="suggest__title">
+                {o.title} <Icon name="external" size={13} />
+              </a>
+              {o.why && <span class="small">{o.why}</span>}
+            </>
+          )}
+        />
       )}
       {r?.named?.length > 0 && (
-        <div class="suggest">
-          <p class="suggest__label">From what you pasted</p>
-          <p class="small">Add finds each one's official site by its name and reads it, using part of your publik allowance. What you pasted is kept as a note, not as its deadline.</p>
-          {r.named.map((n, i) => (
-            <AddNamed key={n.name} item={n} onAdded={(added) => onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, ...added } : x)) }))} />
-          ))}
-          {r.named.filter((n) => !n.saved && !n.skipped).length > 1 && <AddAllNamed items={r.named} onChange={onChange} />}
-        </div>
+        <BatchList
+          label={`From what you pasted (${r.named.length})`}
+          intro="Add finds each one's official site by its name, saves it, then reads the page for its deadline, steps and questions, using part of your publik allowance. What you pasted is kept as a note, not as its deadline."
+          items={r.named}
+          update={set("named")}
+          pending={(n) => !n.saved}
+          doOne={addNamed}
+          one="Add"
+          all="Add all"
+          icon="plus"
+          render={(n) => (
+            <>
+              <span class="suggest__title">{n.name}</span>
+              {n.organization && <span class="small">{n.organization}</span>}
+            </>
+          )}
+        />
+      )}
+      {r?.updates?.length > 0 && (
+        <BatchList
+          label="For opportunities you saved"
+          intro="What you wrote about each one, word for word, for its notes. It stays a note: Sparrow doesn't change a deadline or other details from it."
+          items={r.updates}
+          update={set("updates")}
+          pending={(u) => !u.applied}
+          doOne={addNote}
+          one="Add to notes"
+          all="Add all to notes"
+          icon="file-text"
+          doneLabel="Added"
+          render={(u) => (
+            <>
+              <a class="suggest__title" href={`/app/o/${u.id}`}>
+                {u.title}
+              </a>
+              <span class="small suggest__quote">{u.text.length > 280 ? u.text.slice(0, 280) + "…" : u.text}</span>
+            </>
+          )}
+        />
       )}
       {r?.answers?.length > 0 && (
         <div class="suggest">
@@ -414,177 +472,166 @@ function Bubble({ message, onChange }) {
   );
 }
 
-async function saveLink(url) {
-  const r = await api.post("/api/captures/link", { url, useAi: true, requestId: uuid(), confirmed: true });
-  return { saved: true, id: r.capture?.id };
-}
+// ---------- saving suggestions, one at a time or all ----------
 
-function SaveOpportunity({ item, onSaved }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  return (
-    <div class="suggest__item">
-      <div class="suggest__text">
-        <a href={item.url} target="_blank" rel="noopener noreferrer" class="suggest__title">
-          {item.title} <Icon name="external" size={13} />
-        </a>
-        {item.why && <span class="small">{item.why}</span>}
-        {error && <span class="small suggest__error">{error.message}</span>}
-      </div>
-      {item.saved ? (
-        item.id ? (
-          <a class="btn btn--quiet btn--sm" href={`/app/o/${item.id}`}>
-            <Icon name="bookmark-check" size={15} /> Open
-          </a>
-        ) : (
-          <span class="tag">Saved</span>
-        )
-      ) : (
-        <Button
-          size="sm"
-          variant="quiet"
-          icon="bookmark"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              onSaved(await saveLink(item.url));
-            } catch (e) {
-              setError(e);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Save
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function SaveAll({ items, onChange }) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      icon="bookmark"
-      loading={busy}
-      onClick={async () => {
-        setBusy(true);
-        for (const [i, o] of items.entries()) {
-          if (o.saved) continue;
-          try {
-            const saved = await saveLink(o.url);
-            onChange((res) => ({ ...res, opportunities: res.opportunities.map((x, j) => (j === i ? { ...x, ...saved } : x)) }));
-          } catch {
-            break; // the individual Save buttons show what went wrong
-          }
-        }
-        setBusy(false);
-      }}
-    >
-      Save all
-    </Button>
-  );
-}
-
-// An opportunity the student pasted without a link: Sparrow looks up its official site by name, then reads it.
-async function addNamed(item) {
-  const r = await api.post("/api/captures/posts/add", {
-    name: item.name,
-    organization: item.organization || null,
-    quote: item.quote || null,
-    read: true,
-    from: "chat",
-    requestId: uuid(),
-    confirmed: true,
-  });
-  return r.added ? { saved: true, id: r.item.id } : { skipped: r.reason };
-}
-
-// Stop adding the rest on errors that will repeat: no credit, rate limit, publik sign-in, or a request already sent.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Stop the rest on errors that will repeat: no credit, a request already sent, publik sign-in, or a limit Sparrow
+// couldn't wait out (today's limit, or publik itself busy).
 const STOP = (e) => [402, 409, 428, 429].includes(e?.status);
+// Sparrow's own per-minute limit refused the request before it reached publik: wait for the minute, then send it.
+const MINUTE_LIMIT = (e) => e?.status === 429 && e.code === "ai_minute_limit";
 
-function AddNamed({ item, onAdded }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  return (
-    <div class="suggest__item">
-      <div class="suggest__text">
-        <span class="suggest__title">{item.name}</span>
-        {item.organization && <span class="small">{item.organization}</span>}
-        {item.skipped && <span class="small suggest__error">{item.skipped}</span>}
-        {error && <span class="small suggest__error">{error.message}</span>}
-      </div>
-      {item.saved ? (
-        item.id ? (
-          <a class="btn btn--quiet btn--sm" href={`/app/o/${item.id}`}>
-            <Icon name="bookmark-check" size={15} /> Open
-          </a>
-        ) : (
-          <span class="tag">Saved</span>
-        )
-      ) : (
-        <Button
-          size="sm"
-          variant="quiet"
-          icon="plus"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              onAdded(await addNamed(item));
-            } catch (e) {
-              setError(e);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {item.skipped ? "Try again" : "Add"}
-        </Button>
-      )}
-    </div>
-  );
+async function untilAllowed(send, hooks) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await send();
+    } catch (e) {
+      if (!MINUTE_LIMIT(e) || tries >= 4 || hooks.stopped()) throw e;
+      await hooks.wait(Math.max(1, Math.min(60, parseInt(e.retryAfter, 10) || 30)));
+      if (hooks.stopped()) throw e;
+    }
+  }
 }
 
-function AddAllNamed({ items, onChange }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+/** A page's link: saved and read like a pasted link (one AI read). */
+async function saveLink(item, hooks) {
+  const r = await untilAllowed(() => api.post("/api/captures/link", { url: item.url, useAi: true, requestId: uuid(), confirmed: true }), hooks);
+  return { saved: true, id: r.capture?.id, note: r.ai?.status === "failed" ? `Saved. Sparrow couldn't read its page: ${r.ai.error?.message}` : null };
+}
+
+// An opportunity the student pasted without a link: Sparrow finds its official site by name and saves it (one request),
+// then reads the page (a second one), so neither runs into the server's time limit.
+async function addNamed(item, hooks) {
+  const r = await untilAllowed(
+    () =>
+      api.post("/api/captures/posts/add", {
+        name: item.name,
+        organization: item.organization || null,
+        quote: item.quote || null,
+        read: false,
+        from: "chat",
+        requestId: uuid(),
+        confirmed: true,
+      }),
+    hooks,
+  );
+  if (!r.added) return { skipped: r.reason };
+  const done = { saved: true, id: r.item.id, skipped: null, note: null };
+  if (!r.created) return { ...done, note: "Already in your opportunities." };
+  try {
+    await untilAllowed(async () => {
+      const read = await api.post(`/api/captures/${r.item.id}/read`, { requestId: uuid(), confirmed: true });
+      if (read.ai?.status === "failed") throw Object.assign(new Error(read.ai.error?.message || "Sparrow couldn't read it."), read.ai.error);
+    }, hooks);
+  } catch (e) {
+    if (STOP(e)) throw Object.assign(e, { partial: done }); // saved, but the rest has to stop
+    done.note = `Saved. Sparrow couldn't read its page yet: ${e.message} Open it to read it again.`;
+  }
+  return done;
+}
+
+/** What the student wrote about a saved opportunity, added to its notes (no AI). */
+async function addNote(item) {
+  await api.post(`/api/captures/${item.id}/note`, { text: item.text, from: "chat" });
+  return { applied: true };
+}
+
+/**
+ * A list of suggestions, each with its own button, and one for all of them. Add all goes one at a time, shows where it
+ * is, waits out Sparrow's per-minute AI limit instead of stopping, and can be stopped.
+ */
+function BatchList({ label, intro, items, update, pending, doOne, one, all, icon, render, doneLabel = "Saved" }) {
+  const [run, setRun] = useState(null); // { current, done, total, waiting, batch }
+  const [errors, setErrors] = useState({}); // index → message
+  const [error, setError] = useState(null); // one that stopped the run
+  const stop = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => () => (alive.current = false), []);
+  const patch = (c) => alive.current && setRun((s) => (s ? { ...s, ...c } : s));
+  const hooks = {
+    stopped: () => stop.current,
+    wait: async (secs) => {
+      for (let left = secs; left > 0 && !stop.current; left--) {
+        patch({ waiting: left });
+        await sleep(1000);
+      }
+      patch({ waiting: 0 });
+    },
+  };
+
+  const start = async (indexes, batch) => {
+    stop.current = false;
+    setError(null);
+    setRun({ current: null, done: 0, total: indexes.length, waiting: 0, batch });
+    for (const [n, i] of indexes.entries()) {
+      if (stop.current) break;
+      patch({ current: i, done: n });
+      setErrors((e) => ({ ...e, [i]: null }));
+      try {
+        update(i, await doOne(items[i], hooks));
+      } catch (e) {
+        if (e.partial) update(i, e.partial);
+        if (STOP(e) || e.status === 0) {
+          if (alive.current) setError(e);
+          break;
+        }
+        if (alive.current) setErrors((x) => ({ ...x, [i]: e.message }));
+      }
+    }
+    if (alive.current) setRun(null);
+  };
+
+  const left = items.map((x, i) => (pending(x) && !x.skipped ? i : -1)).filter((i) => i >= 0);
+  const busy = !!run;
   return (
-    <>
-      {error && <p class="small suggest__error">{error.message}</p>}
-      <Button
-        size="sm"
-        variant="secondary"
-        icon="plus"
-        loading={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError(null);
-          for (const [i, n] of items.entries()) {
-            if (n.saved || n.skipped) continue;
-            try {
-              const added = await addNamed(n);
-              onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, ...added } : x)) }));
-            } catch (e) {
-              if (STOP(e)) {
-                setError(e);
-                break;
-              }
-              onChange((res) => ({ ...res, named: res.named.map((x, j) => (j === i ? { ...x, skipped: e.message } : x)) }));
-            }
-          }
-          setBusy(false);
-        }}
-      >
-        Add all
-      </Button>
-    </>
+    <div class="suggest">
+      <p class="suggest__label">{label}</p>
+      {intro && <p class="small">{intro}</p>}
+      {items.map((item, i) => {
+        const waitingHere = run?.current === i && run.waiting > 0;
+        return (
+          <div class="suggest__item" key={i}>
+            <div class="suggest__text">
+              {render(item)}
+              {item.skipped && <span class="small suggest__error">{item.skipped}</span>}
+              {item.note && <span class="small">{item.note}</span>}
+              {errors[i] && <span class="small suggest__error">{errors[i]}</span>}
+              {waitingHere && <span class="small">Waiting {run.waiting} s for Sparrow's per-minute AI limit…</span>}
+            </div>
+            {!pending(item) ? (
+              item.id && doneLabel === "Saved" ? (
+                <a class="btn btn--quiet btn--sm" href={`/app/o/${item.id}`}>
+                  <Icon name="bookmark-check" size={15} /> Open
+                </a>
+              ) : (
+                <span class="tag">{doneLabel}</span>
+              )
+            ) : (
+              <Button size="sm" variant="quiet" icon={icon} loading={run?.current === i} disabled={busy && run?.current !== i} onClick={() => start([i], false)}>
+                {item.skipped || errors[i] ? "Try again" : one}
+              </Button>
+            )}
+          </div>
+        );
+      })}
+      <AiError error={error} />
+      {run?.batch ? (
+        <div class="suggest__run" role="status">
+          <span class="small">
+            {run.waiting > 0 ? `Done ${run.done} of ${run.total}. Waiting ${run.waiting} s for Sparrow's per-minute AI limit, then carrying on…` : `Working on ${run.done + 1} of ${run.total}…`}
+          </span>
+          <Button size="sm" variant="secondary" icon="x" onClick={() => (stop.current = true)}>
+            Stop
+          </Button>
+        </div>
+      ) : (
+        left.length > 1 && (
+          <Button size="sm" variant="secondary" icon={icon} disabled={busy} onClick={() => start(left, true)}>
+            {all} ({left.length})
+          </Button>
+        )
+      )}
+    </div>
   );
 }
 
